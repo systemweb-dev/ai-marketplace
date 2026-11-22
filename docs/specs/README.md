@@ -6,6 +6,7 @@ Tabela gerada por `scripts/dossie.py indice` — não edite à mão.
 <!-- DOSSIES:START -->
 | Trabalho | Estado | Criado | Tem |
 |---|---|---|---|
+| [sw-standards-php v0.2.0 regras novas de filas integracoes auth api e projeto](2026-11-20-sw-standards-php-v0-2-0-regras-novas-de-filas-integracoes-auth-api-e-projeto/spec.md) | ⚪ concluído | 2026-11-20 | plano 14/14, 2 ref |
 | [sw-standards-php padroes da systemweb para PHP do framework](2026-11-19-sw-standards-php-padroes-da-systemweb-para-php-do-framework/spec.md) | ⚪ concluído | 2026-11-19 | plano 14/14, 1 ref |
 | [Relatório mostrando servidores host e dados por produto](2026-11-14-relatorio-mostrando-servidores-host-e-dados-por-produto/spec.md) | ⚪ concluído | 2026-11-14 | plano 13/13, 2 ref |
 | [Coleta por produto em servidores host](2026-11-13-coleta-por-produto-em-servidores-host/spec.md) | ⚪ concluído | 2026-11-13 | plano 16/16, 1 ref |
