@@ -7,9 +7,7 @@ final class FakeMessage
 {
     public ?string $answer = null;
 
-    public function __construct(public string $body)
-    {
-    }
+    public function __construct(public string $body) {}
 
     public function ack(): void
     {

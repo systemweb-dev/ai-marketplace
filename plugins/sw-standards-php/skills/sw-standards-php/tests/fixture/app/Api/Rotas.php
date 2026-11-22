@@ -13,3 +13,8 @@ Rota::authJwt('', function ($auth) {
     Rota::get('customers')->controller('customer')->method('index')->auth($auth);
     Rota::post('v1/customers')->controller('customer')->method('create')->auth($auth)->middlewareBefore('validateCustomerCreate');
 });
+
+// Eventos em tempo real
+Rota::authJwt('', function ($auth) {
+    Rota::get('v1/events')->controller('event')->method('stream')->auth($auth)->tokenFromQuery();
+});

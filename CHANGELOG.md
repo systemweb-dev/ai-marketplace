@@ -363,6 +363,27 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
   tirou o ida-e-volta por string do identificador de item: identificar o par de co-mudança por
   uma ponta só faz o acoplamento novo sumir em silêncio quando a outra ponta já estava lá.
 
+### Alterado
+- `sw-standards-php` (v0.2.0): **seis regras novas e acréscimos às existentes.**
+  - **Regras novas:**
+    - `dto`: cinco casos, pasta `Dto/` central com sufixo e `final readonly`, sem `toArray`;
+    - `webhooks`: middleware que valida e faz `share`, evento gravado uma vez, fila e 200, e `hash_equals` quando
+      há assinatura;
+    - `email-ia-e-arquivos`: e-mail sempre por job, IA pelo `Agent` do core e arquivo privado conforme a config do
+      projeto;
+    - `api-listagem-e-resposta`: ISO 8601 com fuso, id público por recurso, `Help::pagination` e CORS por
+      ambiente;
+    - `sse`: SSE do core com closure, canal do usuário autenticado e `publish` depois do commit;
+    - `projeto-e-config`: `both` com a diferença, `Env.php` com fuso, scripts em `bin/` e `AGENTS.md` no molde.
+  - **Acréscimos:** worker por tópico e heartbeat; soft delete e timestamps do banco; `isValid`/`values` nos
+    enums; senha pelo core; assets, sitemap e formatação do Twig (conferida pela IA); construtor de um parâmetro
+    por linha.
+  - **Revogado:** a proibição geral de DTO. O mapa de pastas fica em `services-e-integracoes`.
+  - **Fixer:** passa a manter `{}` em corpo vazio (`single_line_empty_body`).
+  - **Etapa 0:** reescreve o `AGENTS.md` no molde e faz as perguntas novas por projeto.
+  - **Medição:** feita com a sw-skill-test numa fixture com 24 violações e 7 armadilhas. Achou 23 de 24, não
+    acusou nenhuma das 7 armadilhas e acertou o disparo em 12 de 12.
+
 ### Corrigido
 - `sw-infra-audit` (v0.19.1): as URLs mais acessadas têm orçamento próprio (`limites.orcamento_urls`,
   120 s). Antes rodavam com a sobra do orçamento do alvo e ficavam de fora em toda rodada real.

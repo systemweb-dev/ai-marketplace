@@ -10,12 +10,12 @@ O estilo não tem subagente: ele sai do `vendor/bin/php-cs-fixer fix --dry-run -
 
 | Família | Regras (`references/regras/`) | Onde olhar |
 |---|---|---|
-| Arquitetura | `validacao-no-middleware`, `controller-fino`, `banco-no-model`, `services-e-integracoes`, `transacao-e-fila` | `app/`, `middleware/` |
+| Arquitetura | `validacao-no-middleware`, `controller-fino`, `banco-no-model`, `services-e-integracoes`, `transacao-e-fila`, `dto`, `webhooks`, `email-ia-e-arquivos`, `sse` | `app/`, `middleware/`, `app/LogicApp/Dto/`, `app/LogicApp/Ai/`, `jobs/TemplateEmail/`, middlewares de webhook |
 | Código | `dados-no-topo-e-sem-cadeia`, `ruido-defensivo`, `guard-clause-sem-else`, `nomes-e-enums`, `tipos-e-comentarios`, `datas-dinheiro-pacotes` | cada arquivo PHP fora de `vendor/` |
 | Erro e segurança | `erro-e-resposta`, `seguranca-e-config` | `app/`, `middleware/`, `config/`, `tests/` |
-| Rotas, jobs e infra | `rotas`, `jobs-e-scheduler`, `infra` | `app/*/Rotas.php`, `config/Middleware.php`, `jobs/`, `scheduler/`, `database/` |
+| Rotas, jobs e infra | `rotas`, `jobs-e-scheduler`, `infra`, `api-listagem-e-resposta`, `projeto-e-config` | `app/*/Rotas.php`, `config/Middleware.php`, `jobs/`, `scheduler/`, `database/`, `config/`, `bin/`, `scripts/`, `AGENTS.md` |
 | Testes | `testes` | `tests/`, `phpunit.xml` |
-| Website | `website-twig` | `app/*/Views`, `macros/`, controllers do website |
+| Website | `website-twig` | `app/*/Views`, `macros/`, controllers do website, `SitemapController`, `www/` (robots.txt, assets/img), `webpack/` (js, css, vuejs) |
 
 ## Antes de disparar
 
@@ -67,8 +67,13 @@ Leia estas regras:
 - <SKILL>/references/regras/banco-no-model.md
 - <SKILL>/references/regras/services-e-integracoes.md
 - <SKILL>/references/regras/transacao-e-fila.md
+- <SKILL>/references/regras/dto.md
+- <SKILL>/references/regras/webhooks.md
+- <SKILL>/references/regras/email-ia-e-arquivos.md
+- <SKILL>/references/regras/sse.md
 
-Onde olhar: app/ e middleware/. Percorra cada controller, middleware, model, service, integração e helper.
+Onde olhar: app/ e middleware/. Percorra cada controller, middleware, model, service, integração e helper, e
+também app/LogicApp/Dto/, app/LogicApp/Ai/, jobs/TemplateEmail/ e os middlewares de webhook.
 Procure em especial: leitura de entrada ou validação no controller; query, SQL ou escrita fora de Models/;
 consulta dentro de laço (N+1); controller com regra de negócio, try/catch ou método privado; service fora de
 Services/<Domínio>/ ou não estático; SDK ou HTTP fora de Integrations/<Fornecedor>/; integração sem fake();
@@ -135,9 +140,11 @@ Leia estas regras:
 - <SKILL>/references/regras/rotas.md
 - <SKILL>/references/regras/jobs-e-scheduler.md
 - <SKILL>/references/regras/infra.md
+- <SKILL>/references/regras/api-listagem-e-resposta.md
+- <SKILL>/references/regras/projeto-e-config.md
 
 Onde olhar: app/*/Rotas.php e app/*/Middleware.php, config/Middleware.php, jobs/, scheduler/ e database/
-(migrations em database/sql/). Para o Cache, o Storage e a paginação, procure também em app/
+(migrations em database/sql/); também config/, bin/, scripts/ e o AGENTS.md. Para o Cache, o Storage e a paginação, procure também em app/
 (grep -rn "Cache::\|Storage\|move_uploaded_file\|ceil(" app).
 Procure em especial: URL sem a versão; POST/PUT/PATCH/DELETE sem middlewareBefore; {id} sem o middleware de
 existência; middlewareBefore encadeado (o core substitui, não acumula); apelido de middleware fora do padrão;
@@ -181,7 +188,8 @@ Leia estas regras:
 - <SKILL>/references/regras/controller-fino.md (só para comparar: os sinais de controller valem aqui)
 
 Onde olhar: app/*/Views (todos os .twig), macros/ e os controllers do website (app/<Tema>/Controllers/ dos temas
-que renderizam com $this->view). Ache-os com grep -rln '\->view(' <RAIZ>/app.
+que renderizam com $this->view), inclusive o SitemapController; www/ (robots.txt e assets/img) e webpack/ (js, css
+e vuejs). Ache os controllers com grep -rln '\->view(' <RAIZ>/app.
 Procure em especial: controller do website com query, regra ou leitura de request na ação; $this->view recebendo
 model ou Collection; ação de página sem sw_seo(); no .twig, aritmética ou number_format sobre valor de negócio,
 |date sobre campo cru, condição que decide regra, app.global.* decidindo o que exibir, caminho de asset ou de

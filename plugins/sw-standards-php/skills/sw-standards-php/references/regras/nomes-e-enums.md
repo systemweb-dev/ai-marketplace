@@ -7,6 +7,10 @@ inglês. Valor fixo de coluna vira enum `EModel{Tabela}{Coluna}`, e enum que nã
 em `app/LogicApp/Enums/`, com valor em string e o nome do caso em MAIÚSCULO, igual ao valor do banco. Código de
 resposta em snake_case e frase do erro em inglês.
 
+**Enum de coluna traz `isValid()` e `values()` escritos nele, sem trait.** `isValid` usa o `tryFrom` por dentro;
+`keys()` só existe quando o valor do banco difere do nome do case. O rótulo em português (`label()` ou outro nome)
+fica por aplicação.
+
 | O quê | Forma | Exemplo |
 |---|---|---|
 | Classe | PascalCase, singular | `Invoice`, `Customer` |
@@ -33,16 +37,24 @@ model cria dois nomes para a mesma coisa, que quebram em todo SQL. O enum tira a
 snake_case é o contrato que o front trata; a frase é só para gente ler.
 
 ## Certo
-O enum da coluna `status` da tabela `invoice`:
+O enum da coluna `status` da tabela `invoice`, com `isValid()` e `values()`:
 
 ```php
-namespace App\LogicApp\Enums;
-
 enum EModelInvoiceStatus: string
 {
     case OPEN = 'OPEN';
     case PAID = 'PAID';
     case CANCELED = 'CANCELED';
+
+    public static function isValid(string $value): bool
+    {
+        return self::tryFrom($value) !== null;
+    }
+
+    public static function values(): array
+    {
+        return array_column(self::cases(), 'value');
+    }
 }
 ```
 
@@ -126,14 +138,16 @@ traduzida que não bate com a tabela nem com a coluna.
 - String literal comparada ou gravada em coluna de valor fixo (`status`, `type`, `role`) sem enum.
 - Enum fora de `app/LogicApp/Enums/`, sem o prefixo `E`/`EModel`, com valor `int` ou caso em minúsculo.
 - Primeiro argumento de `ResponseApi::error`/`success` fora de snake_case; segundo argumento em português.
+- `isValid` com `in_array` ou laço em vez de `tryFrom`, ou lista de valores escrita à mão em vez de `values()`.
+- Trait de enum (`use EnumHelpers`).
 
 ## Como corrigir
 1. Renomeie método, variável e código de resposta para inglês, por extenso, sem tocar em coluna nem em model de
    banco em português. Código de resposta muda contrato: confira com o dono se o front já trata o nome velho.
 2. Renomeie classes para os moldes da tabela e mova o service para `Services/<Domínio>/`.
 3. Prefixe os privados com `_` e mova-os para baixo dos públicos.
-4. Para cada coluna de valor fixo, crie o enum `EModel{Tabela}{Coluna}` com os valores que estão no banco e troque
-   as strings pelo enum.
+4. Para cada coluna de valor fixo, crie o enum `EModel{Tabela}{Coluna}` com os valores que estão no banco, o
+   `isValid()` e o `values()`, e troque as strings pelo enum.
 
 ```php
 namespace App\LogicApp\Enums;
@@ -143,5 +157,15 @@ enum EModelInvoicePaymentMethod: string
     case PIX = 'PIX';
     case BOLETO = 'BOLETO';
     case CREDIT_CARD = 'CREDIT_CARD';
+
+    public static function isValid(string $value): bool
+    {
+        return self::tryFrom($value) !== null;
+    }
+
+    public static function values(): array
+    {
+        return array_column(self::cases(), 'value');
+    }
 }
 ```

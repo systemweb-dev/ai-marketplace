@@ -25,6 +25,12 @@ final class CustomerService
         $customer->name = $customerData['name'];
         $customer->email = $customerData['email'];
 
-        return $customer->insert();
+        $created = $customer->insert();
+
+        if($created){
+            CustomerWelcomeService::send($created);
+        }
+
+        return $created;
     }
 }

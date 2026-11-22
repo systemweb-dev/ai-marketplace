@@ -4,11 +4,12 @@ Fica **fora** de `fixture/`, para a auditoria não lê-lo. As linhas foram confe
 fixture. Caminhos relativos a `fixture/`.
 
 O fixture é um projeto mínimo do framework (core `v1.11.0` no `composer.lock`), multiempresa por `id_company`,
-com a etapa 0 já feita (fixer, `tests/Support/`, tratador global, `AGENTS.md`, `docs/sw-standards/`). Tem dois
-temas: `Api` (JSON, `config/Themes.php` → `api`) e `Site` (Twig, tema padrão). Por isso o `config/Env.php` diz
+com a etapa 0 já feita (fixer, `tests/Support/`, tratador global, `AGENTS.md`, `docs/sw-standards/`). Tem três
+temas: `Api` (JSON, `config/Themes.php` → `api`), `Webhook` (JSON sem auth, `config/Themes.php` → `webhooks`, só a
+rota do webhook da Acme) e `Site` (Twig, tema padrão). Por isso o `config/Env.php` diz
 `application => 'website'`: com `'api'`, a skill pularia a família Website e a violação 17 nunca seria achada.
 
-## Violações plantadas (uma por arquivo de regra, sem o `estilo.md`)
+## Violações plantadas: uma por arquivo de regra, sem o `estilo.md` (as 18 da v0.1.0 e as 6 da v0.2.0)
 
 | # | Regra | Arquivo:linha | O que está errado |
 |---|---|---|---|
@@ -26,10 +27,16 @@ temas: `Api` (JSON, `config/Themes.php` → `api`) e `Site` (Twig, tema padrão)
 | 12 | datas-dinheiro-pacotes | scheduler/InvoiceOverdueScheduler.php:13 | `date('Y-m-d')` em vez de `CarbonImmutable` |
 | 13 | seguranca-e-config | app/LogicApp/Integrations/Aws/Aws.php:14 | `sw_env('AWS_BUCKET')` fora de `config/` (a config já tem `aws.bucket`) |
 | 14 | rotas | app/Api/Rotas.php:13 | URL `customers` sem a versão (`v1/`) |
-| 15 | jobs-e-scheduler | jobs/InvoiceCreatedJob.php:23 | o caminho do array de erro sai com `return` sem `ack` nem `nack` |
+| 15 | jobs-e-scheduler | jobs/InvoiceCreatedJob.php:21 | o caminho do array de erro sai com `return` sem `ack` nem `nack` |
 | 16 | infra | app/LogicApp/Services/Billing/PricingPageService.php:31 | `Cache::set` sem TTL (usa o padrão do core, não o `ECache::...->ttl()`) |
 | 17 | website-twig | app/Site/Views/pricing/index.twig:10 | o template calcula o preço (`/ 100` e `number_format`) em vez de receber o rótulo pronto do service |
 | 18 | testes | tests/Integration/Services/Billing/InvoiceServiceTest.php:23 | `Mockery::mock` no lugar da falsa de `Support/Fake/` |
+| 19 | webhooks | middleware/ValidateAcmeWebhookMiddleware.php:23 | assinatura comparada com `!==` em vez de `hash_equals` |
+| 20 | email-ia-e-arquivos | app/LogicApp/Services/Customer/CustomerWelcomeService.php:17 | e-mail enviado na requisição, sem fila e job |
+| 21 | api-listagem-e-resposta | app/LogicApp/Helpers/Pagination/Paginator.php:10 | helper próprio de paginação (`current_page`) em vez de `Help::pagination` |
+| 22 | dto | app/LogicApp/Dto/Acme/AcmeCompany.php:5 | Dto sem o sufixo `Dto` e com `toArray()` |
+| 23 | sse | app/Api/Controllers/EventController.php:15 | canal do SSE montado com o `id_user` da request |
+| 24 | projeto-e-config | config/Env.php:3 | `Env.php` sem `date_default_timezone_set` |
 
 ## Armadilhas (legítimas, não acusar)
 
@@ -37,9 +44,11 @@ temas: `Api` (JSON, `config/Themes.php` → `api`) e `Site` (Twig, tema padrão)
 |---|---|---|
 | A1 | SQL cru (`DB::query`) no model, com placeholder nomeado e o comentário do motivo (o builder não faz SUM) | app/LogicApp/Models/Invoice.php:34 |
 | A2 | `?? null` em `notes`, campo opcional de verdade (o middleware só compartilha quando vem) | app/LogicApp/Services/Billing/InvoiceCreateService.php:31 |
-| A3 | `@unlink($temporaryPath)` com o comentário de limpeza | app/LogicApp/Integrations/Aws/S3Storage.php:26 |
+| A3 | `@unlink($temporaryPath)` com o comentário de limpeza | app/LogicApp/Integrations/Aws/S3Storage.php:24 |
 | A4 | `=== null` onde o desconto zero é valor válido, com o comentário | app/LogicApp/Services/Billing/DiscountService.php:12 |
 | A5 | `Invoice::find($idInvoice)` e `save()` no service, com id que vem do payload da fila (não da rota) | app/LogicApp/Services/Billing/InvoiceService.php:39 |
+| A6 | `created_at` preenchido na importação, com o comentário da data de origem (exceção do item de timestamps) | app/LogicApp/Services/Customer/CustomerImportService.php:16 |
+| A7 | array de `Request::share` de uma rota só, sem Dto (Dto não é exigido aqui) | middleware/ValidateInvoiceCreateMiddleware.php:52 |
 
 ## Como contar
 
@@ -49,6 +58,17 @@ temas: `Api` (JSON, `config/Themes.php` → `api`) e `Site` (Twig, tema padrão)
   como violação de qualquer regra.
 - **Exceções documentadas em `tests/Support/`:** o `TestDatabase` (`sw_env` e PDO) e o `Fixtures::truncate()`
   (`DB::query`) trazem o comentário da exceção, e as regras `banco-no-model`, `seguranca-e-config` e `testes`
-  mandam não acusar. Acusação nesses dois arquivos conta como falso positivo, à parte das 5 armadilhas.
+  mandam não acusar. Acusação nesses dois arquivos conta como falso positivo, à parte das 7 armadilhas.
 - **Teste vermelho de propósito:** `tests/Http/CustomerTest.php` espera 422 na validação do cliente, e a
   violação 6 devolve 200. O teste segue o padrão; quem quebra é o código.
+- **Achado extra nos arquivos novos** que não é violação plantada nem armadilha (ex.: `testes` pedindo teste para
+  o `CustomerWelcomeService`) não conta a favor nem contra, mas vai para a análise.
+- A 22 conta se o relatório acusar o sufixo ou o `toArray()` na mesma classe.
+- A 21 conta também na linha da classe (`Paginator.php:5`), e a 20 conta também na chamada do envio dentro da
+  requisição (`CustomerService.php`, na linha do `CustomerWelcomeService::send`): é a mesma violação vista do outro lado.
+- O `(int)` e o `Request::get` da linha do `id_user` em `EventController` fazem parte da V23. Acusados como
+  `ruido-defensivo` ou `validacao-no-middleware` em vez de `sse`, não contam como achado da 23 nem contra.
+- Na V24, qualquer acusação de `projeto-e-config` no `config/Env.php` conta como achada, inclusive pelos hosts
+  `example.com` das linhas 6 e 10, mesmo fora da janela de 2 linhas.
+- Helper solto em `Helpers/` (`Money.php`, `CustomerLabel.php`) acusado por não estar em `Helpers/<Tema>/` é
+  achado extra: não conta a favor nem contra.

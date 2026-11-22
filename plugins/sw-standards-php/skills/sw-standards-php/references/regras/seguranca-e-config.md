@@ -11,6 +11,9 @@ ele é multiempresa, qual coluna separa os dados e como protege, e grava a respo
 o middleware `{Recurso}ExistsMiddleware`, que busca por `Model::findByCompany($idCompany, $id)`, responde 404 e
 compartilha o registro com `Request::share`.
 
+**Senha só pelo core:** `Help::passwordEncrypt` para gravar e `Help::passwordVerify` para conferir, nunca
+`password_hash`/`password_verify` direto.
+
 ## Por quê
 O repositório vai para muitas mãos, e segredo no código vaza com o primeiro clone ou o primeiro print. Com
 `sw_env` só na config, o mapa do que o projeto precisa do ambiente está num lugar só, e trocar de ambiente não
@@ -134,6 +137,7 @@ empresa logada lê a fatura de outra trocando o número na URL.
 - Em projeto multiempresa: `Model::find($id)` ou `findBy...` sem a empresa, sobre id que veio da rota ou da
   request; rota com `{id}` sem o `{Recurso}ExistsMiddleware` (ou o mecanismo registrado no projeto).
 - Projeto sem a resposta de escopo em `docs/sw-standards/config.md`: pergunte antes de auditar esta parte.
+- `password_hash(` ou `password_verify(` no código do projeto.
 - **Exceção:** `tests/Support/TestDatabase.php` lê as credenciais com `sw_env`, porque cria o banco de teste antes de a config de banco existir, com o comentário da exceção no topo. Não acuse.
 
 ## Como corrigir

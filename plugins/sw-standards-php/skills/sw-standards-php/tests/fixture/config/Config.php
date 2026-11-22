@@ -24,7 +24,7 @@ return [
             'port' => sw_env('RABBITMQ_PORT'),
             'user' => sw_env('RABBITMQ_USER'),
             'password' => sw_env('RABBITMQ_PASSWORD'),
-            'heartbeat' => 0,
+            'heartbeat' => 120,   // os jobs da fixture levam menos de 1 s
         ],
         'cache' => [
             'driver' => 'redis',
@@ -36,6 +36,17 @@ return [
             'discord' => [
                 'webhook' => sw_env('DISCORD_LOG_WEBHOOK_URL'),
             ],
+        ],
+        'acme' => [
+            'webhook_secret' => sw_env('ACME_WEBHOOK_SECRET'),
+        ],
+        'sendgrid' => [
+            'key' => sw_env('SENDGRID_API_KEY'),
+            'from' => sw_env('SENDGRID_FROM'),
+        ],
+        'sse' => [
+            'max_seconds' => 60,
+            'heartbeat' => 15,
         ],
     ],
     'prod' => [],

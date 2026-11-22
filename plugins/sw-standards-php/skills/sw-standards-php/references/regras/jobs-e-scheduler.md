@@ -9,6 +9,17 @@ prefixo separado para teste. A publicação acontece só depois do commit, e o p
 `transacao-e-fila.md`). O worker sobe com `Jobs::create()`, em `jobs/job.php`, e o scheduler com
 `new Scheduler()`, em `scheduler/scheduler.php`.
 
+**Worker por tópico, só quando necessário.** O `jobs/job.php` declara os grupos uma vez num array; o tópico `all`
+junta todos sem repetir a lista e é o do desenvolvimento. Tópico desconhecido falha com `exit(1)`, em vez de rodar
+tudo. Cada grupo vira um serviço `worker-<topic>` no stack, com réplicas e memória próprias. Crie grupo só para job
+lento (IA, scraping), de volume alto ou que não pode esperar atrás dos outros (e-mail, pagamento).
+
+**Falha vai para a fila de falhas com `$message->nack()`, como hoje** (o core manda a mensagem rejeitada
+com `nack` para a fila `failed_message`). A retentativa está pedida ao core.
+
+**Heartbeat maior que o job mais longo.** O `queue.heartbeat` do `config/Config.php` leva um comentário com o job
+mais longo e quanto ele leva. É 120 quando não há job longo, e `0` (desligado) é proibido.
+
 ## Por quê
 Regra de negócio dentro do job não tem teste e se repete quando a mesma ação também roda pela API. Mensagem sem
 `ack` nem `nack` fica presa: o RabbitMQ a devolve para a fila e o worker a reprocessa sem fim. Exceção que escapa
@@ -51,9 +62,7 @@ use SysWeb\Logger\ELogger;
 
 final class SendInvoiceEmailJob implements IJobs
 {
-    public function __construct(public string $topic)
-    {
-    }
+    public function __construct(public string $topic) {}
 
     public function handle($message): void
     {
@@ -120,6 +129,46 @@ $scheduler->task(\Scheduler\InvoiceReminderScheduler::class)->hours(9)->minutes(
 $scheduler->run();
 ```
 
+Com grupos de worker, o `jobs/job.php` escolhe o grupo pelo `topic`:
+
+```php
+// jobs/job.php: php jobs/job.php env=prod topic=email
+$groups = [
+    'default' => [EQueue::INVOICE_CREATED->queue(), EQueue::INVOICE_OVERDUE->queue()],
+    'email' => [EQueue::SEND_WELCOME_EMAIL->queue()],
+];
+$groups['all'] = array_merge(...array_values($groups));
+
+$topic = sw_argv('topic') ?? 'all';
+
+if(!isset($groups[$topic])){
+    fwrite(STDERR, "Tópico desconhecido: {$topic}\n");
+    exit(1);
+}
+
+$jobs = Jobs::create();
+$jobs->registerJobs([
+    new InvoiceCreatedJob(EQueue::INVOICE_CREATED->queue()),
+    new InvoiceOverdueJob(EQueue::INVOICE_OVERDUE->queue()),
+    new SendWelcomeEmailJob(EQueue::SEND_WELCOME_EMAIL->queue()),
+]);
+$jobs->onlyTopics($groups[$topic]);
+$jobs->listen();
+```
+
+O heartbeat com o job mais longo ao lado:
+
+```php
+// config/Config.php
+return [
+    'both' => [
+        'queue' => [
+            'heartbeat' => 120,   // o job mais longo é o InvoicePdfJob, ~40 s
+        ],
+    ],
+];
+```
+
 ## Errado
 ```php
 class SendInvoiceEmailJob implements IJobs
@@ -161,6 +210,8 @@ com query no cabeçalho, fila em string solta e payload com o registro inteiro.
 - `Queue::send('nome-solto'` ou `new XJob('nome-solto')`: fila fora do `EQueue`.
 - `EQueue` sem o prefixo de teste, ou fila com o mesmo nome em teste e em dev.
 - Worker que não usa `Jobs::create()` ou que instancia o consumidor do RabbitMQ à mão.
+- `jobs/job.php` que roda todos os jobs quando o `topic` é desconhecido, ou que repete a lista de jobs no `all`.
+- `queue.heartbeat` igual a `0`, ou sem o comentário do job mais longo.
 
 ## Como corrigir
 1. Crie (ou complete) o `EQueue` com um caso por fila e o método `queue()` com o prefixo do projeto e o de teste;

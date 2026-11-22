@@ -10,6 +10,24 @@ arquivo de `www/assets/` entra por `asset()`, todo arquivo enviado por `storage(
 `seo()`. CSS segue o padrão do esqueleto: SCSS em `webpack/css/` (o `main.scss` importa `modules/`), compilado para
 `www/assets/css/*.min.css`.
 
+**Assets:** o fonte fica em `webpack/{js,css,vuejs}` e compila para `www/assets/{js,css}`. A imagem fixa fica em
+`www/assets/img`, e o template usa sempre `asset()`. O Vue do website fica em `webpack/vuejs/`, como mais uma
+entrada do mesmo webpack; a página Twig só reserva o lugar.
+
+**Sitemap e robots:** o `sitemap.xml` sai pelo `SysWeb\SEO\Sitemap` do core, com a lista de páginas num
+`SitemapService` e o controller fino. O `www/robots.txt` é fixo e aponta o sitemap.
+
+**Formatação do `.twig`:**
+- 4 espaços por nível;
+- espaço dentro dos delimitadores (`{{ x }}`, `{% if x %}`);
+- linha em branco entre os `{% block %}`;
+- tag que passaria de ~120 caracteres leva um atributo por linha;
+- `{# #}` só para o porquê;
+- uma macro por definição.
+
+Nenhuma ferramenta aplica isso: a IA confere todos os itens (o `twig-cs-fixer` só faz o espaço nos delimitadores,
+e o dono decidiu não instalar).
+
 ## Por quê
 É o Thin Controller com Service Layer de novo, agora com a view no fim: o que o template calcula não tem teste e
 se repete na página seguinte que mostra o mesmo dado. Com os dados prontos, o service é testado no `Integration/`
@@ -129,6 +147,43 @@ A macro, em `macros/cards.twig`, e o layout, com o SEO e o asset:
 <link rel="stylesheet" href="{{ asset('css/style.min.css') }}">
 ```
 
+O sitemap: a lista de páginas vem do `SitemapService`, e o controller só passa cada uma ao `Sitemap` do core:
+
+```php
+// app/Site/Controllers/SitemapController.php
+public function index(): void
+{
+    $pages = SitemapService::pages();
+    $sitemap = new Sitemap();
+
+    foreach($pages as $page){
+        $sitemap->url($page['url'])->priority($page['priority'])->changefreq($page['changefreq'])->add();
+    }
+
+    $sitemap->output();
+}
+```
+
+A formatação do `.twig`: 4 espaços por nível, espaço nos delimitadores, linha em branco entre os blocos e o asset
+por `asset()`:
+
+```twig
+{% block content %}
+    <section class="pricing_plans">
+        {% for plan in plans %}
+            <article class="plan">
+                <h2>{{ plan.name }}</h2>
+                <p class="plan_price">{{ plan.priceLabel }}</p>
+            </article>
+        {% endfor %}
+    </section>
+{% endblock %}
+
+{% block scriptFooter %}
+    <script src="{{ asset('js/pricing.min.js') }}"></script>
+{% endblock %}
+```
+
 ## Errado
 ```php
 class ProductController extends Controller
@@ -188,6 +243,11 @@ preview) decidida pela leitura da request no template, card repetido em vez de m
   - bloco `<style>` ou `.css` fora de `asset()`;
   - o mesmo trecho de marcação em dois ou mais templates, ou `{% macro %}` definido dentro de `app/<Tema>/Views/`.
 - SCSS fora de `webpack/css/` ou CSS solto em `www/assets/css/` sem fonte em `webpack/css/`.
+- Imagem fixa fora de `www/assets/img`, ou caminho de asset escrito à mão (`/assets/...`) em vez de `asset()`.
+- Vue do website fora de `webpack/vuejs/` (dentro de `app/`).
+- `sitemap.xml` montado à mão, ou lista de páginas no controller.
+- Site sem `www/robots.txt` apontando o sitemap.
+- `.twig` sem espaço nos delimitadores, sem indentação por nível, ou com tag de muitos atributos numa linha só.
 
 ## Como corrigir
 1. Mova busca e validação para o middleware (`{Recurso}ExistsMiddleware`, `Request::share`), como na API (ver

@@ -78,9 +78,7 @@ use Curl\Curl;
 
 final class AcmeHttpPayments implements AcmePayments
 {
-    public function __construct(private string $apiKey)
-    {
-    }
+    public function __construct(private string $apiKey) {}
 
     public function charge(int $amountInCents, string $customerToken): array
     {

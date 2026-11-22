@@ -5,10 +5,19 @@ Fora do model ninguém monta query: nada de `DB::`, `Model::where(...)` ou SQL e
 job ou helper. Todo filtro é um método estático com nome no model, com tipo de retorno: `findBy{Campo}()` (um ou
 `null`), `listBy{Filtro}()` (lista), `countBy…()`, `existsBy…()` e verbo para ação em lote (`markAsPaid()`).
 Dentro do model, o builder vem primeiro; `DB::query` só quando o builder não dá conta, com placeholder nomeado e
-um comentário do motivo. Escrita pelo ORM: `find`, alterar e `save()`; `new` e `insert()`; `remove()`. O service
+um comentário do motivo. Escrita pelo ORM: `find`, alterar e `save()`; `new` e `insert()`; `remove()` (só em tabela sem soft delete). O service
 pode `find`, `new`, `save`, `insert` e `remove`; o controller não faz nem busca nem escrita. Nenhuma query nem
 relação dentro de laço: traga tudo antes, por um método do model, e monte um mapa por id. Cada model tem os
 próprios métodos: sem trait para filtro repetido.
+
+**Soft delete só quando a tabela precisa.** A coluna é sempre `deleted_at`, todo método de busca do model filtra
+`deleted_at IS NULL` (no builder, `'deleted_at' => 'IS NULL'`), apagar é marcar a data pelo ORM no service (nunca
+`remove()`), sem trait. Tabela que não precisa usa exclusão normal.
+
+**Timestamps são do banco.** A migration define `created_at ... DEFAULT CURRENT_TIMESTAMP` e
+`updated_at ... DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP`, e o código não preenche essas colunas. A
+exceção é a data com significado de negócio ou importada de outro sistema (a data original numa sincronização),
+com o comentário do motivo.
 
 ## Por quê
 Active Record com consulta nomeada: quem lê `Invoice::listOverdueByCompany()` sabe o que vem sem abrir SQL, a
@@ -96,6 +105,24 @@ foreach($invoices as $invoice){
 }
 ```
 
+Tabela com soft delete: a busca filtra `deleted_at` e o service apaga marcando a data:
+
+```php
+public static function findByCompany(int $idCompany, int $idCustomer): ?self
+{
+    return static::where([
+        'id_company =' => $idCompany,
+        'AND' => ['id =' => $idCustomer, 'deleted_at' => 'IS NULL'],
+    ])->first();
+}
+```
+
+```php
+// service: apagar é marcar a data
+$customer->deleted_at = CarbonImmutable::now()->toDateTimeString();
+$customer->save();
+```
+
 ## Errado
 ```php
 // no controller
@@ -131,6 +158,11 @@ genérico num trait.
 - `trait` em `Models/` com `where`.
 - Dentro de `foreach`/`while`/`map`: chamada a método de model, `::where(`, `::find(`, `DB::`, ou relação
   (`->customer()`, `->hasMany(`, `->belongsTo(`).
+- Tabela com `deleted_at` e método de busca do model sem o filtro `'deleted_at' => 'IS NULL'` (ou com
+  `'deleted_at =' => null`, que o core aceita e nunca acha nada).
+- `remove()` em model que tem `deleted_at`, ou outra coluna de soft delete (`is_deleted`, `active` usado para
+  apagar).
+- `->created_at =` ou `->updated_at =` no código sem o comentário da exceção.
 - **Exceção:** `tests/Support/` (`TestDatabase` e `Fixtures::truncate()`) é infraestrutura de teste e pode usar PDO e `DB::query` para recriar e limpar o banco, com o comentário da exceção no topo do arquivo. Não acuse.
 
 ## Como corrigir

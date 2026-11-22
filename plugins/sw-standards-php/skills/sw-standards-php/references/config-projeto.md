@@ -36,6 +36,9 @@ O relatório de cada auditoria fica em `docs/sw-standards/<data>/relatorio.md`, 
 - E-mail: SendGrid (padrão) | outro: <pacote>
 - Multiempresa: não | sim — coluna `<id_company>`, mecanismo `<{Recurso}ExistsMiddleware>`
 - PHP: <versão do composer.json/Docker>   · Core: <versão do composer.lock>
+- **Envia webhook a clientes:** não | sim (guard SSRF: sim/não · assinatura: HMAC+timestamp | segredo no header)
+- **Documento privado:** não há | pela API depois do escopo | URL assinada de <n> min | URL pública (risco aceito)
+- **Id público por recurso:** `invoice` → id | `customer` → uuid | ...
 
 ## Exceções aceitas
 | Arquivo:linha | Regra | Motivo | Quem aceitou | Data |

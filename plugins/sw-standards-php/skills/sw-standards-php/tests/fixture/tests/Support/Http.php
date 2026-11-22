@@ -13,9 +13,7 @@ final class Http
     // o core escolhe o ambiente pelo Host (config/Env.php): use o host de dev do projeto
     private const HOST = 'localhost:8000';
 
-    public function __construct(private ?string $token = null)
-    {
-    }
+    public function __construct(private ?string $token = null) {}
 
     public static function as(Company $company): self
     {

@@ -27,7 +27,7 @@ def embrulhar(codigo):
     if codigo.lstrip().startswith("<?php"):
         return codigo
     codigo = textwrap.dedent(codigo)
-    if re.search(r"^(final\s+)?(class|interface|enum|trait)\s", codigo, re.M):
+    if re.search(r"^(final\s+)?(readonly\s+)?(class|interface|enum|trait)\s", codigo, re.M):
         return "<?php\n\n" + codigo
     if re.search(r"^(public|private|protected)\s+(static\s+)?function", codigo, re.M):
         return "<?php\n\nclass Exemplo\n{\n" + textwrap.indent(codigo, "    ") + "}\n"

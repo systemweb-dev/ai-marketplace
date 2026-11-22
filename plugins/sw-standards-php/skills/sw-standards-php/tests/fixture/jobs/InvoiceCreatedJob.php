@@ -9,9 +9,7 @@ use SysWeb\Logger\ELogger;
 
 final class InvoiceCreatedJob implements IJobs
 {
-    public function __construct(public string $topic)
-    {
-    }
+    public function __construct(public string $topic) {}
 
     public function handle($message): void
     {

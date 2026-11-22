@@ -15,6 +15,11 @@ etapa 0 instala (`.php-cs-fixer.dist.php` na raiz e `tools/php-cs-fixer/`):
 
 Ninguém formata à mão: roda o fixer nos arquivos tocados e confere o resultado.
 
+**Construtor promovido com mais de dois parâmetros:** um por linha, vírgula final, opcional por último, `{}` na
+linha do `)` (o fixer mantém o `{}` com `single_line_empty_body`). No **Dto**, é sempre um parâmetro por linha,
+mesmo com um ou dois (regra `dto`). **Chamada com argumentos nomeados:** um por
+linha. O fixer não impõe o um-por-linha: a IA confere.
+
 ## Por quê
 Um estilo só, aplicado por máquina, acaba com a discussão em review e com o diff de reformatação misturado ao de
 lógica. O `php-cs-fixer` sozinho não chega neste estilo: ele garante um espaço depois de `if`, não cola `){` e não

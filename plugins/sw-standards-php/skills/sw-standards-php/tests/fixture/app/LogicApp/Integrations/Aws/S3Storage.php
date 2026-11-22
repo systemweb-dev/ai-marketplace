@@ -6,9 +6,7 @@ use Aws\S3\S3Client;
 
 final class S3Storage implements AwsStorage
 {
-    public function __construct(private S3Client $client, private string $bucket)
-    {
-    }
+    public function __construct(private S3Client $client, private string $bucket) {}
 
     public function put(string $key, string $contents): string
     {

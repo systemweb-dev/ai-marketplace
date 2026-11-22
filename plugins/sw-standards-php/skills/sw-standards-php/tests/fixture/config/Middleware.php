@@ -6,4 +6,5 @@ return [
     'validateInvoiceCreate' => \Middleware\ValidateInvoiceCreateMiddleware::class,
     'validateInvoiceCancel' => \Middleware\ValidateInvoiceCancelMiddleware::class,
     'validateCustomerCreate' => \Middleware\ValidateCustomerCreateMiddleware::class,
+    'validateAcmeWebhook' => \Middleware\ValidateAcmeWebhookMiddleware::class,
 ];

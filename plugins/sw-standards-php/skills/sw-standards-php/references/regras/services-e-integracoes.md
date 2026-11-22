@@ -5,7 +5,24 @@ Regra de negócio vive em `app/LogicApp/Services/<Domínio>/<Nome>Service.php`, 
 sem estado; nada solto na raiz de `Services/`. Integração com serviço externo vive em
 `app/LogicApp/Integrations/<Fornecedor>/`, atrás de uma interface, com `instance()` para obter a implementação e
 `fake()` para o teste trocar por uma falsa. Helpers só têm função pura: sem regra de negócio, sem banco e sem
-integração. Os dados andam entre as camadas em array associativo, sem DTO.
+integração. Os dados andam entre as camadas em array associativo, salvo nos cinco casos de Dto da regra
+[`dto`](dto.md).
+
+**Pastas de `app/LogicApp/`, cada uma com um papel:**
+
+| Pasta | Papel |
+|---|---|
+| `Services/<Domínio>/` | regra de negócio |
+| `Integrations/<Fornecedor>/` | chamada a fornecedor, com `fake()` |
+| `Interface/<Capacidade>/I<Nome>.php` | contrato que dois ou mais fornecedores implementam (pagar, guardar arquivo); com um fornecedor só, a interface fica em `Integrations/<Fornecedor>/` |
+| `Helpers/<Tema>/` | função pura, sem banco e sem regra |
+| `Ai/Agents/<Domínio>/` | agentes de IA (ver `email-ia-e-arquivos`) |
+| `Dto/<pasta de quem cria>/` | Dto (ver `dto`) |
+| `Models/` e `Enums/` | planos, porque espelham tabela e coluna |
+
+Ficam proibidas `Repository/` (o banco é do model), `Rules/` (a regra é do service) e `Traits/`. Pasta de
+domínio específico, uma biblioteca que não é regra nem integração, é permitida em PascalCase. Não pode haver
+duas pastas com o mesmo papel (`AI/` e `Ai/`).
 
 ## Por quê
 Service Layer: a regra fica num lugar previsível por domínio, e qualquer pessoa acha onde está a cobrança ou o
@@ -116,7 +133,7 @@ class InvoiceService
         $this->gateway = new \GuzzleHttp\Client(['base_uri' => 'https://api.acme.example']);
     }
 
-    public function charge(InvoiceDTO $dto) { ... }
+    public function charge(InvoiceCreateDto $dto) { ... }   // Dto fora dos cinco casos da regra `dto`
 }
 
 // app/LogicApp/Helpers/InvoiceHelper.php, com banco e regra
@@ -131,7 +148,7 @@ class InvoiceHelper
 ```
 
 Service na raiz, instanciado e com estado, cliente HTTP do fornecedor criado direto (sem interface e sem
-`fake()`, o teste chama o real), DTO entre camadas e helper com banco e regra.
+`fake()`, o teste chama o real), Dto fora dos cinco casos da regra `dto` e helper com banco e regra.
 
 ## Como reconhecer
 - Arquivo direto em `app/LogicApp/Services/` (sem a pasta do domínio) ou nome sem o sufixo `Service`.
@@ -140,7 +157,11 @@ Service na raiz, instanciado e com estado, cliente HTTP do fornecedor criado dir
   `Integrations/<Fornecedor>/`.
 - Pasta em `Integrations/` sem interface, sem `instance()` ou sem `fake()`.
 - Em `Helpers/`: `DB::`, chamada a model, `ResponseApi`, `sw_config`, integração ou decisão de negócio.
-- Classe `*DTO`, `*Data` ou `*Payload` usada só para levar dado entre camadas.
+- Classe que leva dado entre camadas fora das condições da regra `dto` (ver lá).
+- Pasta `Repository/`, `Rules/` ou `Traits/` em `app/LogicApp/`.
+- Duas pastas com o mesmo papel ou com caixa diferente (`AI/` e `Ai/`, `Helper/` e `Helpers/`).
+- Contrato que dois ou mais fornecedores implementam e que está fora de `Interface/<Capacidade>/`, ou sem o
+  prefixo `I`. A interface de um fornecedor só, dentro de `Integrations/<Fornecedor>/`, continua certa.
 
 ## Como corrigir
 1. Crie a pasta do domínio em `Services/` e mova o service para lá, com `final class` e métodos `public static`.
@@ -150,7 +171,7 @@ Service na raiz, instanciado e com estado, cliente HTTP do fornecedor criado dir
    bloco abaixo. Troque o uso direto por `<Fornecedor>::instance()->metodo()`.
 3. Crie a implementação falsa em `tests/Support/Fake/` e registre-a no `Support/Fakes.php`.
 4. Leve a regra e o banco do helper para um service do domínio; no helper fica só a parte pura.
-5. Troque o DTO por array associativo com as chaves que o service usa.
+5. Siga o `Como corrigir` da regra `dto`.
 
 ```php
 final class Acme

@@ -217,22 +217,34 @@ Para cada arquivo, a proposta é uma de três:
 Só apague ou edite com a resposta. **Conferir:** `git status` mostra só os arquivos aprovados como alterados ou
 apagados, e nenhum `.claude/rules/*` que sobrou contradiz uma regra da skill.
 
-## 7. Linha no `AGENTS.md`
+## 7. `AGENTS.md` no molde
+
+O molde está em `references/regras/projeto-e-config.md` ("Molde do `AGENTS.md`"). Mostre o `AGENTS.md` atual ao
+lado do molde:
+
+```bash
+cat AGENTS.md 2>/dev/null || echo 'não existe'
+```
+
+Monte a proposta no molde: fica o que é deste projeto (o que é, ordem de leitura, comandos, armadilhas, dívida
+aberta, o que não fazer sem pedir) e saem as regras gerais de código (validação, controller, estilo), que vivem na
+skill. A linha "Este projeto segue a sw-standards-php. Antes de escrever ou alterar PHP, carregue a skill." fica no
+topo.
+
+> `AskUserQuestion`: "Vou reescrever o `AGENTS.md` no molde da skill, tirando as regras gerais de código. Posso
+> gravar?" Opções: **Gravar** · **Ajustar antes** · **Não gravar**.
+
+Só grave com a aprovação. O `CLAUDE.md`, **só se ele já existir**, fica com uma linha: "Leia o AGENTS.md." Não crie
+`CLAUDE.md`, porque ele faz o Claude Code ignorar o `AGENTS.md`.
+
+**Conferir:**
 
 ```bash
 grep -qF 'Este projeto segue a sw-standards-php' AGENTS.md 2>/dev/null || echo 'falta'
 ```
 
-Se faltar, grave a linha no fim do `AGENTS.md` (crie o arquivo se ele não existir):
-
-```
-Este projeto segue a sw-standards-php. Antes de escrever ou alterar PHP, carregue a skill.
-```
-
-Faça o mesmo no `CLAUDE.md` **só se ele já existir**. Não crie `CLAUDE.md`, porque ele faz o Claude Code ignorar o
-`AGENTS.md`. Não copie regras para esses arquivos: a linha basta.
-
-**Conferir:** o `grep` acima não mostra mais `falta`. Se `ls CLAUDE.md` falha, o arquivo continua sem existir.
+O `grep` não mostra `falta`, o `AGENTS.md` segue as seções do molde sem regra geral de código, e, se `ls CLAUDE.md`
+falhava antes, o arquivo continua sem existir.
 
 ## 8. Config do projeto
 
@@ -240,8 +252,9 @@ Crie `docs/sw-standards/config.md` e `docs/sw-standards/andamento.md` com os mol
 `references/config-projeto.md`. Se o `config.md` já existe, só complete o que falta.
 
 - Leia `PHP` no `composer.json` (`"php"`) ou no `Dockerfile`, e `Core` no `composer.lock` (passo 1).
-- Pergunte o resto, de uma vez, por `AskUserQuestion`: o formato do erro, o e-mail e se o projeto é multiempresa
-  (se for, a coluna e o mecanismo).
+- Pergunte o resto, de uma vez, por `AskUserQuestion`: o formato do erro, o e-mail, se o projeto é multiempresa
+  (se for, a coluna e o mecanismo), se envia webhook a clientes e como sai o documento privado. O id público é
+  perguntado por recurso, ao criar ou expor o recurso na API.
 - No `andamento.md`, marque a linha `0 | preparação` como `feito`, com a data.
 
 **Conferir:** os dois arquivos existem, nenhum campo do `config.md` ficou com `<...>`, e o `.gitignore` não os

@@ -7,7 +7,8 @@ description: >
   testes com banco próprio. Dois modos: guarda ao escrever e auditoria com correção por domínio, com
   teste antes de mexer. Use SEMPRE que for criar ou alterar PHP num projeto do framework, mesmo sem
   falar em padrão — "cria o endpoint", "faz o service", "adiciona um middleware", "cria a model",
-  "faz o job", "nova rota", "escreve os testes do service" (a skill dá a estrutura de tests/ e a sw-auto-test escreve os testes), "create the endpoint", "add a middleware", "write the service" — ou
+  "faz o job", "nova rota", "recebe o webhook", "manda o e-mail", "cria o agente de IA", "lista paginada",
+  "notifica em tempo real", "escreve os testes do service" (a skill dá a estrutura de tests/ e a sw-auto-test escreve os testes), "create the endpoint", "add a middleware", "write the service" — ou
   padronizar um — "padroniza este projeto", "audita o padrão", "o que está fora do padrão?", "segue
   o padrão systemweb", "prepara o projeto para os padrões", "audit this project against our
   standards", "enforce the systemweb PHP standards". NÃO use para Vue, PHP fora do framework
@@ -104,6 +105,12 @@ escrito.
 | Arquivo de `config/` ou `.env*` | `seguranca-e-config` |
 | Controller do website ou `.twig` | `website-twig`, `controller-fino`, `dados-no-topo-e-sem-cadeia` |
 | Teste (`tests/`) | `testes` |
+| Webhook recebido (middleware, service, job) | `webhooks`, `dto`, `validacao-no-middleware`, `transacao-e-fila` |
+| E-mail, agente de IA ou arquivo privado | `email-ia-e-arquivos`, `dto`, `jobs-e-scheduler` |
+| Listagem paginada ou resposta com data | `api-listagem-e-resposta`, `banco-no-model` |
+| Dto | `dto`, `estilo` |
+| Notificação em tempo real (SSE) | `sse`, `transacao-e-fila` |
+| `config/Config.php`, `config/Env.php`, script em `bin/` ou `AGENTS.md` | `projeto-e-config`, `seguranca-e-config` |
 
 Projeto multiempresa (veja o `config.md`): toda busca por id e toda rota com `{id}` também leem
 `seguranca-e-config`.
@@ -115,8 +122,8 @@ as correções, uma etapa por vez, com teste verde antes e depois.
 
 1. **Reconhecer o projeto** (seção 1) e ler o `config.md`.
 2. **Etapa 0,** obrigatória antes de corrigir: siga [`references/etapa-0.md`](references/etapa-0.md) na ordem
-   (core ≥ 1.10, fixer, banco `_test`, `tests/Support/`, tratador global de exceção, regras velhas, linha no
-   `AGENTS.md`, config do projeto). Se o usuário recusar a etapa 0 ou algum passo dela, a skill **só audita**:
+   (core ≥ 1.10, fixer, banco `_test`, `tests/Support/`, tratador global de exceção, regras velhas,
+   `AGENTS.md` no molde, config do projeto). Se o usuário recusar a etapa 0 ou algum passo dela, a skill **só audita**:
    faz o relatório e não corrige nada. Etapa 0 já marcada `feito` no `andamento.md`: confira rápido que os
    arquivos continuam lá e siga.
 3. **Varredura com subagentes:** um por família, todos na mesma mensagem, com os prompts de
@@ -160,12 +167,15 @@ por `AskUserQuestion`, e grave em `docs/sw-standards/config.md` com o molde de
 - **formato do erro:** código específico + frase (padrão) ou outro;
 - **e-mail:** SendGrid (padrão) ou outro pacote;
 - **multiempresa:** não, ou sim, com a coluna que separa os dados e o mecanismo que protege a rota.
+- **webhook enviado:** o projeto envia? com guard SSRF e assinatura?
+- **documento privado:** como sai (API, URL assinada, pública)?
+- **id público:** perguntado por recurso, ao criar ou expor o recurso na API.
 
 O que a skill grava no projeto:
 
 | Arquivo | Vai para o git | Conteúdo |
 |---|---|---|
-| `AGENTS.md` (uma linha) | sim | aponta para a skill; no `CLAUDE.md` só se ele já existir |
+| `AGENTS.md` (molde de `projeto-e-config`) | sim | o que é deste projeto, sem regras gerais; no `CLAUDE.md` só aponta, se ele já existir |
 | `docs/sw-standards/config.md` | sim | respostas e exceções aceitas |
 | `docs/sw-standards/andamento.md` | sim | etapas de correção e seu estado |
 | `docs/sw-standards/<data>/relatorio.md` | não | o relatório de cada auditoria |
@@ -185,7 +195,7 @@ instalada, diga e siga sem ela, fazendo o passo à mão quando der.
 | Depois da aprovação da etapa | `sw-git-commit` | um commit por etapa |
 | Varredura achou arquivo ou função sem uso | `sw-dead-code-scan` | limpar antes de corrigir o domínio |
 
-## 6. As 19 regras
+## 6. As 25 regras
 
 Cada arquivo tem **Regra**, **Por quê**, **Certo**, **Errado**, **Como reconhecer** e **Como corrigir**, e às
 vezes **Enquanto o core não corrigir**, com o contorno aceito e a versão em que ele deixa de valer.
@@ -211,3 +221,9 @@ vezes **Enquanto o core não corrigir**, com o contorno aceito e a versão em qu
 | [`infra`](references/regras/infra.md) | migration Flyway `V{n}__`, cache com `ECache` e TTL, upload pelo `Storage`, paginação |
 | [`website-twig`](references/regras/website-twig.md) | controller fino com `sw_seo()`; template só exibe; repetição vira macro |
 | [`testes`](references/regras/testes.md) | Pest em `Unit/`, `Integration/` e `Http/`, banco `_test`, `Support/` padrão, sem Mockery |
+| [`dto`](references/regras/dto.md) | Dto em cinco casos, `Dto/` central com sufixo, `final readonly`, sem `toArray` |
+| [`webhooks`](references/regras/webhooks.md) | webhook recebido por middleware, gravado uma vez, fila e 200; `hash_equals` quando assina |
+| [`email-ia-e-arquivos`](references/regras/email-ia-e-arquivos.md) | e-mail sempre por job; IA pelo `Agent` do core; arquivo privado por config |
+| [`api-listagem-e-resposta`](references/regras/api-listagem-e-resposta.md) | ISO 8601 com fuso, id público por config, `Help::pagination`, CORS por ambiente |
+| [`sse`](references/regras/sse.md) | SSE do core com closure, canal do usuário pelo `EChannel`, publish depois do commit |
+| [`projeto-e-config`](references/regras/projeto-e-config.md) | `both` + diferença, `Env.php` com fuso, scripts em `bin/`, `AGENTS.md` no molde |
