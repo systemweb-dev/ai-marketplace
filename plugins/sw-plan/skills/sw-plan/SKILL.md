@@ -153,6 +153,10 @@ ela vira a **task 1**.
 usuário (ver "Regras comuns aos dois modos"). Um step de commit dentro da task faz o subagente
 commitar sozinho, sem aprovação.
 
+**Suíte inteira não é task do meio.** Nada de task "rodar a suíte inteira" (ou "suíte e build")
+no meio do plano: ela vira **"testes da área e build"**. A suíte completa roda uma vez só, no fim
+(ver "Testes durante a execução" em "Regras comuns aos dois modos").
+
 ## Cabeçalho obrigatório do plano
 
 **Todo plano começa assim:**
@@ -357,7 +361,8 @@ vez, governa a sessão):
 **O que o juiz checa** (é **consultivo** — não edita, não aprova no lugar do usuário; passe a ele
 o material implementado + a task/plano relevante):
 - O código implementa **exatamente** a task/batch do plano (sem scope creep, sem refactor fora)?
-- Os testes rodam **verdes** e são de **qualidade** (AAA, sem teste falso/tautológico)?
+- Os testes **da área** rodam **verdes** e são de **qualidade** (AAA, sem teste falso/tautológico)?
+  O juiz não roda a suíte inteira: ela roda uma vez no fim, depois das correções.
 - Algum bug óbvio, regressão, ou ponta solta (referência órfã)?
 
 Ele retorna **ok** ou **problemas + recomendações**. Com problemas: corrija o que fizer sentido
@@ -406,7 +411,7 @@ Com **Sim**:
        escopo. NÃO faça commit. Devolva um resumo curto (até 150 palavras) do que foi feito."
    - Espere o subagente terminar.
    - **Stage 1 (automático)**: leia os arquivos alterados e confira — todos os steps foram
-     mesmo executados? Os testes passam? O código bate com o que o plano especificou?
+     mesmo executados? Os testes da área passam? O código bate com o que o plano especificou?
    - **[se o nível pedir] Juiz**: despache o revisor sobre esta task **antes** do Stage 2.
    - **Stage 2 (humano)**: `AskUserQuestion` — "Task N concluída. Aprovar e seguir?
      (sim / revisar / parar)".
@@ -427,7 +432,7 @@ subagente relê o contexto.
 3. Para cada batch:
    - Execute os steps diretamente (Read/Edit/Write/Bash).
    - Marque os checkboxes (`- [x]`) no plano conforme conclui.
-   - No fim do batch, rode a suíte de testes relevante.
+   - No fim do batch, rode os testes da área (ver "Testes durante a execução"), não a suíte inteira.
    - **[se o nível pedir] Juiz**: despache o revisor sobre o batch **antes** do checkpoint.
    - **Checkpoint**: `AskUserQuestion` — "Batch N concluído (tasks X-Y). Aprovar e seguir para o
      próximo? (sim / revisar / parar)".
@@ -499,6 +504,19 @@ morre no primeiro dia do build vira documento de ficção — e é ele que a pr�
 
 ### Regras comuns aos dois modos
 
+- **Testes durante a execução: só os da área.** Em cada task ou batch, rode os testes dos
+  arquivos alterados e os de quem importa esses arquivos — não a suíte inteira. Use o filtro
+  nativo da stack quando houver (`jest --findRelatedTests <arquivos>`, `vitest related
+  <arquivos>`, `go test ./<pacote>/...`, `pytest <caminhos>`, `phpunit --filter`). Build e lint
+  rápidos (ex.: build do front) podem rodar a cada etapa. **O commit do checkpoint vale com os
+  testes da área.**
+- **Suíte completa: uma vez, no fim** — depois do juiz e das correções do code review, antes do
+  último commit ou do PR. Se falhar: corrija (erro de plano segue "Quando um step falha"), rode
+  de novo **os testes que falharam + os da área da correção**, e só repita a suíte completa se a
+  correção mexeu em código compartilhado (schema, config, núcleo usado por várias partes).
+- **Exceções:** suíte que roda em menos de ~1 minuto pode rodar inteira em todo checkpoint; task
+  que mexe em código compartilhado roda a suíte completa no checkpoint dela, para a quebra em
+  outra área não aparecer só no fim.
 - **Commit nos checkpoints (se for git):** a cada checkpoint (fim de task no modo Subagent,
   fim de batch no modo Inline), **pergunte via `AskUserQuestion`**: "Commitar agora?
   (sim / não / depois)". Se **sim**, use a skill **`sw-git-commit`** se estiver disponível

@@ -8,6 +8,13 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
 ## [Não publicado]
 
 ### Adicionado
+- `sw-plan` (v0.7.2): **suíte completa só no fim.** Durante as tasks e os batches rodam só os testes
+  da área (arquivos alterados e quem os importa, com o filtro nativo da stack); o commit do
+  checkpoint vale com eles. A suíte completa roda uma vez, depois do juiz e das correções do code
+  review; se falhar, corrige e roda os que falharam + a área, repetindo a cheia só se a correção
+  tocou código compartilhado. Exceções: suíte com menos de ~1 min roda sempre; task em código
+  compartilhado roda a cheia. Plano não tem mais task "rodar a suíte inteira" no meio, e o juiz
+  confere só os testes da área.
 - `sw-screencast` (v0.2.0): **storyboard antes de gravar e falas que explicam.** Novo comando
   `storyboard`: ensaia, gera as vozes (com cache em `.vozes/`, reaproveitado pelo `gravar`) e manda
   imagens com print real (recortado em volta do elemento da ação), fala, ação e tempos de cada
