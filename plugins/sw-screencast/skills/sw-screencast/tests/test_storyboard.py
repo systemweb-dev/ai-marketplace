@@ -160,3 +160,11 @@ def test_html_usa_o_print_com_zoom_quando_existe(tmp_path):
     pagina = gerar_html(_roteiro(), ritmo, 'thalita', 1, 1, itens, 'ensaio/passos', raiz=tmp_path)
 
     assert 'ensaio/passos/01-zoom.png' in pagina and 'ensaio/passos/02.png' in pagina
+
+
+def test_chave_do_chatterbox_muda_com_o_ajuste_da_voz(tmp_path):
+    amostra = tmp_path / 'amostra.wav'
+    amostra.write_bytes(b'a' * 10)
+    voz = {'motor': 'chatterbox', 'amostra': str(amostra)}
+    assert chave_voz(voz, 'Oi.') == chave_voz({**voz, 'ritmo': 1.12, 'cfg': 0.25}, 'Oi.')
+    assert chave_voz(voz, 'Oi.') != chave_voz({**voz, 'ritmo': 1.0}, 'Oi.')

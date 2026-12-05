@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Callable
 
 from documentar import _preencher
-from voz import caminho_amostra, duracao
+from voz import ajustes_clonada, caminho_amostra, duracao
 
 POR_PAGINA = 8
 SILENCIO_S = 2.0
@@ -25,6 +25,7 @@ def chave_voz(voz: dict, fala: str) -> str:
         amostra = caminho_amostra(voz)
         st = amostra.stat() if amostra.exists() else None
         partes += [str(amostra), str(st.st_mtime_ns) if st else '', str(st.st_size) if st else '']
+        partes += [f'{k}={v}' for k, v in sorted(ajustes_clonada(voz).items())]
     return hashlib.sha1('|'.join([*partes, fala]).encode('utf-8')).hexdigest()
 
 

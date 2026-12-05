@@ -7,6 +7,12 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
 
 ## [Não publicado]
 
+### Alterado
+- `sw-screencast` (v0.2.2): a voz clonada sai com o sotaque da amostra, não o europeu do modelo
+  (`cfg: 0.25`, `emocao: 0.35`) e 12% mais rápida (`ritmo: 1.12`, sem mudar o tom); os três
+  valores podem ser trocados no `config.yml` e entram na chave do cache. O `preencher` digita no
+  campo com foco, o que funciona em sites que trocam o input ao focar (busca da Wikipédia).
+
 ### Corrigido
 - `sw-screencast` (v0.2.1): o ensaio não quebra mais quando um Enter ou clique navega para outra
   página (espera a página carregar e repete o print); o print com zoom não espera mais 30 s quando

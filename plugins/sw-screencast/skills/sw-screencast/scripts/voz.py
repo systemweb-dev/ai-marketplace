@@ -26,9 +26,9 @@ def caminho_amostra(opcoes: dict) -> Path:
     return Path(opcoes.get('amostra') or AMOSTRA_PADRAO).expanduser()
 
 
-def _para_wav(origem: Path, saida: Path) -> None:
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(origem), '-ac', '1', '-ar', _TAXA, str(saida)],
-                   check=True)
+def _para_wav(origem: Path, saida: Path, filtro: str = '') -> None:
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(origem), *(['-af', filtro] if filtro else []),
+                    '-ac', '1', '-ar', _TAXA, str(saida)], check=True)
 
 
 def _fake(texto: str, saida: Path, opcoes: dict) -> None:
@@ -71,6 +71,14 @@ def _piper(texto: str, saida: Path, opcoes: dict) -> None:
 
 _CHATTERBOX = None
 
+# Ajuste escolhido de ouvido pelo dono: cfg e emocao baixos seguem mais a amostra (menos sotaque do
+# modelo, que puxa para o portugues europeu); o ritmo acelera depois, sem mudar o tom (atempo).
+CLONADA_PADRAO = {'cfg': 0.25, 'emocao': 0.35, 'ritmo': 1.12}
+
+
+def ajustes_clonada(opcoes: dict) -> dict:
+    return {k: float(opcoes.get(k, v)) for k, v in CLONADA_PADRAO.items()}
+
 
 def _chatterbox(texto: str, saida: Path, opcoes: dict) -> None:
     global _CHATTERBOX
@@ -90,11 +98,13 @@ def _chatterbox(texto: str, saida: Path, opcoes: dict) -> None:
         if not gpu:
             print('aviso: sem GPU, a voz clonada vai rodar na CPU (bem mais lenta)', file=sys.stderr)
         _CHATTERBOX = ChatterboxMultilingualTTS.from_pretrained(device='cuda' if gpu else 'cpu')
-    wav = _CHATTERBOX.generate(texto, language_id='pt', audio_prompt_path=str(amostra))
+    aj = ajustes_clonada(opcoes)
+    wav = _CHATTERBOX.generate(texto, language_id='pt', audio_prompt_path=str(amostra),
+                               cfg_weight=aj['cfg'], exaggeration=aj['emocao'])
     with tempfile.TemporaryDirectory() as tmp:
         bruto = Path(tmp) / 'f.wav'
         torchaudio.save(str(bruto), wav, _CHATTERBOX.sr)
-        _para_wav(bruto, saida)
+        _para_wav(bruto, saida, f"atempo={aj['ritmo']}" if aj['ritmo'] != 1 else '')
 
 
 _ADAPTADORES = {'fake': _fake, 'edge-tts': _edge, 'piper': _piper, 'chatterbox': _chatterbox}

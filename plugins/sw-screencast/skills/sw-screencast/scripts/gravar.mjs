@@ -63,7 +63,10 @@ async function executar(acao) {
     case 'passar': { const l = page.locator(arg).first(); await l.waitFor(T); await moverAte(l); return l.hover(T); }
     case 'preencher': for (const [sel, valor] of Object.entries(arg)) {
       const l = page.locator(sel).first(); await l.waitFor(T); await moverAte(l); await l.click(T);
-      await l.fill(''); await l.pressSequentially(String(valor), { delay: 40 }); } return;
+      // digita no campo com foco, como uma pessoa: sites que trocam o input ao focar (busca da Wikipedia)
+      // deixam o locator apontando para um elemento morto
+      await l.fill('', { timeout: 2000 }).catch(() => page.keyboard.press('ControlOrMeta+A').then(() => page.keyboard.press('Delete')));
+      await page.keyboard.type(String(valor), { delay: 40 }); } return;
     case 'selecionar': for (const [sel, valor] of Object.entries(arg)) await page.locator(sel).first().selectOption(String(valor), T); return;
     case 'esperar': return typeof arg === 'number' ? page.waitForTimeout(arg * 1000) : page.locator(arg).first().waitFor(T);
     case 'rolar': return typeof arg === 'number' ? page.mouse.wheel(0, arg) : page.locator(arg).first().scrollIntoViewIfNeeded(T);

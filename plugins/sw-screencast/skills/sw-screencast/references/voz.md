@@ -40,10 +40,17 @@ XTTS-v2: licença Coqui Public Model License, só uso não comercial, inclusive 
 | `thalita` | `pt-BR-ThalitaMultilingualNeural`, a mais natural do edge-tts |
 | `francisca` | `pt-BR-FranciscaNeural`, velocidade `-5%` |
 | `antonio-calmo` | `pt-BR-AntonioNeural`, velocidade `-8%`, tom `-2Hz` |
-| `clonada` | Chatterbox com `~/.config/sw-screencast/voz/amostra.wav` (ou `voz.amostra`) |
+| `clonada` | Chatterbox com `~/.config/sw-screencast/voz/amostra.wav` (ou `voz.amostra`), ajuste `cfg: 0.25`, `emocao: 0.35`, `ritmo: 1.12` |
 
 As falas ficam em cache em `.vozes/`, pela voz (motor, nome, velocidade, tom, modelo do Piper) e pelo
 texto; na voz clonada, regravar a amostra (outro tamanho ou data) gera as falas de novo.
+
+## Ajuste da voz clonada
+
+O Chatterbox multilíngue puxa o português para o sotaque europeu. Com `cfg` e `emocao` baixos ele
+segue mais a sua amostra, e o sotaque fica o seu. `ritmo` acelera a fala depois de gerada, sem
+mudar o tom. Para mudar, no `config.yml`: `voz: { motor: chatterbox, cfg: 0.3, emocao: 0.4, ritmo: 1.0 }`.
+Mudar qualquer um gera as falas de novo.
 
 ## Português do Brasil
 
