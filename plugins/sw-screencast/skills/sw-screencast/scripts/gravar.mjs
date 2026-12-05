@@ -1,0 +1,121 @@
+// executa o roteiro no browser, grava e marca os tempos
+import { lancar, opcoesTela } from './pw.mjs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, renameSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const plano = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+const aqui = dirname(fileURLToPath(import.meta.url));
+const grava = plano.modo !== 'ensaio';
+const FLASH = 400;
+mkdirSync(join(plano.saida, 'passos'), { recursive: true });
+
+const browser = await lancar();
+const { video, ...tela } = opcoesTela(plano.tela);
+const ctx = await browser.newContext({
+  ...tela,
+  storageState: plano.storage_state || undefined,
+  ...(grava ? { recordVideo: { dir: join(plano.saida, 'bruto'), size: video } } : {}),
+});
+const t0ctx = Date.now();
+const agora = () => Date.now() - t0ctx;
+await ctx.addInitScript({ path: join(aqui, 'cursor.js') });
+if (plano.mascarar.length) {
+  await ctx.addInitScript((sel) => {
+    const css = `${sel.join(',')}{filter:blur(8px)!important}`;
+    const aplicar = () => { const s = document.createElement('style'); s.textContent = css; document.documentElement.append(s); };
+    document.readyState === 'loading' ? addEventListener('DOMContentLoaded', aplicar) : aplicar();
+  }, plano.mascarar);
+}
+const page = await ctx.newPage();
+let novaAba = false;
+ctx.on('page', (p) => { if (p !== page) novaAba = true; });
+const hosts = plano.hosts_permitidos || ['localhost', '127.0.0.1', '::1'];
+let foraDoHost = null;
+page.on('framenavigated', (f) => {
+  if (f !== page.mainFrame()) return;
+  const u = new URL(f.url());
+  if (['about:', 'blob:', 'data:', 'file:'].includes(u.protocol)) return;
+  const host = u.hostname.replace(/^\[|\]$/g, '');
+  if (!hosts.includes(host)) foraDoHost ??= host;
+});
+
+const flash = async (ms) => {
+  const t = agora();
+  await page.evaluate((d) => { const o = document.createElement('div');
+    o.style.cssText = 'position:fixed;inset:0;background:#000;z-index:2147483647';
+    document.documentElement.append(o); setTimeout(() => o.remove(), d); }, ms);
+  return t;
+};
+
+const moverAte = async (loc) => {
+  const box = await loc.boundingBox();
+  if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 15 });
+};
+
+async function executar(acao) {
+  const [verbo, arg] = Object.entries(acao)[0];
+  const T = { timeout: 10000 };
+  switch (verbo) {
+    case 'abrir': return page.goto(new URL(arg, plano.url).href);
+    case 'clicar': { const l = page.locator(arg).first(); await l.waitFor(T); await moverAte(l); return l.click(T); }
+    case 'passar': { const l = page.locator(arg).first(); await l.waitFor(T); await moverAte(l); return l.hover(T); }
+    case 'preencher': for (const [sel, valor] of Object.entries(arg)) {
+      const l = page.locator(sel).first(); await l.waitFor(T); await moverAte(l); await l.click(T);
+      await l.fill(''); await l.pressSequentially(String(valor), { delay: 40 }); } return;
+    case 'selecionar': for (const [sel, valor] of Object.entries(arg)) await page.locator(sel).first().selectOption(String(valor), T); return;
+    case 'esperar': return typeof arg === 'number' ? page.waitForTimeout(arg * 1000) : page.locator(arg).first().waitFor(T);
+    case 'rolar': return typeof arg === 'number' ? page.mouse.wheel(0, arg) : page.locator(arg).first().scrollIntoViewIfNeeded(T);
+    case 'destacar': return page.locator(arg).first().evaluate((el) => { el.style.outline = '4px solid #f5a524';
+      el.style.outlineOffset = '4px'; setTimeout(() => { el.style.outline = ''; }, 2500); });
+    case 'pausa': return page.waitForTimeout(Number(arg) * 1000);
+    case 'tecla': return page.keyboard.press(String(arg));
+    default: throw new Error(`acao desconhecida: ${verbo}`);
+  }
+}
+
+const tempos = { t0_ms: 0, flash_ms: FLASH, passos: [] };
+let codigo = 0;
+try {
+  try { await page.goto(plano.url); } catch (e) {
+    writeFileSync(join(plano.saida, 'erro.json'), JSON.stringify({ passo: 'abertura',
+      mensagem: 'sistema fora do ar ou URL errada: ' + String(e.message).split('\n')[0], print: '' }));
+    codigo = 2; throw e;
+  }
+  writeFileSync(join(plano.saida, 'tela.json'), JSON.stringify({ largura: tela.viewport.width,
+    altura: tela.viewport.height, client_width: await page.evaluate(() => document.documentElement.clientWidth),
+    video_largura: video.width, video_altura: video.height }));
+  if (grava) { tempos.t0_ms = await flash(FLASH); await page.waitForTimeout(FLASH + 50); }
+  for (const p of plano.passos) {
+    const inicio = agora();
+    if (plano.modo === 'teste-flash') await flash(250);
+    try { await executar(p.acao); } catch (e) {
+      const print = join(plano.saida, 'passos', `${p.id}-erro.png`);
+      await page.screenshot({ path: print });
+      writeFileSync(join(plano.saida, 'erro.json'), JSON.stringify({ passo: p.id, mensagem: String(e.message).split('\n')[0], print }));
+      codigo = 2; break;
+    }
+    if (novaAba) {
+      writeFileSync(join(plano.saida, 'erro.json'), JSON.stringify({ passo: p.id, mensagem: 'abriu nova aba ou popup (fora do vocabulario)', print: '' }));
+      codigo = 2; break;
+    }
+    const resta = p.duracao_fala * 1000 - (agora() - inicio);
+    if (grava && resta > 0) await page.waitForTimeout(resta);
+    if (foraDoHost) {
+      writeFileSync(join(plano.saida, 'erro.json'), JSON.stringify({ passo: p.id, mensagem: `navegou para host nao permitido: ${foraDoHost}`, print: '' }));
+      codigo = 2; break;
+    }
+    await page.screenshot({ path: join(plano.saida, 'passos', `${p.id}.png`) });
+    tempos.passos.push({ id: p.id, capitulo: p.capitulo, inicio_ms: inicio, fim_ms: agora() });
+  }
+} catch (e) {
+  if (codigo !== 2) throw e;
+} finally {
+  await ctx.close(); await browser.close();
+}
+if (grava && codigo === 0) {
+  const bruto = join(plano.saida, 'bruto');
+  renameSync(join(bruto, readdirSync(bruto)[0]), join(plano.saida, 'video.webm'));
+}
+writeFileSync(join(plano.saida, 'tempos.json'), JSON.stringify(tempos, null, 2));
+process.exit(codigo);

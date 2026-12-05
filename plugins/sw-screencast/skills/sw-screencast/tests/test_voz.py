@@ -1,0 +1,61 @@
+import subprocess, sys
+from pathlib import Path
+import pytest
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from voz import gerar, duracao, VozIndisponivel
+
+
+def test_motor_fake_gera_wav_com_duracao_proporcional_ao_texto(tmp_path):
+    curto = gerar('fake', 'Abrimos o menu.', tmp_path / 'a.wav', {})
+    longo = gerar('fake', 'Abrimos o menu e preenchemos o nome, o CNPJ e o e-mail do cliente.', tmp_path / 'b.wav', {})
+    assert abs(duracao(tmp_path / 'a.wav') - curto) < 0.05
+    assert longo > curto * 2
+    canais = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'a:0', '-show_entries',
+                             'stream=channels,sample_rate', '-of', 'csv=p=0', str(tmp_path / 'a.wav')],
+                            capture_output=True, text=True).stdout.strip()
+    assert canais == '24000,1'
+
+
+def test_motor_fake_tem_duracao_minima_de_um_segundo(tmp_path):
+    assert gerar('fake', 'Ok.', tmp_path / 'c.wav', {}) >= 1.0
+
+
+def test_motor_desconhecido_avisa_quais_existem(tmp_path):
+    with pytest.raises(VozIndisponivel, match='fake'):
+        gerar('robo', 'x', tmp_path / 'd.wav', {})
+
+
+def test_piper_ausente_aponta_o_pip_install(tmp_path, monkeypatch):
+    import voz
+    monkeypatch.setattr(voz.Path, 'home', lambda: tmp_path)
+    monkeypatch.setattr(voz.shutil, 'which', lambda nome: None)
+    with pytest.raises(VozIndisponivel, match='venv/bin/pip install piper-tts'):
+        gerar('piper', 'x', tmp_path / 'e.wav', {'modelo': str(tmp_path / 'v.onnx')})
+
+
+def test_chatterbox_sem_gpu_avisa_que_vai_para_a_cpu(tmp_path, monkeypatch, capsys):
+    import types
+    import voz
+    pedidos = []
+
+    class Parar(Exception):
+        pass
+
+    class Modelo:
+        @staticmethod
+        def from_pretrained(device):
+            pedidos.append(device)
+            raise Parar
+    torch = types.SimpleNamespace(cuda=types.SimpleNamespace(is_available=lambda: False))
+    mtl = types.SimpleNamespace(ChatterboxMultilingualTTS=Modelo)
+    for nome, mod in {'torch': torch, 'torchaudio': types.SimpleNamespace(), 'chatterbox': types.SimpleNamespace(),
+                      'chatterbox.mtl_tts': mtl}.items():
+        monkeypatch.setitem(sys.modules, nome, mod)
+    monkeypatch.setattr(voz, '_CHATTERBOX', None)
+    monkeypatch.setenv('HF_HOME', str(tmp_path / 'hf'))
+    amostra = tmp_path / 'amostra.wav'
+    amostra.write_text('')
+    with pytest.raises(Parar):
+        gerar('chatterbox', 'x', tmp_path / 'f.wav', {'amostra': str(amostra)})
+    assert pedidos == ['cpu']
+    assert 'aviso: sem GPU, a voz clonada vai rodar na CPU (bem mais lenta)' in capsys.readouterr().err

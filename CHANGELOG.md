@@ -8,6 +8,14 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
 ## [Não publicado]
 
 ### Adicionado
+- `sw-screencast` (v0.1.0): **demo narrada em vídeo, guia HTML e PDF** de uma funcionalidade ou da
+  jornada inteira de um sistema web, em capítulos. Roteiro regravável (`roteiro.yml`, vocabulário fechado
+  de ações), ensaio antes de gravar, cursor visível, legenda embutida e `.vtt`, tela na proporção certa
+  (desktop 1920x1080 ou mobile emulado) e aviso quando a página não ocupa a tela. Voz escolhida na hora:
+  Thalita, Francisca, Antonio (edge-tts), Piper offline ou a voz do próprio usuário clonada com
+  Chatterbox local. Login fora do vídeo (sessão salva, cobre 2FA), credencial só do `.env`, máscara de
+  campos sensíveis e só hosts permitidos. Tudo em `docs/demos/`, fora do git. Medida com a sw-skill-test:
+  disparo 14 de 14 e gabarito completo num app de teste.
 - `sw-standards-php` (v0.1.0): **padrões da systemweb para PHP do framework** (API e website Twig). Dois modos:
   escrever (carrega só as regras do que está sendo escrito e formata com o fixer da casa) e auditar e corrigir
   (subagentes por família de regra, relatório e correção por domínio com teste antes). 19 regras com exemplo

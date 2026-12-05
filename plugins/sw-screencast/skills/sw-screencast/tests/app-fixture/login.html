@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Login</title>
+<form onsubmit="event.preventDefault();if(document.getElementById('senha').value!=='demo123'){document.getElementById('msg').hidden=false;return}sessionStorage.setItem('logado','1');localStorage.setItem('logado','1');location.href='index.html'">
+  <input id="email"><input id="senha" type="password"><button type="submit">Entrar</button>
+  <p id="msg" hidden>Senha incorreta</p>
+</form>

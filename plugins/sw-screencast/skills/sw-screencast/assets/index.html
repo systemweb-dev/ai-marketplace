@@ -1,0 +1,7 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Demos</title>
+<style>body{font:16px system-ui,sans-serif;max-width:960px;margin:0 auto;padding:32px 16px}
+input{width:100%;padding:8px;margin-bottom:16px} li{margin:8px 0} a{color:#2a5f86}</style></head>
+<body><h1>Demos gravadas</h1><input id="q" placeholder="Buscar demo">
+<ul id="l">{{itens}}</ul>
+<script>q.oninput=()=>document.querySelectorAll('#l li').forEach(li=>li.hidden=!li.textContent.toLowerCase().includes(q.value.toLowerCase()))</script>
+</body></html>

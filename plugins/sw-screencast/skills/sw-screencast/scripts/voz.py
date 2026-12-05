@@ -1,0 +1,104 @@
+"""Gera a fala de um passo. Um adaptador por motor, mesma interface."""
+from __future__ import annotations
+
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+MOTORES = ('edge-tts', 'piper', 'chatterbox', 'fake')
+_TAXA = '24000'
+
+
+class VozIndisponivel(Exception):
+    pass
+
+
+def duracao(arquivo: Path) -> float:
+    saida = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration',
+                            '-of', 'csv=p=0', str(arquivo)], capture_output=True, text=True, check=True)
+    return float(saida.stdout.strip())
+
+
+def _para_wav(origem: Path, saida: Path) -> None:
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(origem), '-ac', '1', '-ar', _TAXA, str(saida)],
+                   check=True)
+
+
+def _fake(texto: str, saida: Path, opcoes: dict) -> None:
+    segundos = max(1.0, round(len(texto) * 0.06, 2))
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i',
+                    f'sine=frequency=440:duration={segundos}', '-ac', '1', '-ar', _TAXA, str(saida)], check=True)
+
+
+def _executavel(nome: str, instalar: str = 'screencast.py preparar') -> str:
+    venv_bin = Path.home() / '.cache/sw-screencast/venv/bin' / nome
+    caminho = str(venv_bin) if venv_bin.exists() else shutil.which(nome)
+    if not caminho:
+        raise VozIndisponivel(f'{nome} nao esta instalado; rode: {instalar}')
+    return caminho
+
+
+def _edge(texto: str, saida: Path, opcoes: dict) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        mp3 = Path(tmp) / 'f.mp3'
+        ajustes = [f'--rate={opcoes["velocidade"]}'] if opcoes.get('velocidade') else []
+        ajustes += [f'--pitch={opcoes["tom"]}'] if opcoes.get('tom') else []
+        r = subprocess.run([_executavel('edge-tts'), '--voice', opcoes.get('nome', 'pt-BR-AntonioNeural'), *ajustes,
+                            '--text', texto, '--write-media', str(mp3)], capture_output=True, text=True)
+        if r.returncode != 0:
+            raise VozIndisponivel(f'edge-tts falhou (sem internet?): {r.stderr.strip()[-200:]}')
+        _para_wav(mp3, saida)
+
+
+def _piper(texto: str, saida: Path, opcoes: dict) -> None:
+    modelo = opcoes.get('modelo')
+    if not modelo:
+        raise VozIndisponivel('piper precisa de voz.modelo (.onnx) no config.yml')
+    with tempfile.TemporaryDirectory() as tmp:
+        bruto = Path(tmp) / 'f.wav'
+        piper = _executavel('piper', '~/.cache/sw-screencast/venv/bin/pip install piper-tts')
+        subprocess.run([piper, '--model', str(Path(modelo).expanduser()), '--output_file', str(bruto)],
+                       input=texto, text=True, check=True, capture_output=True)
+        _para_wav(bruto, saida)
+
+
+_CHATTERBOX = None
+
+
+def _chatterbox(texto: str, saida: Path, opcoes: dict) -> None:
+    global _CHATTERBOX
+    import os
+    os.environ.setdefault('HF_HOME', str(Path.home() / '.cache/sw-screencast/hf'))   # cache do HF do sistema pode ser do root
+    try:
+        import torch
+        import torchaudio
+        from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+    except ImportError as e:
+        raise VozIndisponivel('chatterbox nao instalado; rode: screencast.py preparar --voz-clonada') from e
+    amostra = Path(opcoes.get('amostra') or Path.home() / '.config/sw-screencast/voz/amostra.wav').expanduser()
+    if not amostra.exists():
+        raise VozIndisponivel(f'amostra da voz nao encontrada em {amostra}')
+    if _CHATTERBOX is None:
+        gpu = torch.cuda.is_available()
+        if not gpu:
+            print('aviso: sem GPU, a voz clonada vai rodar na CPU (bem mais lenta)', file=sys.stderr)
+        _CHATTERBOX = ChatterboxMultilingualTTS.from_pretrained(device='cuda' if gpu else 'cpu')
+    wav = _CHATTERBOX.generate(texto, language_id='pt', audio_prompt_path=str(amostra))
+    with tempfile.TemporaryDirectory() as tmp:
+        bruto = Path(tmp) / 'f.wav'
+        torchaudio.save(str(bruto), wav, _CHATTERBOX.sr)
+        _para_wav(bruto, saida)
+
+
+_ADAPTADORES = {'fake': _fake, 'edge-tts': _edge, 'piper': _piper, 'chatterbox': _chatterbox}
+
+
+def gerar(motor: str, texto: str, saida: Path, opcoes: dict) -> float:
+    if motor not in _ADAPTADORES:
+        raise VozIndisponivel(f'motor {motor} desconhecido; use um de: {", ".join(MOTORES)}')
+    saida = Path(saida)
+    saida.parent.mkdir(parents=True, exist_ok=True)
+    _ADAPTADORES[motor](texto, saida, opcoes)
+    return duracao(saida)

@@ -1,0 +1,13 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fixture</title>
+<style>body{font:16px sans-serif;margin:40px} nav a{margin-right:16px} .cpf{background:#ffe}</style>
+<nav><a href="#" id="menu-clientes">Clientes</a><a href="#" id="menu-rel" onmouseover="document.getElementById('sub').hidden=false">Relatórios</a></nav>
+<div id="sub" hidden><a href="#">Vendas</a></div>
+<form id="f" hidden onsubmit="event.preventDefault();document.getElementById('lista').insertAdjacentHTML('beforeend','<li>'+document.getElementById('nome').value+'</li>')">
+  <label>Nome <input id="nome"></label>
+  <label>CPF <input id="cpf" class="cpf" value="123.456.789-00"></label>
+  <select id="tipo"><option>PF</option><option>PJ</option></select>
+  <button id="salvar">Salvar</button>
+</form>
+<ul id="lista"></ul>
+<script>document.getElementById('menu-clientes').onclick=e=>{e.preventDefault();document.getElementById('f').hidden=false}</script>
+</html>
