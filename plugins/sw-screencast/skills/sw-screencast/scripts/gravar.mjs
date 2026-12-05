@@ -91,7 +91,8 @@ function alvos(acao) {
 async function printZoom(acao, arquivo) {
   const caixas = [];
   for (const sel of alvos(acao)) {
-    const box = await page.locator(sel).first().boundingBox().catch(() => null);
+    // o alvo pode ter sumido (o site troca o elemento); sem timeout curto o print espera 30 s
+    const box = await page.locator(sel).first().boundingBox({ timeout: 1000 }).catch(() => null);
     if (box) caixas.push(box);
   }
   if (!caixas.length) return;
@@ -105,7 +106,13 @@ async function printZoom(acao, arquivo) {
   w = Math.round(w); h = Math.round(h);
   const x = Math.round(Math.min(Math.max((x0 + x1) / 2 - w / 2, 0), vw - w));
   const y = Math.round(Math.min(Math.max((y0 + y1) / 2 - h / 2, 0), vh - h));
-  await page.screenshot({ path: arquivo, clip: { x, y, width: w, height: h } });
+  await print({ path: arquivo, clip: { x, y, width: w, height: h } });
+}
+
+// Tecla ou clique que navega deixa a pagina em transicao; o print no meio dela falha.
+async function estavel() { await page.waitForLoadState('load', { timeout: 10000 }).catch(() => {}); }
+async function print(opcoes) {
+  try { return await page.screenshot(opcoes); } catch { await estavel(); await page.waitForTimeout(300); return page.screenshot(opcoes); }
 }
 
 const tempos = { t0_ms: 0, flash_ms: FLASH, passos: [] };
@@ -122,11 +129,13 @@ try {
   if (grava) { tempos.t0_ms = await flash(FLASH); await page.waitForTimeout(FLASH + 50); }
   for (const p of plano.passos) {
     const inicio = agora();
+    // o ensaio nao espera a fala: um holofote do passo anterior ainda estaria na tela e escureceria o print
+    if (plano.modo === 'ensaio') await page.evaluate(() => document.getElementById('__sw-holofote')?.remove()).catch(() => {});
     if (plano.modo === 'teste-flash') await flash(250);
-    try { await executar(p.acao); } catch (e) {
-      const print = join(plano.saida, 'passos', `${p.id}-erro.png`);
-      await page.screenshot({ path: print });
-      writeFileSync(join(plano.saida, 'erro.json'), JSON.stringify({ passo: p.id, mensagem: String(e.message).split('\n')[0], print }));
+    try { await executar(p.acao); await estavel(); } catch (e) {
+      const arqErro = join(plano.saida, 'passos', `${p.id}-erro.png`);
+      await print({ path: arqErro });
+      writeFileSync(join(plano.saida, 'erro.json'), JSON.stringify({ passo: p.id, mensagem: String(e.message).split('\n')[0], print: arqErro }));
       codigo = 2; break;
     }
     if (novaAba) {
@@ -139,7 +148,7 @@ try {
       writeFileSync(join(plano.saida, 'erro.json'), JSON.stringify({ passo: p.id, mensagem: `navegou para host nao permitido: ${foraDoHost}`, print: '' }));
       codigo = 2; break;
     }
-    await page.screenshot({ path: join(plano.saida, 'passos', `${p.id}.png`) });
+    await print({ path: join(plano.saida, 'passos', `${p.id}.png`) });
     if (plano.modo === 'ensaio') await printZoom(p.acao, join(plano.saida, 'passos', `${p.id}-zoom.png`));
     tempos.passos.push({ id: p.id, capitulo: p.capitulo, inicio_ms: inicio, fim_ms: agora() });
   }

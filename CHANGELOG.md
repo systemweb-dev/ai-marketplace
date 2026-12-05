@@ -7,6 +7,12 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
 
 ## [Não publicado]
 
+### Corrigido
+- `sw-screencast` (v0.2.1): o ensaio não quebra mais quando um Enter ou clique navega para outra
+  página (espera a página carregar e repete o print); o print com zoom não espera mais 30 s quando
+  o site troca o elemento alvo; o holofote de um passo não escurece mais os prints seguintes do
+  storyboard. Achados num teste real na Wikipédia com a voz clonada.
+
 ### Adicionado
 - `sw-plan` (v0.7.2): **suíte completa só no fim.** Durante as tasks e os batches rodam só os testes
   da área (arquivos alterados e quem os importa, com o filtro nativo da stack); o commit do

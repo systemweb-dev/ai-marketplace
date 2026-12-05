@@ -1,7 +1,7 @@
 {
   "name": "sw-screencast",
   "description": "Grava uma demonstração narrada de um sistema web: abre o browser, executa o fluxo, grava a tela com cursor visível e narra cada passo, e entrega um vídeo MP4 com legenda, um guia HTML com o passo a passo em prints e um guia PDF em A4, tudo a partir de um roteiro.yml que dá para regravar quando a tela muda. Serve para uma funcionalidade só (1-3 min) ou para a jornada inteira do sistema em ordem cronológica, dividida em capítulos. A voz é configurável: edge-tts (padrão), Piper offline ou a voz do próprio usuário, clonada com Chatterbox. Use SEMPRE que o usuário quiser MOSTRAR como algo funciona no sistema em vídeo ou em guia — \"grava uma demo de…\", \"mostra em vídeo como funciona o cadastro\", \"faz um vídeo narrado do fluxo de pedido\", \"tutorial em vídeo do sistema\", \"documenta essa funcionalidade em vídeo\", \"do início ao fim, como usar o sistema\", \"guia em PDF de como usar o módulo X\", \"regrava a demo, a tela mudou\", \"screencast da feature\". Dispare mesmo sem a palavra \"vídeo\" quando a intenção for demonstrar o uso de uma tela ou de um fluxo para outra pessoa (suporte, QA, dev novo, cliente, gestor). NÃO use para teste e2e ou automação de teste (sw-auto-test), diagrama de fluxo ou arquitetura (sw-flow-diagram), mockup de tela que ainda não existe (sw-frontend-mockup-preview), documentação do código do projeto (sw-codebase-guide), nem para gravar ambiente de produção. Interação em português (PT-BR), toda decisão via AskUserQuestion.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "author": {
     "name": "systemweb-dev"
   }
