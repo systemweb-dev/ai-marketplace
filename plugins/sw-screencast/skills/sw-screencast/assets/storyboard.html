@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Storyboard — {{titulo}}</title>
+<style>
+  body { margin: 0; width: 1600px; font: 18px/1.4 system-ui, sans-serif; color: #17171a; background: #f4f4f5; }
+  header { padding: 24px 32px; background: #fff; border-bottom: 1px solid #e3e3e5; }
+  h1 { margin: 0 0 6px; font-size: 30px; }
+  .resumo { color: #55555c; font-size: 20px; }
+  .grade { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; padding: 24px 32px; }
+  .quadro { background: #fff; border: 1px solid #e3e3e5; border-radius: 10px; overflow: hidden; }
+  .quadro img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; border-bottom: 1px solid #e3e3e5; }
+  .corpo { padding: 12px 14px 16px; }
+  .topo { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .num { font-weight: 700; font-size: 22px; }
+  .selo { font-size: 14px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+  .efeito { background: #e3effa; color: #2a5f86; }
+  .silencio, .tela_parada { background: #fdecc8; color: #8a5300; }
+  .estimado { background: #ececee; color: #55555c; }
+  .fala { margin: 0 0 8px; }
+  .acao, .tempo { margin: 0; color: #55555c; font-size: 15px; }
+</style>
+</head>
+<body>
+<header><h1>{{titulo}}</h1><div class="resumo">{{resumo}}</div></header>
+<main class="grade">{{quadros}}</main>
+</body>
+</html>

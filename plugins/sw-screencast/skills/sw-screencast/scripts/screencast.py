@@ -22,6 +22,9 @@ from roteiro import carregar, expandir, RoteiroInvalido  # noqa: E402
 from voz import gerar as gerar_voz, duracao, VozIndisponivel  # noqa: E402
 from montar import montar, cortar_capitulos      # noqa: E402
 from documentar import gerar_guia, gerar_pdf, gerar_indice  # noqa: E402
+from storyboard import voz_em_cache, calcular_ritmo, estimar, gerar_pngs  # noqa: E402
+from pronuncia import falada  # noqa: E402
+from catalogo import pasta_demo, registrar, raiz_demos, ForaDeDemos, ManifestoCorrompido  # noqa: E402
 
 CONFIG_INICIAL = """# sw-screencast — config das demos deste projeto (fora do git)
 alvo:
@@ -33,7 +36,7 @@ alvo:
     usuario_env: DEMO_USER      # lidos do .env da raiz do projeto
     senha_env: DEMO_PASS
 antes_de_gravar: null           # ex.: "php bin/seed-demo.php"
-voz: { motor: edge-tts, nome: pt-BR-AntonioNeural }
+voz: { motor: edge-tts, nome: pt-BR-FranciscaNeural }
 publico_padrao: interno
 tela: desktop                   # desktop (1920x1080) | mobile (iPhone 15 emulado)
 """
@@ -245,24 +248,37 @@ def escolher_voz(cfg_voz: dict, preset: str | None) -> dict:
     return {**base, **VOZES[preset]}
 
 
+def _avisar_multilingue(voz: dict) -> None:
+    if 'Multilingual' in str(voz.get('nome', '')):
+        print('aviso: voz multilingue; palavras estrangeiras podem sair com sotaque. '
+              'Para portugues do Brasil puro use --voz francisca ou antonio-calmo', file=sys.stderr)
+
+
 def gravar(raiz: Path, roteiro_path: Path, voz_clonada: bool = False, teste_flash: bool = False,
-           voz_preset: str | None = None, manter_tmp: bool = False) -> Path:
+           voz_preset: str | None = None, manter_tmp: bool = False, guia: bool = True) -> Path:
     cfg = carregar_config(raiz)
     demo = roteiro_path.parent
     r = expandir(carregar(roteiro_path), secrets.token_hex(2))
     _checar_roteiro(cfg, r)
     tmp = demo / '.tmp'
     shutil.rmtree(tmp, ignore_errors=True)
+    if not guia:
+        tmp.mkdir(parents=True)
+        (tmp / 'entrega.json').write_text(json.dumps({'guia': False}), encoding='utf-8')
     voz = escolher_voz(cfg['voz'], 'clonada' if voz_clonada else voz_preset)
+    _avisar_multilingue(voz)
     duracoes = {}
     for c in r.capitulos:
         for p in c.passos:
-            duracoes[p.id] = gerar_voz(voz['motor'], p.fala, tmp / 'falas' / f'{p.id}.wav', voz)
+            wav, duracoes[p.id] = voz_em_cache(demo / '.vozes', voz, falada(p.fala), gerar_voz)
+            destino = tmp / 'falas' / f'{p.id}.wav'
+            destino.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(wav, destino)
     _antes(raiz, cfg)
     modo = 'teste-flash' if teste_flash else 'gravar'
     if _node('gravar.mjs', _plano_base(raiz, cfg, r, modo, tmp, duracoes), tmp) != 0:
         raise GravacaoFalhou(_relatorio_erro(tmp))
-    montar_demo(roteiro_path, r)
+    montar_demo(roteiro_path, r, guia)
     tempos = json.loads((tmp / 'tempos.json').read_text(encoding='utf-8'))
     tela = json.loads((tmp / 'tela.json').read_text(encoding='utf-8'))
     if tela['client_width'] != tela['largura']:
@@ -276,6 +292,30 @@ def gravar(raiz: Path, roteiro_path: Path, voz_clonada: bool = False, teste_flas
     return demo
 
 
+def storyboard(raiz: Path, roteiro_path: Path, voz_preset: str | None = None) -> list[Path]:
+    cfg = carregar_config(raiz)
+    demo = roteiro_path.parent
+    r = carregar(roteiro_path)
+    if ensaiar(raiz, roteiro_path) != 0:
+        raise GravacaoFalhou('o ensaio quebrou: corrija o roteiro antes do storyboard')
+    voz = escolher_voz(cfg['voz'], voz_preset)
+    _avisar_multilingue(voz)
+    duracoes, estimado = {}, False
+    for c in r.capitulos:
+        for p in c.passos:
+            try:
+                duracoes[p.id] = voz_em_cache(demo / '.vozes', voz, falada(p.fala), gerar_voz)[1]
+            except VozIndisponivel as e:
+                if not estimado:
+                    print(f'aviso: {e}; tempos de fala estimados pelo texto', file=sys.stderr)
+                estimado = True
+                duracoes[p.id] = estimar(p.fala)
+    tempos = json.loads((demo / '.tmp/ensaio/tempos.json').read_text(encoding='utf-8'))
+    ritmo = calcular_ritmo(tempos, duracoes, estimado)
+    (demo / 'ritmo.json').write_text(json.dumps(ritmo, ensure_ascii=False, indent=2), encoding='utf-8')
+    return gerar_pngs(demo, r, ritmo, voz_preset or voz.get('nome') or voz['motor'])
+
+
 def _falas_do_tmp(tmp: Path, r) -> dict:
     """Relê as falas já geradas em .tmp/falas, para remontar sem regravar."""
     falas = {}
@@ -286,7 +326,7 @@ def _falas_do_tmp(tmp: Path, r) -> dict:
     return falas
 
 
-def montar_demo(roteiro_path: Path, r=None) -> Path:
+def montar_demo(roteiro_path: Path, r=None, guia: bool | None = None) -> Path:
     demo = roteiro_path.parent
     tmp = demo / '.tmp'
     r = r or carregar(roteiro_path)
@@ -308,32 +348,49 @@ def montar_demo(roteiro_path: Path, r=None) -> Path:
         videos_cap = [f'capitulos/{p.name}'
                       for p in cortar_capitulos(demo / 'demo.mp4', cues, limites, demo / 'capitulos')]
     (tmp / 'capitulos.json').write_text(json.dumps(videos_cap), encoding='utf-8')
-    return documentar_demo(roteiro_path, r)
+    return documentar_demo(roteiro_path, r, guia)
 
 
-def documentar_demo(roteiro_path: Path, r=None) -> Path:
+def _entrega_com_guia(demo: Path, guia: bool | None) -> bool:
+    """Flag explícita vence; sem ela, vale o que o gravar deixou em .tmp/entrega.json."""
+    if guia is not None:
+        return guia
+    arq = demo / '.tmp/entrega.json'
+    return json.loads(arq.read_text(encoding='utf-8')).get('guia', True) if arq.exists() else True
+
+
+def documentar_demo(roteiro_path: Path, r=None, guia: bool | None = None) -> Path:
     demo = roteiro_path.parent
     r = r or carregar(roteiro_path)
-    atrasos = json.loads((demo / '.tmp/atrasos.json').read_text(encoding='utf-8'))
-    caps = demo / '.tmp/capitulos.json'
-    videos_cap = json.loads(caps.read_text(encoding='utf-8')) if caps.exists() else []
-    guia = gerar_guia(demo, r, atrasos, videos_cap)
-    gerar_pdf(guia)
-    gerar_indice(demo.parent)
+    if _entrega_com_guia(demo, guia):
+        atrasos = json.loads((demo / '.tmp/atrasos.json').read_text(encoding='utf-8'))
+        caps = demo / '.tmp/capitulos.json'
+        videos_cap = json.loads(caps.read_text(encoding='utf-8')) if caps.exists() else []
+        gerar_pdf(gerar_guia(demo, r, atrasos, videos_cap))
+    try:
+        registrar(demo, r)
+        gerar_indice(raiz_demos(demo))
+    except ForaDeDemos:
+        gerar_indice(demo.parent)
     return demo
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog='screencast.py')
-    ap.add_argument('comando', choices=['preparar', 'login', 'ensaiar', 'gravar', 'montar', 'documentar', 'indice'])
+    ap.add_argument('comando', choices=['preparar', 'login', 'ensaiar', 'gravar', 'montar', 'documentar', 'indice', 'storyboard', 'pasta'])
     ap.add_argument('--raiz', type=Path, default=Path.cwd())
     ap.add_argument('--roteiro', type=Path)
     ap.add_argument('--voz-clonada', action='store_true')
     ap.add_argument('--voz', choices=list(VOZES), help='escolhe a voz na hora, por cima do config.yml')
     ap.add_argument('--teste-flash', action='store_true')
+    ap.add_argument('--tipo')
+    ap.add_argument('--slug')
+    ap.add_argument('--modulo')
+    ap.add_argument('--de', type=Path)
     ap.add_argument('--manter-tmp', action='store_true', help='nao apaga .tmp/ depois de gravar (para remontar)')
+    ap.add_argument('--sem-guia', action='store_true', help='entrega so o video, sem guia HTML e PDF')
     a = ap.parse_args(argv)
-    if a.comando in ('ensaiar', 'gravar', 'montar', 'documentar') and a.roteiro is None:
+    if a.comando in ('ensaiar', 'gravar', 'montar', 'documentar', 'storyboard') and a.roteiro is None:
         ap.error(f'--roteiro e obrigatorio para {a.comando}')
     raiz = a.raiz.resolve()
     try:
@@ -347,14 +404,22 @@ def main(argv=None) -> int:
         elif a.comando == 'ensaiar':
             return ensaiar(raiz, a.roteiro.resolve())
         elif a.comando == 'gravar':
-            print(gravar(raiz, a.roteiro.resolve(), a.voz_clonada, a.teste_flash, a.voz, a.manter_tmp).relative_to(raiz))
+            print(gravar(raiz, a.roteiro.resolve(), a.voz_clonada, a.teste_flash, a.voz, a.manter_tmp,
+                         guia=not a.sem_guia).relative_to(raiz))
         elif a.comando == 'montar':
-            print(montar_demo(a.roteiro.resolve()).relative_to(raiz))
+            print(montar_demo(a.roteiro.resolve(), guia=False if a.sem_guia else None).relative_to(raiz))
         elif a.comando == 'documentar':
-            print(documentar_demo(a.roteiro.resolve()).relative_to(raiz))
+            print(documentar_demo(a.roteiro.resolve(), guia=False if a.sem_guia else None).relative_to(raiz))
+        elif a.comando == 'storyboard':
+            for png in storyboard(raiz, a.roteiro.resolve(), a.voz):
+                print(png.relative_to(raiz))
+        elif a.comando == 'pasta':
+            if not (a.tipo and a.slug):
+                ap.error('pasta precisa de --tipo e --slug')
+            print(pasta_demo(raiz, a.tipo, a.slug, a.modulo, a.de.resolve() if a.de else None).relative_to(raiz))
         else:
             print(gerar_indice(raiz / 'docs/demos').relative_to(raiz))
-    except ConfigInvalida as e:
+    except (ConfigInvalida, ManifestoCorrompido) as e:
         print(f'erro: {e}', file=sys.stderr)
         return 1
     except (VozIndisponivel, RoteiroInvalido, GravacaoFalhou) as e:

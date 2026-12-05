@@ -44,7 +44,7 @@ capitulos:
 | `selecionar` | `{ seletor: valor }` | escolhe a opção num `<select>` |
 | `esperar` | seletor ou segundos | espera o elemento aparecer (até 10 s) ou espera o número de segundos |
 | `rolar` | seletor ou pixels | rola até o elemento ficar visível, ou rola a página pelo número de pixels |
-| `destacar` | seletor | contorna o elemento em laranja por 2,5 s. Vale o **primeiro** que casa: para o item recém-criado numa lista, use `#lista li:last-child` |
+| `destacar` | seletor, ou `{ alvo: seletor, texto: "até 60 caracteres" }` | holofote por 2,5 s: escurece o resto da tela, recorta o elemento com um anel suave e mostra o balão com `texto`. Vale o **primeiro** que casa: para o item recém-criado numa lista, use `#lista li:last-child`. Use o `texto` no que é importante ("Novo cliente aqui") |
 | `pausa` | segundos | fica parado na tela |
 | `tecla` | nome da tecla | pressiona a tecla (`Enter`, `Tab`, `Escape`, `Control+A`...) |
 | `passar` | seletor | leva o cursor até o elemento e deixa o mouse em cima (menus de hover) |
@@ -88,6 +88,27 @@ o roteiro. Evite também caminho posicional (`div > div:nth-child(3)`).
 | `interno` | explica o porquê técnico | "O CNPJ é validado no backend antes de salvar." |
 | `cliente` | linguagem de tarefa, sem jargão | "Digite o CNPJ da empresa e clique em Salvar." |
 | `apresentacao` | curto, mostra o resultado | "Cliente salvo em segundos." |
+
+### Fala com consequência
+
+Diga o que fazer e onde afeta, a partir do que o código mostra:
+
+| Público | Exemplo |
+|---|---|
+| `interno` | "Ao salvar, o cliente entra na tabela `clientes` e já aparece no select de Vendas > Novo pedido." |
+| `cliente` | "Depois de salvar, você já encontra este cliente ao criar um pedido." |
+| `apresentacao` | "Salvou, já está disponível para vender." |
+
+Passo que mostra a consequência principal e de onde ela veio:
+
+```text
+- { fala: "Veja: ele já aparece na lista de clientes do pedido.", acao: { abrir: "/pedidos/novo" },
+    efeito: true, origem: "app/Pedidos/Form.vue:42 carrega clientes ativos" }
+```
+
+`efeito` (true/false) marca o passo no storyboard; `origem` é só para quem escreve o roteiro e nunca
+é narrada. No storyboard, passo com alvo (clicar, passar, preencher, selecionar, destacar) mostra um
+recorte 16:9 em volta do elemento, para dar para ler; os outros mostram a tela inteira.
 
 Regras para toda fala:
 

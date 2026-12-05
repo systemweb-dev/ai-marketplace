@@ -99,3 +99,23 @@ test('navegar para host fora da lista falha o passo com erro.json', async () => 
     assert.equal(erro.mensagem, 'navegou para host nao permitido: localhost');
   } finally { servidor.close(); }
 });
+
+function largAlt(png) {
+  const b = readFileSync(png);
+  return [b.readUInt32BE(16), b.readUInt32BE(20)];
+}
+
+test('ensaio salva NN-zoom.png 16:9 em volta do alvo e nao salva zoom em passo sem alvo', () => {
+  const { dir, r } = rodar({ modo: 'ensaio', passos: [
+    { id: '01', capitulo: 0, acao: { abrir: url }, duracao_fala: 0.2 },
+    { id: '02', capitulo: 0, acao: { clicar: '#menu-clientes' }, duracao_fala: 0.2 },
+    { id: '03', capitulo: 0, acao: { preencher: { '#nome': 'Padaria' } }, duracao_fala: 0.2 }] });
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(existsSync(join(dir, 'passos', '01.png')));
+  assert.ok(!existsSync(join(dir, 'passos', '01-zoom.png')));
+  for (const id of ['02', '03']) {
+    const [l, a] = largAlt(join(dir, 'passos', `${id}-zoom.png`));
+    assert.ok(l >= 480 && l <= 1920, `largura ${l}`);
+    assert.ok(Math.abs(l / a - 16 / 9) < 0.02, `razao ${l}/${a}`);
+  }
+});

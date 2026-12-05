@@ -17,7 +17,7 @@ alvo:
   login: { url: "/login.html", campos: { usuario: "#email", senha: "#senha", entrar: "button[type=submit]" }, usuario_env: DEMO_USER, senha_env: DEMO_PASS }
 voz: { motor: fake }
 EOF
-D="$PROJ/docs/demos/2026-12-04-cadastro"; mkdir -p "$D"
+D="$PROJ/$($PY "$SK/scripts/screencast.py" pasta --raiz "$PROJ" --tipo funcionalidade --modulo clientes --slug cadastro)"
 cat > "$D/roteiro.yml" <<'EOF'
 titulo: Cadastro de cliente
 mascarar: [".cpf"]
@@ -28,7 +28,15 @@ passos:
 EOF
 falha() { echo "FALHOU: $*"; exit 1; }
 $PY "$SK/scripts/screencast.py" ensaiar --raiz "$PROJ" --roteiro "$D/roteiro.yml" || falha "ensaio"
+# 9. storyboard: PNG de 1600 px, ritmo e vozes em cache
+$PY "$SK/scripts/screencast.py" storyboard --raiz "$PROJ" --roteiro "$D/roteiro.yml" >/dev/null || falha "storyboard"
+[ -s "$D/storyboard-01.png" ] && [ -s "$D/ritmo.json" ] || falha "storyboard sem png ou ritmo"
+[ "$($PY -c "import struct;print(struct.unpack('>I',open('$D/storyboard-01.png','rb').read()[16:20])[0])")" = "1600" ] || falha "storyboard sem 1600 px"
+NVOZ=$(ls "$D/.vozes" | wc -l)
 $PY "$SK/scripts/screencast.py" gravar --raiz "$PROJ" --roteiro "$D/roteiro.yml" --teste-flash --manter-tmp >/dev/null || falha "gravar"
+# 10. gravado = aprovado: o gravar não gera voz nova; nada do home no storyboard
+[ "$(ls "$D/.vozes" | wc -l)" = "$NVOZ" ] && [ -z "$(find "$D/.vozes" -newer "$D/ritmo.json")" ] || falha "gravar gerou voz nova"
+if grep -rlE '/(home|Users)/' "$D/.vozes" "$D/ritmo.json" "$D"/storyboard-*.png >/dev/null; then falha "caminho do home no storyboard"; fi
 
 # 1. faixas
 F=$(ffprobe -v error -show_entries stream=codec_name -of csv=p=0 "$D/demo.mp4" | sort | tr '\n' ' ')
@@ -53,4 +61,7 @@ $PY -c "import json,sys;t=json.load(open('$D/.tmp/tela.json'));sys.exit(0 if t['
 $PY "$SK/scripts/screencast.py" montar --raiz "$PROJ" --roteiro "$D/roteiro.yml" >/dev/null || falha "montar a partir de .tmp"
 for f in guia.pdf demo.vtt passos/01.png passos/03.png; do [ -s "$D/$f" ] || falha "falta $f"; done
 [ -f "$PROJ/docs/demos/index.html" ] || falha "falta index.html"
+# 11. manifesto e galeria por categoria
+$PY -c "import json,sys;d=json.load(open('$PROJ/docs/demos/demos.json'));sys.exit(0 if d[0]['caminho']=='funcionalidades/clientes/cadastro' and d[0]['tipo']=='funcionalidade' else 1)" || falha "demos.json"
+grep -q 'funcionalidades/clientes/cadastro/guia.html' "$PROJ/docs/demos/index.html" || falha "galeria sem a categoria"
 echo "smoke ok (duracao ${DUR}s, sincronia ${ERR}s)"

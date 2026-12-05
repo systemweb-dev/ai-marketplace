@@ -56,20 +56,38 @@ comando que o `login` sugere (`npx playwright@1.65.2 codegen --save-storage=docs
 
 ## Fase 1 — Entender o pedido
 
-Pergunte numa só chamada de `AskUserQuestion` (até 4 perguntas), só o que o pedido não respondeu:
+Pergunte via `AskUserQuestion` só o que o pedido não respondeu. Uma chamada aceita até 4 perguntas:
+se sobrarem 5, faça **Entrega** numa segunda chamada logo em seguida.
 
 - **Formato:** funcionalidade (um fluxo, 1-3 min) ou jornada (o sistema do início ao fim, em capítulos).
 - **Público:** interno (padrão: dev, suporte, QA), cliente ou apresentação. Muda o tom das falas.
 - **Tela:** desktop ou mobile, quando o `config.yml` não decidir.
-- **Voz:** ofereça as quatro, nesta ordem: **Thalita** (feminina, a mais natural do edge-tts),
-  **Francisca** (feminina, mais lenta), **Antonio calmo** (masculina) e **Minha voz clonada**. A
-  clonada só aparece se existir `~/.config/sw-screencast/voz/amostra.wav`; se não existir, diga
-  numa linha como criar (seção "Voz clonada"). Ao escolher uma edge-tts, avise em uma linha que o
+- **Voz:** ofereça as quatro, nesta ordem: **Francisca** (feminina, só pt-BR, padrão),
+  **Antonio calmo** (masculina, só pt-BR), **Thalita** (multilíngue: avise que palavra estrangeira
+  pode sair com sotaque) e **Minha voz clonada**. A clonada só aparece se existir
+  `~/.config/sw-screencast/voz/amostra.wav`; se não existir, diga numa linha como criar (seção "Voz clonada"). Ao escolher uma edge-tts, avise em uma linha que o
   texto das falas vai para a Microsoft. A escolha vira `--voz thalita|francisca|antonio-calmo|clonada`.
+  Antes de gerar a voz, siglas, valores em real, porcentagens e termos em inglês comuns viram a
+  forma falada em português (CNPJ → cê ene pê jota); a legenda mantém o texto escrito.
+- **Entrega:** **só o vídeo** ou **vídeo + guia** (passo a passo em HTML e PDF). Padrão: vídeo + guia.
 
 ## Fase 2 — Montar o roteiro
 
-Crie a pasta `docs/demos/<AAAA-MM-DD>-<slug>/` e escreva o `roteiro.yml` nela. O formato e o
+**Antes de criar, veja se já existe.** Leia `docs/demos/demos.json` (título, módulo e `rotas` de
+cada demo). Achou uma demo da mesma funcionalidade? Pergunte via `AskUserQuestion`: **vídeo só da
+atualização** (curto, só o que mudou) / **regravar o principal** / **os dois**.
+
+Crie a pasta pelo tipo, nunca pela data:
+
+```bash
+$PY $SC pasta --raiz . --tipo funcionalidade --modulo clientes --slug cadastro-de-cliente
+$PY $SC pasta --raiz . --tipo fluxo-completo --slug jornada-do-sistema
+$PY $SC pasta --raiz . --tipo atualizacao --de docs/demos/funcionalidades/clientes/cadastro-de-cliente --slug campo-cnpj
+```
+
+O módulo é o nome do menu ou da área do sistema (clientes, vendas, financeiro), em minúsculas e sem
+acento. O vídeo de atualização mostra só a parte que mudou, com uma fala de abertura dizendo o que
+mudou. Escreva o `roteiro.yml` dentro da pasta impressa. O formato e o
 vocabulário fechado de ações (`abrir`, `clicar`, `preencher`, `selecionar`, `esperar`, `rolar`,
 `destacar`, `pausa`, `tecla`, `passar`) estão em `references/roteiro.md` — leia antes de escrever.
 
@@ -83,36 +101,60 @@ Dois caminhos, ofereça via menu quando não for óbvio:
 2. **O usuário navega.** Ele abre `npx playwright@1.65.2 codegen <url>`, clica no fluxo e cola o
    código gerado. Você converte cada ação para o vocabulário do roteiro e escreve as falas.
 
-Boas falas: uma ou duas frases por passo, explicando o porquê no tom do público. Nunca coloque
-credencial, nem o valor de `{{rodada}}`, numa fala. Use `{{rodada}}` nos valores digitados, para a
-gravação não colidir com dados de gravações anteriores. Se a tela mostra dado real de cliente
-(homologação com cópia de produção), liste os seletores em `mascarar:`.
+**Falas que explicam, não que narram o clique.** Cada fala diz **o que fazer** e, quando a ação
+grava ou muda algo, **onde isso afeta o sistema** — em até duas frases, no tom do público. Antes de
+escrever, procure no código o efeito de cada passo: onde o dado aparece depois (menu, lista, select,
+relatório), o que dispara (e-mail, notificação, status, estoque) e a regra que vale (obrigatório,
+validação, permissão). Só entra efeito achado no código; registre de onde veio em `origem:` (a
+narração ignora esse campo). Sem efeito encontrado, a fala fica no "o que fazer" — não invente.
 
-## Fase 3 — Aprovar o roteiro
+- Robótico: "Clicamos em Salvar."
+- Explica: "Ao salvar, o cliente já aparece em Vendas > Novo pedido e entra no relatório do mês."
 
-Mostre o roteiro em formato legível (número, fala, ação) e peça aprovação via `AskUserQuestion`:
-**Aprovar / Ajustar / Cancelar**. Nada é gravado antes do "Aprovar".
+A **consequência principal** da demo merece ser vista: acrescente depois dela passos com
+`efeito: true` que navegam até lá e destacam o item ("Veja: ele já está na lista de clientes do
+pedido."). As demais só são ditas. Exemplos por público em `references/roteiro.md`.
 
-## Fase 4 — Ensaio
+Nunca coloque credencial, nem o valor de `{{rodada}}`, numa fala. Use `{{rodada}}` nos valores
+digitados, para a gravação não colidir com dados de gravações anteriores. Se a tela mostra dado
+real de cliente (homologação com cópia de produção), liste os seletores em `mascarar:`.
+
+## Fase 3 — Storyboard: ver antes de gravar
 
 ```bash
-$PY $SC ensaiar --raiz . --roteiro docs/demos/<demo>/roteiro.yml
+$PY $SC storyboard --raiz . --roteiro docs/demos/<demo>/roteiro.yml --voz <escolhida na fase 1>
 ```
 
-Roda `antes_de_gravar` e executa o roteiro sem gravar. Código 2 = algum passo quebrou: o JSON
-impresso traz o passo, a mensagem e o print da tela naquele momento. Abra o print, corrija o seletor
-no roteiro e ensaie de novo. "abriu nova aba" significa que o fluxo saiu do vocabulário: proponha
-outro caminho. Host fora de `hosts_permitidos` para tudo: pergunte ao usuário antes de mexer no config.
+Roda o ensaio (prints reais e tempo de cada ação), gera a voz de cada fala em `<demo>/.vozes/`
+(só o que mudou desde a última vez), grava `ritmo.json` e as imagens `storyboard-NN.png` (até 8
+passos cada). Se o ensaio quebrar, o JSON traz o passo, a mensagem e o print: abra o print, corrija
+o seletor e rode de novo. "abriu nova aba" significa que o fluxo saiu do vocabulário: proponha outro
+caminho. Host fora de `hosts_permitidos` para tudo: pergunte ao usuário antes de mexer no config.
 
-## Fase 5 a 7 — Gravar, montar e documentar
+**Ajuste o ritmo antes de mostrar.** Leia `ritmo.json`. Passo com `silencio` (a ação passa a fala
+em mais de 2 s): alongue a fala com algo útil, como a consequência ou o porquê. Passo com
+`tela_parada` (a fala passa a ação em mais de 4 s): encurte a fala ou divida o passo. Reescreva só
+esses e rode o `storyboard` de novo — no máximo 2 rodadas; o que sobrar fica marcado no quadro.
+
+**Mostre no chat.** Envie as imagens `storyboard-NN.png` ao usuário (com `SendUserFile` quando
+existir; senão, diga o caminho) com uma linha do que foi ajustado sozinho, e pergunte via
+`AskUserQuestion`: **Aprovar / Ajustar / Cancelar**. Em "Ajustar", o usuário comenta livre ("corta
+o 3", "fala do 5 mais curta", "mostra o filtro antes de salvar"): edite o `roteiro.yml`, rode o
+`storyboard` de novo e mande as imagens novas com a lista do que mudou. Nada é gravado antes do
+"Aprovar".
+
+## Fase 4 — Gravar, montar e documentar
 
 ```bash
 $PY $SC gravar --raiz . --roteiro docs/demos/<demo>/roteiro.yml --voz <escolhida na fase 1>
 ```
 
-Um comando faz o resto: gera a voz de cada passo, grava com cursor visível e destaque de clique,
-mistura as falas no tempo certo, embute a legenda e gera `demo.mp4`, `demo.vtt`, `passos/NN.png`,
-`guia.html`, `guia.pdf` (e `capitulos/NN.mp4` na jornada), além de atualizar `docs/demos/index.html`.
+Escolheu só o vídeo? Acrescente `--sem-guia`: o guia e o PDF não são gerados, e a demo entra na galeria com link para o `demo.mp4`.
+
+Um comando faz o resto: reaproveita as vozes do storyboard (`<demo>/.vozes/`) e gera só a que
+faltar, grava com cursor visível e destaque de clique, mistura as falas no tempo certo, embute a
+legenda e gera `demo.mp4`, `demo.vtt`, `passos/NN.png` (e `capitulos/NN.mp4` na jornada), além de
+atualizar `docs/demos/index.html`. `guia.html` e `guia.pdf` só saem se a entrega incluir o guia.
 
 Leia os avisos da saída:
 - **página renderizou com N px numa tela de M px:** a página não ocupa a tela (no mobile, o sistema
@@ -121,22 +163,24 @@ Leia os avisos da saída:
   alongar a fala.
 
 Se o ffmpeg ou o PDF falharem, os intermediários ficam em `.tmp/`: rode `$PY $SC montar` ou
-`$PY $SC documentar` com o mesmo `--roteiro`, sem regravar. Com sucesso, o `gravar` apaga `.tmp/`
+`$PY $SC documentar` com o mesmo `--roteiro`, sem regravar (se o `gravar` foi com `--sem-guia`,
+eles leem isso de `.tmp/entrega.json` e também pulam o guia). Com sucesso, o `gravar` apaga `.tmp/`
 (tem caminhos absolutos da máquina); para remontar depois sem regravar, grave com `--manter-tmp`.
 
-## Fase 8 — Entregar
+## Fase 5 — Entregar
 
 Confira você mesmo antes de entregar: extraia um quadro do meio do vídeo
 (`ffmpeg -ss <s> -i demo.mp4 -frames:v 1 quadro.png`) e abra com a ferramenta de leitura. Cursor
 visível, campos mascarados borrados, página na largura inteira e sem tela de login. Depois, mostre
-os caminhos (vídeo, guia, PDF) e ofereça abrir o guia. A pasta da demo é autocontida: abre por
+os caminhos: com entrega vídeo + guia, o vídeo, o guia e o PDF, e ofereça abrir o guia; com só o
+vídeo, o vídeo e o link da galeria (`docs/demos/index.html`). A pasta da demo é autocontida: abre por
 duplo clique e pode ir zipada para o suporte (sem `.tmp/`, que o `gravar` apaga ao terminar bem;
 se a pasta foi gravada com `--manter-tmp`, apague `.tmp/` antes de zipar).
 
 ## Regravar
 
-"Regrava a demo de X" → ache a pasta em `docs/demos/`, rode o ensaio (fase 4) e, se passar, o
-`gravar`. Numa jornada, regrave a jornada inteira; regravar um capítulo isolado ainda não existe.
+"Regrava a demo de X" → ache a pasta pelo `docs/demos/demos.json`, rode o `storyboard` (Fase 3) e,
+depois do "Aprovar", o `gravar`. Numa jornada, regrave a jornada inteira; regravar um capítulo isolado ainda não existe.
 
 ## Voz clonada
 

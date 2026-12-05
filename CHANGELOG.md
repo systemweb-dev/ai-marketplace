@@ -8,6 +8,19 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
 ## [Não publicado]
 
 ### Adicionado
+- `sw-screencast` (v0.2.0): **storyboard antes de gravar e falas que explicam.** Novo comando
+  `storyboard`: ensaia, gera as vozes (com cache em `.vozes/`, reaproveitado pelo `gravar`) e manda
+  imagens com print real (recortado em volta do elemento da ação), fala, ação e tempos de cada
+  passo, para aprovar pelo chat. Ritmo ajustado sozinho (alerta de silêncio acima de 2 s e de tela
+  parada acima de 4 s, até 2 rodadas) e ajuste por comentário ("corta o 3"). Falas dizem o que fazer
+  e onde afeta o sistema, a partir do código; a consequência principal ganha passos `efeito: true`
+  que mostram onde o dado aparece. Destaque novo com holofote e balão (`destacar: { alvo, texto }`).
+  Voz sempre em pt-BR: siglas, valores em real, porcentagens, números romanos de capítulo e termos em
+  inglês viram a forma falada antes da voz (a legenda fica igual), e a voz padrão passa a ser a
+  Francisca. Demos organizadas por tipo e módulo (`fluxo-completo/`, `funcionalidades/<modulo>/`,
+  `atualizacoes/` dentro de cada demo), com manifesto `demos.json` para achar o vídeo existente antes
+  de gravar uma atualização, e galeria agrupada. Escolha da entrega: só vídeo (`--sem-guia`) ou
+  vídeo + guia HTML e PDF. Fases do SKILL.md renumeradas (storyboard é a 3).
 - `sw-screencast` (v0.1.0): **demo narrada em vídeo, guia HTML e PDF** de uma funcionalidade ou da
   jornada inteira de um sistema web, em capítulos. Roteiro regravável (`roteiro.yml`, vocabulário fechado
   de ações), ensaio antes de gravar, cursor visível, legenda embutida e `.vtt`, tela na proporção certa

@@ -20,6 +20,7 @@ const ctx = await browser.newContext({
 const t0ctx = Date.now();
 const agora = () => Date.now() - t0ctx;
 await ctx.addInitScript({ path: join(aqui, 'cursor.js') });
+await ctx.addInitScript({ path: join(aqui, 'holofote.js') });
 if (plano.mascarar.length) {
   await ctx.addInitScript((sel) => {
     const css = `${sel.join(',')}{filter:blur(8px)!important}`;
@@ -66,12 +67,45 @@ async function executar(acao) {
     case 'selecionar': for (const [sel, valor] of Object.entries(arg)) await page.locator(sel).first().selectOption(String(valor), T); return;
     case 'esperar': return typeof arg === 'number' ? page.waitForTimeout(arg * 1000) : page.locator(arg).first().waitFor(T);
     case 'rolar': return typeof arg === 'number' ? page.mouse.wheel(0, arg) : page.locator(arg).first().scrollIntoViewIfNeeded(T);
-    case 'destacar': return page.locator(arg).first().evaluate((el) => { el.style.outline = '4px solid #f5a524';
-      el.style.outlineOffset = '4px'; setTimeout(() => { el.style.outline = ''; }, 2500); });
+    case 'destacar': {
+      const { alvo, texto } = typeof arg === 'string' ? { alvo: arg, texto: '' } : arg;
+      const l = page.locator(alvo).first(); await l.waitFor(T);
+      return l.evaluate((el, t) => window.__swHolofote(el, t, 2500), texto || '');
+    }
     case 'pausa': return page.waitForTimeout(Number(arg) * 1000);
     case 'tecla': return page.keyboard.press(String(arg));
     default: throw new Error(`acao desconhecida: ${verbo}`);
   }
+}
+
+// alvos do passo, para o print com zoom do storyboard
+function alvos(acao) {
+  const [verbo, arg] = Object.entries(acao)[0];
+  if (['clicar', 'passar'].includes(verbo)) return [arg];
+  if (['preencher', 'selecionar'].includes(verbo)) return Object.keys(arg);
+  if (verbo === 'destacar') return [typeof arg === 'string' ? arg : arg.alvo];
+  return [];
+}
+
+// recorte 16:9 em volta dos alvos: margem, largura mínima de 480 px, dentro da viewport
+async function printZoom(acao, arquivo) {
+  const caixas = [];
+  for (const sel of alvos(acao)) {
+    const box = await page.locator(sel).first().boundingBox().catch(() => null);
+    if (box) caixas.push(box);
+  }
+  if (!caixas.length) return;
+  const x0 = Math.min(...caixas.map((b) => b.x)), y0 = Math.min(...caixas.map((b) => b.y));
+  const x1 = Math.max(...caixas.map((b) => b.x + b.width)), y1 = Math.max(...caixas.map((b) => b.y + b.height));
+  const { width: vw, height: vh } = tela.viewport;
+  const M = 120;
+  let w = Math.min(vw, Math.max(480, x1 - x0 + 2 * M, (y1 - y0 + 2 * M) * 16 / 9));
+  let h = w * 9 / 16;
+  if (h > vh) { h = vh; w = h * 16 / 9; }
+  w = Math.round(w); h = Math.round(h);
+  const x = Math.round(Math.min(Math.max((x0 + x1) / 2 - w / 2, 0), vw - w));
+  const y = Math.round(Math.min(Math.max((y0 + y1) / 2 - h / 2, 0), vh - h));
+  await page.screenshot({ path: arquivo, clip: { x, y, width: w, height: h } });
 }
 
 const tempos = { t0_ms: 0, flash_ms: FLASH, passos: [] };
@@ -106,6 +140,7 @@ try {
       codigo = 2; break;
     }
     await page.screenshot({ path: join(plano.saida, 'passos', `${p.id}.png`) });
+    if (plano.modo === 'ensaio') await printZoom(p.acao, join(plano.saida, 'passos', `${p.id}-zoom.png`));
     tempos.passos.push({ id: p.id, capitulo: p.capitulo, inicio_ms: inicio, fim_ms: agora() });
   }
 } catch (e) {

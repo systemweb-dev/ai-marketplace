@@ -9,6 +9,7 @@ from pathlib import Path
 
 MOTORES = ('edge-tts', 'piper', 'chatterbox', 'fake')
 _TAXA = '24000'
+AMOSTRA_PADRAO = Path.home() / '.config/sw-screencast/voz/amostra.wav'
 
 
 class VozIndisponivel(Exception):
@@ -19,6 +20,10 @@ def duracao(arquivo: Path) -> float:
     saida = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration',
                             '-of', 'csv=p=0', str(arquivo)], capture_output=True, text=True, check=True)
     return float(saida.stdout.strip())
+
+
+def caminho_amostra(opcoes: dict) -> Path:
+    return Path(opcoes.get('amostra') or AMOSTRA_PADRAO).expanduser()
 
 
 def _para_wav(origem: Path, saida: Path) -> None:
@@ -77,7 +82,7 @@ def _chatterbox(texto: str, saida: Path, opcoes: dict) -> None:
         from chatterbox.mtl_tts import ChatterboxMultilingualTTS
     except ImportError as e:
         raise VozIndisponivel('chatterbox nao instalado; rode: screencast.py preparar --voz-clonada') from e
-    amostra = Path(opcoes.get('amostra') or Path.home() / '.config/sw-screencast/voz/amostra.wav').expanduser()
+    amostra = caminho_amostra(opcoes)
     if not amostra.exists():
         raise VozIndisponivel(f'amostra da voz nao encontrada em {amostra}')
     if _CHATTERBOX is None:

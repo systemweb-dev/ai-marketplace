@@ -20,6 +20,8 @@ class Passo:
     id: str
     fala: str
     acao: dict
+    efeito: bool = False
+    origem: str = ''
 
 
 @dataclass
@@ -46,7 +48,14 @@ def _passo(bruto: dict, numero: int) -> Passo:
     verbo = next(iter(acao))
     if verbo not in ACOES:
         raise RoteiroInvalido(f'passo {pid}: acao {verbo} fora do vocabulario ({", ".join(sorted(ACOES))})')
-    return Passo(pid, str(bruto['fala']).strip(), acao)
+    if verbo == 'destacar':
+        arg = acao['destacar']
+        if not (isinstance(arg, str) and arg.strip()) and not (isinstance(arg, dict) and str(arg.get('alvo', '')).strip()):
+            raise RoteiroInvalido(f'passo {pid}: destacar precisa de um seletor ou de alvo')
+    efeito = bruto.get('efeito', False)
+    if not isinstance(efeito, bool):
+        raise RoteiroInvalido(f'passo {pid}: efeito precisa ser true ou false')
+    return Passo(pid, str(bruto['fala']).strip(), acao, efeito, str(bruto.get('origem') or ''))
 
 
 def carregar(caminho: Path) -> Roteiro:

@@ -41,3 +41,18 @@ XTTS-v2: licença Coqui Public Model License, só uso não comercial, inclusive 
 | `francisca` | `pt-BR-FranciscaNeural`, velocidade `-5%` |
 | `antonio-calmo` | `pt-BR-AntonioNeural`, velocidade `-8%`, tom `-2Hz` |
 | `clonada` | Chatterbox com `~/.config/sw-screencast/voz/amostra.wav` (ou `voz.amostra`) |
+
+As falas ficam em cache em `.vozes/`, pela voz (motor, nome, velocidade, tom, modelo do Piper) e pelo
+texto; na voz clonada, regravar a amostra (outro tamanho ou data) gera as falas de novo.
+
+## Português do Brasil
+
+`scripts/pronuncia.py` reescreve a fala só para a voz: siglas soletradas (CNPJ → cê ene pê jota;
+PIX e CEP ficam como palavra), `R$ 12,50` → doze reais e cinquenta centavos (`R$ 2,5` → dois reais
+e cinquenta centavos; `R$ 1.500.000,00` → um milhão e quinhentos mil reais), `15%` → quinze por
+cento, `e/ou` → e ou, `Status/Situação` → Status ou Situação (rota `/clientes` e data `05/12` ficam),
+`Capítulo II` → Capítulo dois (também Parte e Fase, até XX), `@` → arroba e termos como dashboard,
+upload, download, login (lóguin) e e-mail (i-mêil) na pronúncia brasileira. Palavra em caixa alta só
+é soletrada se não tem vogal ou está na lista `SIGLAS` (PDF, API, ID, UF…): NOVO e OK ficam como
+estão. A legenda e o guia usam o texto original. A voz padrão é `pt-BR-FranciscaNeural`; a
+Thalita é multilíngue e pode ler palavra estrangeira com sotaque.

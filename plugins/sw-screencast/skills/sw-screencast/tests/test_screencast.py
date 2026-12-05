@@ -173,7 +173,8 @@ def test_plano_leva_os_hosts_permitidos_com_os_locais(tmp_path):
 
 
 def gravacao_falsa(monkeypatch, codigo=0):
-    monkeypatch.setattr(screencast, 'gerar_voz', lambda *a, **k: 1.0)
+    monkeypatch.setattr(screencast, 'gerar_voz', lambda motor, texto, saida, opcoes: saida.write_bytes(b'x') and 1.0)
+    monkeypatch.setattr('storyboard.duracao', lambda wav: 1.0)
     monkeypatch.setattr(screencast, 'montar_demo', lambda *a, **k: None)
 
     def node(script, plano, dir_plano):
@@ -227,3 +228,181 @@ def test_main_exige_roteiro(comando, capsys):
     with pytest.raises(SystemExit):
         screencast.main([comando])
     assert f'--roteiro e obrigatorio para {comando}' in capsys.readouterr().err
+
+
+def _demo_storyboard(tmp_path, monkeypatch, gerar):
+    import json
+    import screencast
+    raiz = tmp_path
+    (raiz / 'docs/demos').mkdir(parents=True)
+    (raiz / 'docs/demos/config.yml').write_text('alvo: { url: "http://127.0.0.1:9" }\nvoz: { motor: fake }\n', encoding='utf-8')
+    demo = raiz / 'docs/demos/d'; demo.mkdir()
+    (demo / 'roteiro.yml').write_text('titulo: T\npassos:\n  - { fala: "Abrimos.", acao: { clicar: "#a" } }\n'
+                                      '  - { fala: "Salvamos.", acao: { clicar: "#b" } }\n', encoding='utf-8')
+
+    def ensaio_falso(r, p):
+        ens = p.parent / '.tmp/ensaio'; ens.mkdir(parents=True, exist_ok=True)
+        (ens / 'tempos.json').write_text(json.dumps({'passos': [{'id': '01', 'inicio_ms': 0, 'fim_ms': 400},
+                                                                {'id': '02', 'inicio_ms': 400, 'fim_ms': 5400}]}))
+        return 0
+    monkeypatch.setattr(screencast, 'ensaiar', ensaio_falso)
+    monkeypatch.setattr(screencast, 'gerar_voz', gerar)
+    monkeypatch.setattr(screencast, 'gerar_pngs', lambda demo, r, ritmo, rot: [demo / 'storyboard-01.png'])
+    return screencast, raiz, demo
+
+
+def test_storyboard_grava_ritmo_com_alerta_e_reaproveita_voz(tmp_path, monkeypatch):
+    import json
+    chamadas = []
+
+    def gerar(motor, texto, saida, opcoes):
+        chamadas.append(texto)
+        saida.parent.mkdir(parents=True, exist_ok=True); saida.write_bytes(b'x')
+        return 1.0
+    sc, raiz, demo = _demo_storyboard(tmp_path, monkeypatch, gerar)
+    monkeypatch.setattr('storyboard.duracao', lambda wav: 1.0)
+
+    sc.storyboard(raiz, demo / 'roteiro.yml')
+    sc.storyboard(raiz, demo / 'roteiro.yml')
+
+    ritmo = json.loads((demo / 'ritmo.json').read_text())
+    assert [r['alerta'] for r in ritmo] == [None, 'silencio']
+    assert chamadas == ['Abrimos.', 'Salvamos.']
+    assert len(list((demo / '.vozes').glob('*.wav'))) == 2
+
+
+def test_storyboard_sem_voz_estima_pelo_texto_e_avisa(tmp_path, monkeypatch, capsys):
+    import json
+    from voz import VozIndisponivel
+
+    def gerar(motor, texto, saida, opcoes):
+        raise VozIndisponivel('edge-tts falhou (sem internet?)')
+    sc, raiz, demo = _demo_storyboard(tmp_path, monkeypatch, gerar)
+
+    sc.storyboard(raiz, demo / 'roteiro.yml')
+
+    ritmo = json.loads((demo / 'ritmo.json').read_text())
+    assert all(r['estimado'] for r in ritmo)
+    assert ritmo[0]['fala_s'] == round(len('Abrimos.') / 14, 2)
+    assert 'estimados pelo texto' in capsys.readouterr().err
+
+
+def test_storyboard_para_se_o_ensaio_quebra(tmp_path, monkeypatch):
+    sc, raiz, demo = _demo_storyboard(tmp_path, monkeypatch, lambda *a: 1.0)
+    monkeypatch.setattr(sc, 'ensaiar', lambda r, p: 2)
+    with pytest.raises(sc.GravacaoFalhou, match='ensaio quebrou'):
+        sc.storyboard(raiz, demo / 'roteiro.yml')
+
+
+def test_storyboard_manda_para_a_voz_o_texto_falado_e_avisa_voz_multilingue(tmp_path, monkeypatch, capsys):
+    textos = []
+
+    def gerar(motor, texto, saida, opcoes):
+        textos.append(texto)
+        saida.parent.mkdir(parents=True, exist_ok=True); saida.write_bytes(b'x')
+        return 1.0
+    sc, raiz, demo = _demo_storyboard(tmp_path, monkeypatch, gerar)
+    (demo / 'roteiro.yml').write_text('titulo: T\npassos:\n  - { fala: "Digite o CNPJ.", acao: { clicar: "#a" } }\n'
+                                      '  - { fala: "Salvamos.", acao: { clicar: "#b" } }\n', encoding='utf-8')
+
+    sc.storyboard(raiz, demo / 'roteiro.yml', 'thalita')
+
+    assert textos == ['Digite o cê ene pê jota.', 'Salvamos.']
+    assert 'multilingue' in capsys.readouterr().err
+
+
+def test_config_inicial_usa_voz_so_pt_br():
+    import screencast
+    assert 'pt-BR-FranciscaNeural' in screencast.CONFIG_INICIAL
+
+
+def test_documentar_sem_guia_nao_gera_guia_nem_pdf_e_registra_a_demo(tmp_path, monkeypatch):
+    import json
+    import screencast
+    demo = tmp_path / 'docs/demos/funcionalidades/clientes/x'
+    (demo / '.tmp').mkdir(parents=True)
+    (demo / '.tmp/atrasos.json').write_text(json.dumps({'01': 0.4}))
+    (demo / 'demo.mp4').write_bytes(b'x')
+    (demo / 'roteiro.yml').write_text('titulo: X\npassos:\n  - { fala: "a", acao: { clicar: "#a" } }\n', encoding='utf-8')
+    chamadas = []
+    monkeypatch.setattr(screencast, 'gerar_guia', lambda *a: chamadas.append('guia'))
+    monkeypatch.setattr(screencast, 'gerar_pdf', lambda *a: chamadas.append('pdf'))
+
+    screencast.documentar_demo(demo / 'roteiro.yml', guia=False)
+
+    assert chamadas == []
+    dados = json.loads((tmp_path / 'docs/demos/demos.json').read_text(encoding='utf-8'))
+    assert dados[0]['caminho'] == 'funcionalidades/clientes/x'
+    assert 'clientes/x/demo.mp4' in (tmp_path / 'docs/demos/index.html').read_text(encoding='utf-8')
+
+
+def _demo_documentar(tmp_path):
+    import json
+    demo = tmp_path / 'docs/demos/funcionalidades/clientes/x'
+    (demo / '.tmp').mkdir(parents=True)
+    (demo / '.tmp/atrasos.json').write_text(json.dumps({'01': 0.4}))
+    (demo / 'demo.mp4').write_bytes(b'x')
+    (demo / 'roteiro.yml').write_text('titulo: X\npassos:\n  - { fala: "a", acao: { clicar: "#a" } }\n', encoding='utf-8')
+    return demo
+
+
+def test_documentar_com_manifesto_corrompido_para_sem_index_na_pasta_do_modulo(tmp_path, monkeypatch, capsys):
+    demo = _demo_documentar(tmp_path)
+    (tmp_path / 'docs/demos/demos.json').write_text('{', encoding='utf-8')
+
+    with pytest.raises(screencast.ManifestoCorrompido):
+        screencast.documentar_demo(demo / 'roteiro.yml', guia=False)
+    assert not (demo.parent / 'index.html').exists()
+    assert screencast.main(['documentar', '--raiz', str(tmp_path), '--roteiro', str(demo / 'roteiro.yml'),
+                            '--sem-guia']) == 1
+    assert 'demos.json está corrompido: corrija ou apague' in capsys.readouterr().err
+
+
+def test_documentar_le_a_entrega_sem_guia_gravada_pelo_gravar(tmp_path, monkeypatch):
+    demo = _demo_documentar(tmp_path)
+    (demo / '.tmp/entrega.json').write_text('{"guia": false}')
+    chamadas = []
+    monkeypatch.setattr(screencast, 'gerar_guia', lambda *a: chamadas.append('guia'))
+    monkeypatch.setattr(screencast, 'gerar_pdf', lambda *a: chamadas.append('pdf'))
+
+    screencast.documentar_demo(demo / 'roteiro.yml')
+
+    assert chamadas == []
+
+
+@pytest.mark.parametrize('comando', ['montar', 'documentar'])
+def test_main_repassa_sem_guia_para_montar_e_documentar(tmp_path, monkeypatch, comando):
+    vistos = []
+    alvo = 'montar_demo' if comando == 'montar' else 'documentar_demo'
+    monkeypatch.setattr(screencast, alvo, lambda p, *a, **k: vistos.append(k.get('guia')) or p.parent)
+    roteiro = tmp_path / 'docs/demos/d/roteiro.yml'
+    screencast.main([comando, '--raiz', str(tmp_path), '--roteiro', str(roteiro), '--sem-guia'])
+    screencast.main([comando, '--raiz', str(tmp_path), '--roteiro', str(roteiro)])
+    assert vistos == [False, None]
+
+
+def test_gravar_sem_guia_deixa_a_entrega_no_tmp(tmp_path, monkeypatch):
+    import json
+    roteiro = projeto(tmp_path)
+    gravacao_falsa(monkeypatch)
+    screencast.gravar(tmp_path, roteiro, manter_tmp=True, guia=False)
+    assert json.loads((roteiro.parent / '.tmp/entrega.json').read_text()) == {'guia': False}
+
+
+def test_gravar_depois_do_storyboard_nao_gera_voz_de_novo(tmp_path, monkeypatch):
+    chamadas = []
+
+    def gerar(motor, texto, saida, opcoes):
+        chamadas.append(texto)
+        saida.parent.mkdir(parents=True, exist_ok=True); saida.write_bytes(b'x')
+        return 1.0
+    sc, raiz, demo = _demo_storyboard(tmp_path, monkeypatch, gerar)
+    gravacao_falsa(monkeypatch)
+    monkeypatch.setattr(sc, 'gerar_voz', gerar)
+
+    sc.storyboard(raiz, demo / 'roteiro.yml')
+    antes = list(chamadas)
+    sc.gravar(raiz, demo / 'roteiro.yml')
+
+    assert antes == ['Abrimos.', 'Salvamos.']
+    assert chamadas == antes

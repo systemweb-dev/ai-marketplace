@@ -75,3 +75,39 @@ capitulos:
 """)
     with pytest.raises(RoteiroInvalido, match='capitulo Pedido sem passos'):
         carregar(p)
+
+
+def test_passo_de_efeito_guarda_a_origem_sem_mexer_na_fala(tmp_path):
+    arq = tmp_path / 'roteiro.yml'
+    arq.write_text(
+        'titulo: T\n'
+        'passos:\n'
+        '  - { fala: "Salvamos.", acao: { clicar: "#salvar" } }\n'
+        '  - { fala: "Ele aparece no pedido.", acao: { abrir: "/pedidos/novo" }, efeito: true,\n'
+        '      origem: "app/Pedidos/Form.vue:42 lista clientes ativos" }\n', encoding='utf-8')
+
+    r = carregar(arq)
+    p1, p2 = r.capitulos[0].passos
+
+    assert (p1.efeito, p1.origem) == (False, '')
+    assert (p2.efeito, p2.origem, p2.fala) == (True, 'app/Pedidos/Form.vue:42 lista clientes ativos', 'Ele aparece no pedido.')
+
+
+def test_efeito_que_nao_e_booleano_e_recusado(tmp_path):
+    arq = tmp_path / 'roteiro.yml'
+    arq.write_text('titulo: T\npassos:\n  - { fala: "x", acao: { clicar: "#a" }, efeito: "sim" }\n', encoding='utf-8')
+    with pytest.raises(RoteiroInvalido, match='efeito precisa ser true ou false'):
+        carregar(arq)
+
+
+def test_destacar_aceita_seletor_ou_alvo_com_texto_e_recusa_sem_alvo(tmp_path):
+    arq = tmp_path / 'roteiro.yml'
+    arq.write_text('titulo: T\npassos:\n'
+                   '  - { fala: "a", acao: { destacar: "#a" } }\n'
+                   '  - { fala: "b", acao: { destacar: { alvo: "#b", texto: "Aqui" } } }\n', encoding='utf-8')
+    assert [p.acao for p in carregar(arq).capitulos[0].passos] == [
+        {'destacar': '#a'}, {'destacar': {'alvo': '#b', 'texto': 'Aqui'}}]
+
+    arq.write_text('titulo: T\npassos:\n  - { fala: "c", acao: { destacar: { texto: "Aqui" } } }\n', encoding='utf-8')
+    with pytest.raises(RoteiroInvalido, match='destacar precisa de um seletor ou de alvo'):
+        carregar(arq)
