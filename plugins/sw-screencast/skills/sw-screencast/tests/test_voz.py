@@ -59,3 +59,26 @@ def test_chatterbox_sem_gpu_avisa_que_vai_para_a_cpu(tmp_path, monkeypatch, caps
         gerar('chatterbox', 'x', tmp_path / 'f.wav', {'amostra': str(amostra)})
     assert pedidos == ['cpu']
     assert 'aviso: sem GPU, a voz clonada vai rodar na CPU (bem mais lenta)' in capsys.readouterr().err
+
+
+def test_dividir_frases_da_a_pausa_pela_pontuacao():
+    from voz import dividir_frases
+    assert dividir_frases('Clica em Novo. Coloca o nome... e salva! Viu?') == [
+        ('Clica em Novo.', 0.35), ('Coloca o nome...', 0.15), ('e salva!', 0.45), ('Viu?', 0.0)]
+
+
+def test_dividir_frases_nao_quebra_numero_nem_rota():
+    from voz import dividir_frases
+    assert dividir_frases('Versão 1.5 em /clientes') == [('Versão 1.5 em /clientes', 0.0)]
+
+
+def test_gerar_fala_junta_as_frases_com_pausa(tmp_path, monkeypatch):
+    import voz
+    def falso(motor, texto, saida, opcoes):
+        import subprocess
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=1',
+                        '-ac', '1', '-ar', '24000', str(saida)], check=True)
+        return 1.0
+    monkeypatch.setattr(voz, 'gerar', falso)
+    segundos = voz.gerar_fala('edge-tts', 'Um. Dois!', tmp_path / 'f.wav', {})
+    assert 2.3 < segundos < 2.5   # 1 s + 0,35 s de pausa + 1 s

@@ -57,18 +57,23 @@ comando que o `login` sugere (`npx playwright@1.65.2 codegen --save-storage=docs
 ## Fase 1 — Entender o pedido
 
 Pergunte via `AskUserQuestion` só o que o pedido não respondeu. Uma chamada aceita até 4 perguntas:
-se sobrarem 5, faça **Entrega** numa segunda chamada logo em seguida.
+faça **Formato, Público, Tela e Voz** na primeira e **Ritmo e Entrega** numa segunda, logo em seguida
+(o que o pedido já respondeu sai da lista e as duas chamadas podem virar uma).
 
 - **Formato:** funcionalidade (um fluxo, 1-3 min) ou jornada (o sistema do início ao fim, em capítulos).
 - **Público:** interno (padrão: dev, suporte, QA), cliente ou apresentação. Muda o tom das falas.
 - **Tela:** desktop ou mobile, quando o `config.yml` não decidir.
 - **Voz:** ofereça as quatro, nesta ordem: **Francisca** (feminina, só pt-BR, padrão),
-  **Antonio calmo** (masculina, só pt-BR), **Thalita** (multilíngue: avise que palavra estrangeira
+  **Antonio** (masculina, só pt-BR), **Thalita** (multilíngue: avise que palavra estrangeira
   pode sair com sotaque) e **Minha voz clonada**. A clonada só aparece se existir
   `~/.config/sw-screencast/voz/amostra.wav`; se não existir, diga numa linha como criar (seção "Voz clonada"). Ao escolher uma edge-tts, avise em uma linha que o
-  texto das falas vai para a Microsoft. A escolha vira `--voz thalita|francisca|antonio-calmo|clonada`.
+  texto das falas vai para a Microsoft. A escolha vira `--voz thalita|francisca|antonio|clonada`.
   Antes de gerar a voz, siglas, valores em real, porcentagens e termos em inglês comuns viram a
   forma falada em português (CNPJ → cê ene pê jota); a legenda mantém o texto escrito.
+- **Ritmo:** **Lento** (calmo, bom para treinamento e público leigo), **Normal** (recomendado) ou
+  **Ágil** (mais rápido e animado, bom para apresentação). Vira `--ritmo lento|normal|agil` e
+  ajusta velocidade e tom da voz escolhida (na clonada, só a velocidade). Use o mesmo `--ritmo` no
+  `storyboard` e no `gravar`, senão as falas são geradas de novo.
 - **Entrega:** **só o vídeo** ou **vídeo + guia** (passo a passo em HTML e PDF). Padrão: vídeo + guia.
 
 ## Fase 2 — Montar o roteiro
@@ -111,6 +116,15 @@ narração ignora esse campo). Sem efeito encontrado, a fala fica no "o que faze
 - Robótico: "Clicamos em Salvar."
 - Explica: "Ao salvar, o cliente já aparece em Vendas > Novo pedido e entra no relatório do mês."
 
+**Escreva como se fala, não como se lê.** A voz imita o ritmo do texto: texto de manual sai voz de
+robô. Fale com a pessoa ("clica em Novo", não "clicamos no botão Novo"), use o jeito falado do
+público ("pra", "tá", "olha só" no interno; mais neutro para cliente), frases curtas e uma ideia por
+frase. A pontuação vira pausa: cada frase é gerada separada e juntada com uma respiração (ponto,
+0,35 s; exclamação e pergunta, 0,45 s; reticências, 0,15 s, para uma pausa curta no meio da ideia).
+
+- De manual: "Preenchemos o campo nome. Clicamos em Salvar. O cliente é exibido na lista de pedidos."
+- Falada: "Coloca o nome dele... e salva. Pronto! Ele já aparece lá na lista de pedidos."
+
 A **consequência principal** da demo merece ser vista: acrescente depois dela passos com
 `efeito: true` que navegam até lá e destacam o item ("Veja: ele já está na lista de clientes do
 pedido."). As demais só são ditas. Exemplos por público em `references/roteiro.md`.
@@ -122,7 +136,7 @@ real de cliente (homologação com cópia de produção), liste os seletores em 
 ## Fase 3 — Storyboard: ver antes de gravar
 
 ```bash
-$PY $SC storyboard --raiz . --roteiro docs/demos/<demo>/roteiro.yml --voz <escolhida na fase 1>
+$PY $SC storyboard --raiz . --roteiro docs/demos/<demo>/roteiro.yml --voz <escolhida na fase 1> --ritmo <escolhido>
 ```
 
 Roda o ensaio (prints reais e tempo de cada ação), gera a voz de cada fala em `<demo>/.vozes/`
@@ -146,7 +160,7 @@ o 3", "fala do 5 mais curta", "mostra o filtro antes de salvar"): edite o `rotei
 ## Fase 4 — Gravar, montar e documentar
 
 ```bash
-$PY $SC gravar --raiz . --roteiro docs/demos/<demo>/roteiro.yml --voz <escolhida na fase 1>
+$PY $SC gravar --raiz . --roteiro docs/demos/<demo>/roteiro.yml --voz <escolhida na fase 1> --ritmo <escolhido>
 ```
 
 Escolheu só o vídeo? Acrescente `--sem-guia`: o guia e o PDF não são gerados, e a demo entra na galeria com link para o `demo.mp4`.

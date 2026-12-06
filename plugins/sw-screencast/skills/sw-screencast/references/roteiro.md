@@ -28,10 +28,10 @@ mascarar: ["#cpf", ".email-cliente"]
 capitulos:
   - titulo: Abrir o cadastro
     passos:
-      - { fala: "Abrimos a lista de clientes.", acao: { abrir: "/clientes" } }
+      - { fala: "Abre a lista de clientes.", acao: { abrir: "/clientes" } }
   - titulo: Preencher e salvar
     passos:
-      - { fala: "Digitamos o nome.", acao: { preencher: { "#nome": "Padaria {{rodada}}" } } }
+      - { fala: "Coloca o nome da empresa.", acao: { preencher: { "#nome": "Padaria {{rodada}}" } } }
 ```
 
 ## Vocabulário
@@ -52,16 +52,16 @@ capitulos:
 Um exemplo por verbo:
 
 ```yaml
-- { fala: "Abrimos a lista de clientes.", acao: { abrir: "/clientes" } }
-- { fala: "Clicamos em Novo cliente.", acao: { clicar: "text=Novo cliente" } }
-- { fala: "Digitamos o nome.", acao: { preencher: { "#nome": "Padaria Bom Dia {{rodada}}" } } }
-- { fala: "Escolhemos pessoa jurídica.", acao: { selecionar: { "#tipo": "PJ" } } }
-- { fala: "Aguardamos a validação.", acao: { esperar: ".toast-sucesso" } }
-- { fala: "Descemos até o histórico.", acao: { rolar: "#historico" } }
+- { fala: "Primeiro, abre a lista de clientes.", acao: { abrir: "/clientes" } }
+- { fala: "Agora clica em Novo cliente.", acao: { clicar: "text=Novo cliente" } }
+- { fala: "Coloca o nome da empresa.", acao: { preencher: { "#nome": "Padaria Bom Dia {{rodada}}" } } }
+- { fala: "Aqui é pessoa jurídica.", acao: { selecionar: { "#tipo": "PJ" } } }
+- { fala: "Espera um segundinho... ele valida na hora.", acao: { esperar: ".toast-sucesso" } }
+- { fala: "Descendo um pouco, tem o histórico.", acao: { rolar: "#historico" } }
 - { fala: "Repare no total, que soma os impostos.", acao: { destacar: "#total" } }
-- { fala: "Pronto.", acao: { pausa: 1 } }
-- { fala: "Confirmamos com Enter.", acao: { tecla: "Enter" } }
-- { fala: "O menu Relatórios abre ao passar o mouse.", acao: { passar: "nav >> text=Relatórios" } }
+- { fala: "Pronto!", acao: { pausa: 1 } }
+- { fala: "E confirma com Enter.", acao: { tecla: "Enter" } }
+- { fala: "Passa o mouse em Relatórios, que o menu abre.", acao: { passar: "nav >> text=Relatórios" } }
 ```
 
 O passo dura pelo menos o tempo da fala: se a ação termina antes, a tela espera a narração acabar.
@@ -112,9 +112,23 @@ recorte 16:9 em volta do elemento, para dar para ler; os outros mostram a tela i
 
 Regras para toda fala:
 
-- uma fala por passo, de 1 a 2 frases;
+- uma fala por passo, de 1 a 2 frases curtas, escritas como se fala (veja abaixo);
 - nunca cite valores de credencial (usuário, senha, token);
-- nunca leia o `{{rodada}}` nem o código que entra no lugar dele: diga "digitamos o nome", não o nome.
+- nunca leia o `{{rodada}}` nem o código que entra no lugar dele: diga "coloca o nome", não o nome.
+
+### Escrever como se fala
+
+A voz imita o ritmo do texto. Cada frase é gerada separada e juntada com uma pausa pela pontuação:
+ponto 0,35 s, exclamação e pergunta 0,45 s, reticências 0,15 s (pausa curta no meio da ideia).
+
+| De manual (sai robótico) | Falada |
+|---|---|
+| "Clicamos no botão Novo." | "Clica em Novo." |
+| "Preenchemos o campo nome e clicamos em Salvar." | "Coloca o nome... e salva." |
+| "O cliente é exibido na lista de pedidos." | "Pronto! Ele já aparece lá na lista de pedidos." |
+
+No público `interno` vale "pra", "tá", "olha só"; para `cliente` e `apresentacao`, o mesmo ritmo
+curto, mas sem gíria.
 
 ## Fora do vocabulário
 

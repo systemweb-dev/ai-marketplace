@@ -39,8 +39,26 @@ XTTS-v2: licença Coqui Public Model License, só uso não comercial, inclusive 
 |---|---|
 | `thalita` | `pt-BR-ThalitaMultilingualNeural`, a mais natural do edge-tts |
 | `francisca` | `pt-BR-FranciscaNeural`, velocidade `-5%` |
-| `antonio-calmo` | `pt-BR-AntonioNeural`, velocidade `-8%`, tom `-2Hz` |
+| `antonio` | `pt-BR-AntonioNeural`, velocidade `-8%`, tom `-2Hz` (`antonio-calmo` continua valendo) |
 | `clonada` | Chatterbox com `~/.config/sw-screencast/voz/amostra.wav` (ou `voz.amostra`), ajuste `cfg: 0.25`, `emocao: 0.35`, `ritmo: 1.12` |
+
+`--ritmo lento|normal|agil` passa por cima da velocidade e do tom do preset (ou do `config.yml`):
+
+| Voz | Lento | Normal | Ágil |
+|---|---|---|---|
+| Francisca | `-5%` | `+0%` | `+8%`, tom `+2Hz` |
+| Antonio | `-8%`, tom `-2Hz` | `+0%` | `+6%`, tom `+1Hz` |
+| Thalita e outras edge-tts | `-6%` | `+0%` | `+7%`, tom `+1Hz` |
+| Clonada | velocidade 1,0× | 1,12× | 1,22× |
+
+Sem `--ritmo`, vale o que o preset traz (Francisca e Antonio saem no lento).
+
+## Frase a frase
+
+Toda fala é gerada frase por frase: o silêncio que o motor deixa no começo e no fim de cada frase é
+cortado, as frases são juntadas com a pausa da pontuação (ponto 0,35 s, exclamação e pergunta 0,45 s,
+reticências 0,15 s) e o volume é igualado (`loudnorm`, -16 LUFS), para todas as falas soarem da mesma
+sessão. O motor `fake` (testes) não passa por isso.
 
 As falas ficam em cache em `.vozes/`, pela voz (motor, nome, velocidade, tom, modelo do Piper) e pelo
 texto; na voz clonada, regravar a amostra (outro tamanho ou data) gera as falas de novo.

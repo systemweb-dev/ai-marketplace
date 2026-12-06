@@ -65,6 +65,24 @@ def test_escolher_voz_aplica_o_preset_por_cima_do_config():
     assert (clonada['motor'], clonada['amostra']) == ('chatterbox', '~/x.wav')
 
 
+def test_ritmo_ajusta_velocidade_e_tom_da_voz_escolhida():
+    from screencast import escolher_voz
+    cfg = {'motor': 'edge-tts', 'nome': 'pt-BR-FranciscaNeural', 'amostra': '~/x.wav'}
+    agil = escolher_voz(cfg, 'francisca', 'agil')
+    assert (agil['velocidade'], agil['tom']) == ('+8%', '+2Hz')
+    normal = escolher_voz(cfg, 'antonio', 'normal')
+    assert normal['velocidade'] == '+0%' and 'tom' not in normal
+    assert escolher_voz(cfg, 'clonada', 'lento')['ritmo'] == 1.0
+    assert escolher_voz(cfg, 'thalita', 'agil')['velocidade'] == '+7%'
+    assert escolher_voz(cfg, 'francisca') == {**escolher_voz(cfg, 'francisca', 'lento')}
+
+
+def test_ritmo_desconhecido_e_recusado():
+    from screencast import escolher_voz
+    with pytest.raises(ConfigInvalida, match='lento'):
+        escolher_voz({'motor': 'edge-tts'}, 'francisca', 'rapidinho')
+
+
 def test_escolher_voz_recusa_preset_desconhecido():
     from screencast import escolher_voz
     with pytest.raises(ConfigInvalida, match='thalita'):

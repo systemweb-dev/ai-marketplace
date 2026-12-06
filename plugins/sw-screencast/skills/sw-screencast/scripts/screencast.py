@@ -19,7 +19,7 @@ PW_VERSAO = '1.65.2'
 
 sys.path.insert(0, str(AQUI))
 from roteiro import carregar, expandir, RoteiroInvalido  # noqa: E402
-from voz import gerar as gerar_voz, duracao, VozIndisponivel  # noqa: E402
+from voz import gerar_fala as gerar_voz, duracao, VozIndisponivel  # noqa: E402
 from montar import montar, cortar_capitulos      # noqa: E402
 from documentar import gerar_guia, gerar_pdf, gerar_indice  # noqa: E402
 from storyboard import voz_em_cache, calcular_ritmo, estimar, gerar_pngs  # noqa: E402
@@ -234,28 +234,53 @@ def _relatorio_erro(saida: Path) -> str:
 VOZES = {
     'thalita': {'motor': 'edge-tts', 'nome': 'pt-BR-ThalitaMultilingualNeural'},
     'francisca': {'motor': 'edge-tts', 'nome': 'pt-BR-FranciscaNeural', 'velocidade': '-5%'},
-    'antonio-calmo': {'motor': 'edge-tts', 'nome': 'pt-BR-AntonioNeural', 'velocidade': '-8%', 'tom': '-2Hz'},
+    'antonio': {'motor': 'edge-tts', 'nome': 'pt-BR-AntonioNeural', 'velocidade': '-8%', 'tom': '-2Hz'},
     'clonada': {'motor': 'chatterbox'},
 }
+VOZES['antonio-calmo'] = {**VOZES['antonio']}   # nome antigo, mantido para roteiros e comandos já salvos
+
+# Ritmo escolhido na Fase 1, por cima da voz. Valores ajustados de ouvido pelo dono, frase a frase.
+RITMOS = ('lento', 'normal', 'agil')
+_RITMO_EDGE = {
+    'pt-BR-FranciscaNeural': {'lento': ('-5%', ''), 'normal': ('+0%', ''), 'agil': ('+8%', '+2Hz')},
+    'pt-BR-AntonioNeural': {'lento': ('-8%', '-2Hz'), 'normal': ('+0%', ''), 'agil': ('+6%', '+1Hz')},
+}
+_RITMO_EDGE_PADRAO = {'lento': ('-6%', ''), 'normal': ('+0%', ''), 'agil': ('+7%', '+1Hz')}
+_RITMO_CLONADA = {'lento': 1.0, 'normal': 1.12, 'agil': 1.22}
 
 
-def escolher_voz(cfg_voz: dict, preset: str | None) -> dict:
+def aplicar_ritmo(voz: dict, ritmo: str | None) -> dict:
+    if ritmo is None:
+        return voz
+    if ritmo not in RITMOS:
+        raise ConfigInvalida(f'ritmo {ritmo} desconhecido; use: {", ".join(RITMOS)}')
+    voz = {k: v for k, v in voz.items() if k not in ('velocidade', 'tom', 'ritmo')}
+    if voz['motor'] == 'chatterbox':
+        return {**voz, 'ritmo': _RITMO_CLONADA[ritmo]}
+    if voz['motor'] == 'edge-tts':
+        velocidade, tom = _RITMO_EDGE.get(voz.get('nome'), _RITMO_EDGE_PADRAO)[ritmo]
+        return {**voz, 'velocidade': velocidade, **({'tom': tom} if tom else {})}
+    return voz
+
+
+def escolher_voz(cfg_voz: dict, preset: str | None, ritmo: str | None = None) -> dict:
     if preset is None:
-        return dict(cfg_voz)
+        return aplicar_ritmo(dict(cfg_voz), ritmo)
     if preset not in VOZES:
         raise ConfigInvalida(f'voz {preset} desconhecida; use: {", ".join(VOZES)}')
     base = {k: v for k, v in cfg_voz.items() if k == 'amostra'}
-    return {**base, **VOZES[preset]}
+    return aplicar_ritmo({**base, **VOZES[preset]}, ritmo)
 
 
 def _avisar_multilingue(voz: dict) -> None:
     if 'Multilingual' in str(voz.get('nome', '')):
         print('aviso: voz multilingue; palavras estrangeiras podem sair com sotaque. '
-              'Para portugues do Brasil puro use --voz francisca ou antonio-calmo', file=sys.stderr)
+              'Para portugues do Brasil puro use --voz francisca ou antonio', file=sys.stderr)
 
 
 def gravar(raiz: Path, roteiro_path: Path, voz_clonada: bool = False, teste_flash: bool = False,
-           voz_preset: str | None = None, manter_tmp: bool = False, guia: bool = True) -> Path:
+           voz_preset: str | None = None, manter_tmp: bool = False, guia: bool = True,
+           ritmo: str | None = None) -> Path:
     cfg = carregar_config(raiz)
     demo = roteiro_path.parent
     r = expandir(carregar(roteiro_path), secrets.token_hex(2))
@@ -265,7 +290,7 @@ def gravar(raiz: Path, roteiro_path: Path, voz_clonada: bool = False, teste_flas
     if not guia:
         tmp.mkdir(parents=True)
         (tmp / 'entrega.json').write_text(json.dumps({'guia': False}), encoding='utf-8')
-    voz = escolher_voz(cfg['voz'], 'clonada' if voz_clonada else voz_preset)
+    voz = escolher_voz(cfg['voz'], 'clonada' if voz_clonada else voz_preset, ritmo)
     _avisar_multilingue(voz)
     duracoes = {}
     for c in r.capitulos:
@@ -292,13 +317,13 @@ def gravar(raiz: Path, roteiro_path: Path, voz_clonada: bool = False, teste_flas
     return demo
 
 
-def storyboard(raiz: Path, roteiro_path: Path, voz_preset: str | None = None) -> list[Path]:
+def storyboard(raiz: Path, roteiro_path: Path, voz_preset: str | None = None, ritmo_fala: str | None = None) -> list[Path]:
     cfg = carregar_config(raiz)
     demo = roteiro_path.parent
     r = carregar(roteiro_path)
     if ensaiar(raiz, roteiro_path) != 0:
         raise GravacaoFalhou('o ensaio quebrou: corrija o roteiro antes do storyboard')
-    voz = escolher_voz(cfg['voz'], voz_preset)
+    voz = escolher_voz(cfg['voz'], voz_preset, ritmo_fala)
     _avisar_multilingue(voz)
     duracoes, estimado = {}, False
     for c in r.capitulos:
@@ -313,7 +338,8 @@ def storyboard(raiz: Path, roteiro_path: Path, voz_preset: str | None = None) ->
     tempos = json.loads((demo / '.tmp/ensaio/tempos.json').read_text(encoding='utf-8'))
     ritmo = calcular_ritmo(tempos, duracoes, estimado)
     (demo / 'ritmo.json').write_text(json.dumps(ritmo, ensure_ascii=False, indent=2), encoding='utf-8')
-    return gerar_pngs(demo, r, ritmo, voz_preset or voz.get('nome') or voz['motor'])
+    rotulo = (voz_preset or voz.get('nome') or voz['motor']) + (f' · {ritmo_fala}' if ritmo_fala else '')
+    return gerar_pngs(demo, r, ritmo, rotulo)
 
 
 def _falas_do_tmp(tmp: Path, r) -> dict:
@@ -382,6 +408,7 @@ def main(argv=None) -> int:
     ap.add_argument('--roteiro', type=Path)
     ap.add_argument('--voz-clonada', action='store_true')
     ap.add_argument('--voz', choices=list(VOZES), help='escolhe a voz na hora, por cima do config.yml')
+    ap.add_argument('--ritmo', choices=list(RITMOS), help='ritmo da fala: lento, normal ou agil (por cima da voz)')
     ap.add_argument('--teste-flash', action='store_true')
     ap.add_argument('--tipo')
     ap.add_argument('--slug')
@@ -405,13 +432,13 @@ def main(argv=None) -> int:
             return ensaiar(raiz, a.roteiro.resolve())
         elif a.comando == 'gravar':
             print(gravar(raiz, a.roteiro.resolve(), a.voz_clonada, a.teste_flash, a.voz, a.manter_tmp,
-                         guia=not a.sem_guia).relative_to(raiz))
+                         guia=not a.sem_guia, ritmo=a.ritmo).relative_to(raiz))
         elif a.comando == 'montar':
             print(montar_demo(a.roteiro.resolve(), guia=False if a.sem_guia else None).relative_to(raiz))
         elif a.comando == 'documentar':
             print(documentar_demo(a.roteiro.resolve(), guia=False if a.sem_guia else None).relative_to(raiz))
         elif a.comando == 'storyboard':
-            for png in storyboard(raiz, a.roteiro.resolve(), a.voz):
+            for png in storyboard(raiz, a.roteiro.resolve(), a.voz, a.ritmo):
                 print(png.relative_to(raiz))
         elif a.comando == 'pasta':
             if not (a.tipo and a.slug):

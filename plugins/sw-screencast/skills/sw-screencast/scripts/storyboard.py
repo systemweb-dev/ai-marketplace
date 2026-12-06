@@ -20,7 +20,9 @@ ROTULOS = {'silencio': 'silêncio', 'tela_parada': 'tela parada'}
 
 
 def chave_voz(voz: dict, fala: str) -> str:
-    partes = [str(voz.get(k, '')) for k in ('motor', 'nome', 'velocidade', 'tom', 'modelo', 'amostra')]
+    # 'frases-v1': a fala é gerada frase a frase com pausas e volume igualado; trocar o jeito de gerar
+    # muda a versão e regera o cache antigo
+    partes = ['frases-v1'] + [str(voz.get(k, '')) for k in ('motor', 'nome', 'velocidade', 'tom', 'modelo', 'amostra')]
     if voz.get('motor') == 'chatterbox':
         amostra = caminho_amostra(voz)
         st = amostra.stat() if amostra.exists() else None

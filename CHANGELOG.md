@@ -7,6 +7,15 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
 
 ## [Não publicado]
 
+### Adicionado
+- `sw-screencast` (v0.3.0): **ritmo da fala como escolha.** A Fase 1 pergunta Lento, Normal ou
+  Ágil (`--ritmo lento|normal|agil` no `storyboard` e no `gravar`), que ajusta velocidade e tom da
+  voz escolhida (na clonada, só a velocidade). **Fala humana:** toda fala é gerada frase a frase,
+  com o silêncio das pontas cortado, pausa pela pontuação (ponto 0,35 s, exclamação e pergunta
+  0,45 s, reticências 0,15 s) e volume igualado; a skill passa a escrever as falas como se fala
+  ("clica em Novo", não "clicamos no botão Novo"). Preset `antonio` (o `antonio-calmo` continua
+  valendo). O cache de vozes antigo é regerado uma vez.
+
 ### Alterado
 - `sw-screencast` (v0.2.2): a voz clonada sai com o sotaque da amostra, não o europeu do modelo
   (`cfg: 0.25`, `emocao: 0.35`) e 12% mais rápida (`ritmo: 1.12`, sem mudar o tom); os três

@@ -110,6 +110,49 @@ def _chatterbox(texto: str, saida: Path, opcoes: dict) -> None:
 _ADAPTADORES = {'fake': _fake, 'edge-tts': _edge, 'piper': _piper, 'chatterbox': _chatterbox}
 
 
+# Pausa depois de cada frase, pela pontuação: reticências seguram pouco, ponto respira, exclamação
+# e pergunta respiram mais. Gerar frase a frase com essas pausas tira o tom de leitura corrida.
+PAUSAS = {'...': 0.15, '…': 0.15, '.': 0.35, '!': 0.45, '?': 0.45}
+
+
+def dividir_frases(texto: str) -> list[tuple[str, float]]:
+    """Quebra a fala em frases, cada uma com a pausa que vem depois dela (a última, 0)."""
+    import re
+    pedacos = [p.strip() for p in re.findall(r'.+?(?:\.\.\.|…|[.!?]+)(?=\s|$)|.+$', texto.strip()) if p.strip()]
+    frases = []
+    for i, f in enumerate(pedacos):
+        fim = '...' if f.endswith(('...', '…')) else f[-1]
+        frases.append((f, 0.0 if i == len(pedacos) - 1 else PAUSAS.get(fim, 0.25)))
+    return frases
+
+
+def gerar_fala(motor: str, texto: str, saida: Path, opcoes: dict) -> float:
+    """Gera a fala frase a frase: corta o silêncio que cada motor deixa nas pontas, junta com a pausa
+    da pontuação e iguala o volume (loudnorm), para todas as falas soarem da mesma sessão."""
+    frases = dividir_frases(texto)
+    if motor == 'fake' or not frases:
+        return gerar(motor, texto, saida, opcoes)
+    saida = Path(saida)
+    with tempfile.TemporaryDirectory() as tmp:
+        entradas, filtro, seq = [], '', ''
+        for i, (frase, pausa) in enumerate(frases):
+            p = Path(tmp) / f'{i}.wav'
+            gerar(motor, frase, p, opcoes)
+            entradas += ['-i', str(p)]
+            corte = 'silenceremove=start_periods=1:start_threshold=-45dB'
+            filtro += f'[{i}]{corte},areverse,{corte},areverse[f{i}];'
+            seq += f'[f{i}]'
+            if pausa:
+                filtro += f'aevalsrc=0:d={pausa}:s={_TAXA}[s{i}];'
+                seq += f'[s{i}]'
+        n = seq.count('[')
+        saida.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', *entradas, '-filter_complex',
+                        f'{filtro}{seq}concat=n={n}:v=0:a=1,loudnorm=I=-16:TP=-1.5[o]', '-map', '[o]',
+                        '-ac', '1', '-ar', _TAXA, str(saida)], check=True)
+    return duracao(saida)
+
+
 def gerar(motor: str, texto: str, saida: Path, opcoes: dict) -> float:
     if motor not in _ADAPTADORES:
         raise VozIndisponivel(f'motor {motor} desconhecido; use um de: {", ".join(MOTORES)}')
