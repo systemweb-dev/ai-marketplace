@@ -121,3 +121,6 @@ Sem servidor nem página interativa: PNG no chat e comentário em texto. Appetit
   ou **vídeo + guia** (HTML e PDF). Só vídeo pula o guia e o PDF; a demo continua no `demos.json` e
   na galeria, com o link apontando para o `demo.mp4`. Verificável: galeria liga para `demo.mp4`
   quando não há `guia.html` (pytest).
+- **2026-12-09** — v0.2.1 (feita em 2026-12-05, sem spec): o ensaio espera a página carregar depois de tecla ou clique que navega; o print com zoom não espera 30 s quando o site troca o elemento; o holofote não escurece os prints seguintes do storyboard. Achado no teste na Wikipédia.
+- **2026-12-09** — v0.2.2 (2026-12-05, sem spec): voz clonada com cfg 0.25, emoção 0.35 e ritmo 1.12 (ajuste E-112, escolhido de ouvido pelo dono); preencher digita no campo com foco.
+- **2026-12-09** — v0.3.0 (2026-12-06, sem spec, decidido por amostras): pergunta de ritmo lento/normal/ágil (--ritmo) e fala gerada frase a frase, com pausa pela pontuação e volume igualado; falas escritas como se fala.
