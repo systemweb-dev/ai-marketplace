@@ -10,6 +10,7 @@ Uso:
   dossie.py listar [--json]
   dossie.py estado <slug> <rascunho|aprovado|em-execucao|concluido>
   dossie.py indice
+  dossie.py anotar <slug> --texto "v0.3.0: ritmo da fala como escolha (direto, sem spec)"
 """
 import argparse
 import datetime
@@ -165,15 +166,39 @@ def cmd_listar(args):
         print(f"  {ROTULO.get(d['estado'], d['estado']):16} {d['slug']:44} {' · '.join(extras)}".rstrip())
 
 
+def caminho_do_spec(raiz: str, slug: str) -> str:
+    spec = os.path.join(raiz, slug, "spec.md")
+    if not os.path.isfile(spec):
+        # Esquecer o prefixo de data é o erro natural; o script sabe o slug certo, então diz.
+        parecidos = [d["slug"] for d in dossies(raiz) if slug in d["slug"]]
+        dica = f" — você quis dizer: {', '.join(parecidos)}?" if parecidos else ""
+        sys.exit(f"ERRO: dossiê '{slug}' não encontrado em {raiz}{dica}")
+    return spec
+
+
+def cmd_anotar(args):
+    """Registra no fim do spec, em "Revisões do spec", uma mudança feita sem passar pelo fluxo.
+
+    Sem isso o dossiê fica parado na versão em que o spec foi escrito, e quem lê depois acha
+    que o sistema ainda é aquele."""
+    texto = " ".join(args.texto.split())
+    if not texto:
+        sys.exit("ERRO: --texto vazio")
+    spec = caminho_do_spec(args.raiz, args.slug)
+    with open(spec, encoding="utf-8") as f:
+        txt = f.read().rstrip("\n")
+    linha = f"- **{datetime.date.today().isoformat()}** — {texto}"
+    if not re.search(r"^## Revisões do spec\s*$", txt, flags=re.M):
+        txt += "\n\n## Revisões do spec\n"
+    with open(spec, "w", encoding="utf-8") as f:
+        f.write(f"{txt}\n{linha}\n")
+    print(f"{args.slug}: anotado")
+
+
 def cmd_estado(args):
     if args.novo_estado not in ESTADOS:
         sys.exit(f"ERRO: estado deve ser um de {ESTADOS}")
-    spec = os.path.join(args.raiz, args.slug, "spec.md")
-    if not os.path.isfile(spec):
-        # Esquecer o prefixo de data é o erro natural; o script sabe o slug certo, então diz.
-        parecidos = [d["slug"] for d in dossies(args.raiz) if args.slug in d["slug"]]
-        dica = f" — você quis dizer: {', '.join(parecidos)}?" if parecidos else ""
-        sys.exit(f"ERRO: dossiê '{args.slug}' não encontrado em {args.raiz}{dica}")
+    spec = caminho_do_spec(args.raiz, args.slug)
     with open(spec, encoding="utf-8") as f:
         txt = f.read()
     novo, n = re.subn(r"^estado:.*$", f"estado: {args.novo_estado}", txt, count=1, flags=re.M)
@@ -235,6 +260,7 @@ def main():
     p = sub.add_parser("listar", parents=[comum]); p.add_argument("--json", action="store_true"); p.set_defaults(fn=cmd_listar)
     p = sub.add_parser("estado", parents=[comum]); p.add_argument("slug"); p.add_argument("novo_estado"); p.set_defaults(fn=cmd_estado)
     p = sub.add_parser("indice", parents=[comum]); p.set_defaults(fn=cmd_indice)
+    p = sub.add_parser("anotar", parents=[comum]); p.add_argument("slug"); p.add_argument("--texto", required=True); p.set_defaults(fn=cmd_anotar)
     args = ap.parse_args()
     if not hasattr(args, "raiz"):
         args.raiz = RAIZ_PADRAO

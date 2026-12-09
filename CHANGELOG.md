@@ -7,6 +7,16 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
 
 ## [Não publicado]
 
+### Alterado
+- `sw-brainstorming` (v0.9.0): **avaliar uma proposta pronta** vira caminho próprio ("veja se essa
+  solução é boa"): veredito, o que acerta, onde quebra, ajustes concretos e menu Aplicar com
+  ajustes / Aplicar como está / Virar spec / Descartar, sem abrir dossiê. **Decisão de ouvido ou de
+  olho** (voz, texto gerado, formato de relatório) se decide por 2-4 amostras com a mesma entrada.
+  **Testar na máquina pede permissão:** nada de instalar pacote ou baixar modelo durante o
+  brainstorming sem dizer o quê, quanto ocupa e onde fica. **Registro leve:** `dossie.py anotar`
+  grava em "Revisões do spec" a mudança feita direto, para o dossiê não ficar desatualizado.
+  Estrutura do spec, Resumo e Briefing saíram do SKILL.md para `references/` (611 → 499 linhas).
+
 ### Adicionado
 - `sw-screencast` (v0.3.0): **ritmo da fala como escolha.** A Fase 1 pergunta Lento, Normal ou
   Ágil (`--ritmo lento|normal|agil` no `storyboard` e no `gravar`), que ajusta velocidade e tom da

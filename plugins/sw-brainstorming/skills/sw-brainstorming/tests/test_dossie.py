@@ -56,6 +56,25 @@ class Cli(unittest.TestCase):
         self.assertEqual(fm["criado"], HOJE)
         self.assertTrue((pasta / "referencias" / ".gitkeep").is_file())
 
+    def test_anotar_cria_revisoes_no_fim_e_depois_so_acrescenta(self):
+        pasta = self.novo()
+
+        self.assertEqual(self.rodar("anotar", pasta.name, "--texto", "v0.2.1: corrige o ensaio").returncode, 0)
+        r = self.rodar("anotar", pasta.name, "--texto", "v0.3.0: ritmo da fala")
+
+        self.assertEqual(r.returncode, 0, r.stderr)
+        spec = (pasta / "spec.md").read_text(encoding="utf-8")
+        self.assertEqual(spec.count("## Revisões do spec"), 1)
+        self.assertTrue(spec.endswith(f"- **{HOJE}** — v0.2.1: corrige o ensaio\n- **{HOJE}** — v0.3.0: ritmo da fala\n"))
+
+    def test_anotar_dossie_inexistente_sugere_o_slug_certo(self):
+        pasta = self.novo()
+
+        r = self.rodar("anotar", "auditoria-de-cluster", "--texto", "x")
+
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn(pasta.name, r.stderr)
+
     def test_raiz_funciona_depois_do_subcomando(self):
         """`novo --titulo X --raiz Y` é a ordem natural de quem digita, e é a que o SKILL.md
         sugere logo depois do exemplo. Antes ela morria em 'unrecognized arguments'."""
