@@ -7,6 +7,11 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
 
 ## [Não publicado]
 
+### Adicionado
+- `sw-plan` (v0.7.3): **demo ao concluir.** Terminadas as tasks, se o trabalho mudou algo visível
+  no sistema (tela, formulário, fluxo) e a `sw-screencast` estiver instalada, oferece gravar uma
+  demo narrada, antes da mensagem de PR. Mudança só interna não pergunta; nada grava sem o "sim".
+
 ### Alterado
 - `sw-brainstorming` (v0.9.0): **avaliar uma proposta pronta** vira caminho próprio ("veja se essa
   solução é boa"): veredito, o que acerta, onde quebra, ajustes concretos e menu Aplicar com

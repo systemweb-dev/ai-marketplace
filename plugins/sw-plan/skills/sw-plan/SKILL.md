@@ -526,6 +526,12 @@ morre no primeiro dia do build vira documento de ficção — e é ele que a pr�
 - **Testes ao concluir:** terminadas as tasks, se o plano criou ou alterou testes, **ofereça via
   `AskUserQuestion`** rodar o diagnóstico da **`sw-auto-test`** (se instalada) sobre o que foi
   mexido — é o que pega teste que passa sem provar nada. Só oferece.
+- **Demo ao concluir:** terminadas as tasks, se o trabalho mudou algo que **dá para ver no
+  sistema** (uma tela, um formulário, um fluxo de uso) e a skill **`sw-screencast`** estiver
+  instalada, **ofereça via `AskUserQuestion`** gravar uma demo narrada do que foi feito (**Sim /
+  Não**). Mudança só interna (job, API, migração, refactor) não pergunta. Venha antes da mensagem
+  de PR, para a descrição poder citar a demo. Só oferece: nada é gravado sem o "sim", e a gravação
+  segue as regras da própria `sw-screencast` (storyboard aprovado antes, nunca em produção).
 - **Mensagem de PR ao concluir (se for git):** ao terminar todas as tasks, se a branch atual
   tiver commits que ainda não estão na base, **ofereça via `AskUserQuestion`** gerar a descrição
   do PR com a skill **`sw-pr-message`** (se estiver disponível). Só oferece — não gera sem o "sim".
