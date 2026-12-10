@@ -57,3 +57,82 @@ def test_extenso_e_reais_em_milhoes():
     assert extenso(1_234_567) == 'um milhão duzentos e trinta e quatro mil quinhentos e sessenta e sete'
     assert falada('R$ 1.500.000,00') == 'um milhão e quinhentos mil reais'
     assert falada('R$ 2.000.000,00') == 'dois milhões de reais'
+
+
+import pytest  # noqa: E402
+from pronuncia import silabavel  # noqa: E402
+
+
+@pytest.mark.parametrize('palavra', ['OK', 'WEB', 'APP', 'LOG', 'NOVO', 'SAIR', 'TAG', 'BOT'])
+def test_palavra_em_caixa_alta_que_se_le_como_palavra_e_silabavel(palavra):
+    assert silabavel(palavra)
+
+
+@pytest.mark.parametrize('sigla', ['XKQ', 'PRTB', 'BCDF', 'MVPQ'])
+def test_sigla_inventada_sem_silaba_possivel_nao_e_silabavel(sigla):
+    assert not silabavel(sigla)
+
+
+def test_sigla_inventada_sem_silaba_e_soletrada_e_palavra_fica():
+    assert falada('Abra o XKQ e clique em APP.') == 'Abra o xis cá quê e clique em APP.'
+
+
+def test_plural_minusculo_de_sigla_soletra_a_base_e_mantem_o_s():
+    assert falada('Baixe os PDFs.') == 'Baixe os pê dê efes.'
+    assert falada('Veja os APPs.') == 'Veja os APPs.'
+
+
+def test_caixa_alta_com_acento_fica_intocada():
+    assert falada('NÃO salve agora.') == 'NÃO salve agora.'
+
+
+from pronuncia import analisar, ler_glossario  # noqa: E402
+
+
+def test_glossario_vence_a_lista_e_a_regra_e_casa_so_termo_inteiro():
+    g = {'API': 'ápi', 'ZQX': 'zéquis'}
+    assert falada('Use a API, o ZQX e a APIX.', g) == 'Use a ápi, o zéquis e a APIX.'
+
+
+def test_glossario_aceita_hifen_e_varias_palavras_e_respeita_maiusculas():
+    g = {'NF-e': 'nota fiscal eletrônica', 'Painel Geral': 'painel jeral'}
+    assert falada('Emita a NF-e no Painel Geral, não no painel geral.', g) == \
+        'Emita a nota fiscal eletrônica no painel jeral, não no painel geral.'
+
+
+def test_texto_trocado_pelo_glossario_nao_e_reprocessado():
+    assert falada('Veja a XYZ.', {'XYZ': 'NR sete e/ou PDF'}) == 'Veja a NR sete e/ou PDF.'
+
+
+def test_analisar_devolve_cada_troca_uma_vez_com_a_origem():
+    falado, trocas = analisar('O XKQ e o PDF. De novo o PDF, no dashboard.', {'XKQ': 'xiquê'})
+    assert falado == 'O xiquê e o pê dê efe. De novo o pê dê efe, no déchbord.'
+    assert trocas == [{'termo': 'XKQ', 'dito': 'xiquê', 'origem': 'glossario'},
+                      {'termo': 'PDF', 'dito': 'pê dê efe', 'origem': 'lista'},
+                      {'termo': 'dashboard', 'dito': 'déchbord', 'origem': 'termo'}]
+
+
+def test_analisar_marca_a_sigla_soletrada_pela_regra_de_silaba():
+    assert analisar('Abra o BCDF.')[1] == [{'termo': 'BCDF', 'dito': 'bê cê dê efe', 'origem': 'silaba'}]
+
+
+def test_ler_glossario_mantem_texto_puro_e_ignora_comentario():
+    g = ler_glossario('# termos do sistema\nNO: nó\nON: ón\n007: zero zero sete\n\nXKQ: "xiquê"\n')
+    assert g == {'NO': 'nó', 'ON': 'ón', '007': 'zero zero sete', 'XKQ': 'xiquê'}
+
+
+def test_ler_glossario_acusa_a_linha_sem_dois_pontos():
+    with pytest.raises(ValueError, match='linha 2'):
+        ler_glossario('XKQ: xiquê\nsem separador\n')
+
+
+from pronuncia import candidatos  # noqa: E402
+
+
+def test_candidatos_pega_caixa_alta_camel_digito_hifen_e_termo_ingles_sem_repetir():
+    texto = 'Abra o ZQX no iPainel e no WhatsApp. Emita a NF-e, veja o B2B e o dashboard. ZQX de novo, OK.'
+    assert candidatos(texto, {}) == ['ZQX', 'iPainel', 'WhatsApp', 'NF-e', 'B2B', 'dashboard', 'OK']
+
+
+def test_candidatos_ignora_o_que_ja_esta_no_glossario_e_numero_puro():
+    assert candidatos('O ZQX custa 150 e o XKQ também.', {'ZQX': 'zéquis'}) == ['XKQ']

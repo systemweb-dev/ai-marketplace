@@ -70,6 +70,10 @@ faça **Formato, Público, Tela e Voz** na primeira e **Ritmo e Entrega** numa s
   texto das falas vai para a Microsoft. A escolha vira `--voz thalita|francisca|antonio|clonada`.
   Antes de gerar a voz, siglas, valores em real, porcentagens e termos em inglês comuns viram a
   forma falada em português (CNPJ → cê ene pê jota); a legenda mantém o texto escrito.
+  Junto com as quatro, ofereça **Ouvir antes**: gere a mesma frase curta com cada voz e o ritmo
+  escolhido (`$PY $SC ouvir --raiz . --frase "<frase do roteiro>" --voz <voz> --ritmo <ritmo>`),
+  mande os mp3 (cada voz e ritmo sai num arquivo próprio, impresso pelo comando) e pergunte de
+  novo qual fica.
 - **Ritmo:** **Lento** (calmo, bom para treinamento e público leigo), **Normal** (recomendado) ou
   **Ágil** (mais rápido e animado, bom para apresentação). Vira `--ritmo lento|normal|agil` e
   ajusta velocidade e tom da voz escolhida (na clonada, só a velocidade). Use o mesmo `--ritmo` no
@@ -129,6 +133,16 @@ A **consequência principal** da demo merece ser vista: acrescente depois dela p
 `efeito: true` que navegam até lá e destacam o item ("Veja: ele já está na lista de clientes do
 pedido."). As demais só são ditas. Exemplos por público em `references/roteiro.md`.
 
+**Confira a pronúncia antes do storyboard.** Rode `$PY $SC termos --raiz . --roteiro <roteiro>`:
+ele lista os termos das falas que ainda não estão em `docs/demos/pronuncia.yml` (siglas, nomes
+com maiúscula no meio, palavras com número, termos em inglês) e como a voz falaria cada um hoje.
+Para cada termo, proponha a forma falada e pergunte via `AskUserQuestion`, até 4 termos por
+chamada, com as formas prováveis como opções (soletrar, ler como palavra, a forma por extenso) e
+"Other" para o usuário escrever. Grave o aprovado com
+`$PY $SC termos --raiz . --roteiro <roteiro> --adicionar "TERMO: como se fala"` (repita
+`--adicionar` para vários). O glossário é do projeto e vale para todas as demos dele; a skill não
+traz nenhum termo de domínio.
+
 Nunca coloque credencial, nem o valor de `{{rodada}}`, numa fala. Use `{{rodada}}` nos valores
 digitados, para a gravação não colidir com dados de gravações anteriores. Se a tela mostra dado
 real de cliente (homologação com cópia de produção), liste os seletores em `mascarar:`.
@@ -152,7 +166,9 @@ esses e rode o `storyboard` de novo — no máximo 2 rodadas; o que sobrar fica 
 
 **Mostre no chat.** Envie as imagens `storyboard-NN.png` ao usuário (com `SendUserFile` quando
 existir; senão, diga o caminho) com uma linha do que foi ajustado sozinho, e pergunte via
-`AskUserQuestion`: **Aprovar / Ajustar / Cancelar**. Em "Ajustar", o usuário comenta livre ("corta
+`AskUserQuestion`: **Aprovar / Ajustar / Corrigir pronúncia / Cancelar**. Em "Corrigir pronúncia",
+refaça os menus do `termos` para os itens da faixa "Pronúncia" que o usuário apontar e rode o
+`storyboard` de novo. Em "Ajustar", o usuário comenta livre ("corta
 o 3", "fala do 5 mais curta", "mostra o filtro antes de salvar"): edite o `roteiro.yml`, rode o
 `storyboard` de novo e mande as imagens novas com a lista do que mudou. Nada é gravado antes do
 "Aprovar".
@@ -208,7 +224,7 @@ mkdir -p ~/.config/sw-screencast/voz
 ffmpeg -y -i <arquivo recebido> -ac 1 -ar 24000 ~/.config/sw-screencast/voz/amostra.wav
 ```
 
-Gere uma frase de teste com a voz clonada e mande ao usuário para aprovar antes de gravar a demo. Na primeira vez, instale
+Gere uma frase de teste com `$PY $SC ouvir --raiz . --frase "…" --voz clonada` e mande ao usuário para aprovar antes de gravar a demo. Na primeira vez, instale
 com `$PY $SC preparar --raiz . --voz-clonada`. Detalhes e motores em `references/voz.md`.
 
 ## Regras que não se negociam

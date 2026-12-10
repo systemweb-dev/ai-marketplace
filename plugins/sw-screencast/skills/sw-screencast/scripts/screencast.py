@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import secrets
 import shutil
 import subprocess
@@ -23,7 +24,7 @@ from voz import gerar_fala as gerar_voz, duracao, VozIndisponivel  # noqa: E402
 from montar import montar, cortar_capitulos      # noqa: E402
 from documentar import gerar_guia, gerar_pdf, gerar_indice  # noqa: E402
 from storyboard import voz_em_cache, calcular_ritmo, estimar, gerar_pngs  # noqa: E402
-from pronuncia import falada  # noqa: E402
+from pronuncia import analisar, candidatos, falada, ler_glossario  # noqa: E402
 from catalogo import pasta_demo, registrar, raiz_demos, ForaDeDemos, ManifestoCorrompido  # noqa: E402
 
 CONFIG_INICIAL = """# sw-screencast — config das demos deste projeto (fora do git)
@@ -48,6 +49,66 @@ class ConfigInvalida(Exception):
 
 class GravacaoFalhou(Exception):
     pass
+
+
+GLOSSARIO = 'docs/demos/pronuncia.yml'
+
+
+def carregar_glossario(raiz: Path) -> dict[str, str]:
+    arq = Path(raiz) / GLOSSARIO
+    if not arq.exists():
+        return {}
+    try:
+        return ler_glossario(arq.read_text(encoding='utf-8'))
+    except ValueError as e:
+        raise ConfigInvalida(f'{GLOSSARIO}, {e}') from None
+
+
+def acrescentar_glossario(raiz: Path, linhas: list[str]) -> None:
+    """Só anexa no fim: o que o dono escreveu (comentários, ordem) fica como está."""
+    try:
+        ler_glossario('\n'.join(linhas))
+    except ValueError as e:
+        raise ConfigInvalida(f'termo para o glossário, {e}') from None
+    arq = Path(raiz) / GLOSSARIO
+    arq.parent.mkdir(parents=True, exist_ok=True)
+    atual = arq.read_text(encoding='utf-8') if arq.exists() else ''
+    if atual and not atual.endswith('\n'):
+        atual += '\n'
+    arq.write_text(atual + ''.join(f'{l.strip()}\n' for l in linhas), encoding='utf-8')
+
+
+def termos(raiz: Path, roteiro_path: Path) -> list[dict]:
+    """Termos arriscados que faltam no glossário, com o que a voz diz deles na frase de verdade."""
+    glossario = carregar_glossario(raiz)
+    saida, vistos = [], set()
+    for c in carregar(roteiro_path).capitulos:
+        for p in c.passos:
+            falado, trocas = analisar(p.fala, glossario)
+            por_termo = {t['termo']: t for t in trocas}
+            for termo in candidatos(p.fala, glossario):
+                if termo in vistos:
+                    continue
+                if termo in por_termo:
+                    item = {'termo': termo, 'dito': por_termo[termo]['dito'], 'origem': por_termo[termo]['origem']}
+                elif re.search(rf'(?<![\w-]){re.escape(termo)}(?![\w-])', falado):
+                    item = {'termo': termo, 'dito': termo, 'origem': 'igual'}
+                else:
+                    continue   # outra regra já trocou (romano, termo do glossário com várias palavras)
+                vistos.add(termo)
+                saida.append(item)
+    return saida
+
+
+def ouvir(raiz: Path, frase: str, voz_preset: str | None = None, ritmo: str | None = None) -> Path:
+    """Fala de teste com a voz, o ritmo e o glossário de verdade, para ouvir antes de gravar."""
+    cfg = carregar_config(raiz)
+    voz = escolher_voz(cfg['voz'], voz_preset, ritmo)
+    pasta = raiz / 'docs/demos/.ouvir'
+    wav, _ = voz_em_cache(pasta, voz, falada(frase, carregar_glossario(raiz)), gerar_voz)
+    mp3 = pasta / f'ouvir-{voz_preset or "config"}-{ritmo or "normal"}.mp3'
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(wav), '-q:a', '3', str(mp3)], check=True)
+    return mp3
 
 
 HOSTS_LOCAIS = ('localhost', '127.0.0.1', '::1')
@@ -246,7 +307,7 @@ _RITMO_EDGE = {
     'pt-BR-AntonioNeural': {'lento': ('-8%', '-2Hz'), 'normal': ('+0%', ''), 'agil': ('+6%', '+1Hz')},
 }
 _RITMO_EDGE_PADRAO = {'lento': ('-6%', ''), 'normal': ('+0%', ''), 'agil': ('+7%', '+1Hz')}
-_RITMO_CLONADA = {'lento': 1.0, 'normal': 1.12, 'agil': 1.22}
+_RITMO_CLONADA = {'lento': 1.03, 'normal': 1.15, 'agil': 1.25}
 
 
 def aplicar_ritmo(voz: dict, ritmo: str | None) -> dict:
@@ -292,10 +353,11 @@ def gravar(raiz: Path, roteiro_path: Path, voz_clonada: bool = False, teste_flas
         (tmp / 'entrega.json').write_text(json.dumps({'guia': False}), encoding='utf-8')
     voz = escolher_voz(cfg['voz'], 'clonada' if voz_clonada else voz_preset, ritmo)
     _avisar_multilingue(voz)
+    glossario = carregar_glossario(raiz)
     duracoes = {}
     for c in r.capitulos:
         for p in c.passos:
-            wav, duracoes[p.id] = voz_em_cache(demo / '.vozes', voz, falada(p.fala), gerar_voz)
+            wav, duracoes[p.id] = voz_em_cache(demo / '.vozes', voz, falada(p.fala, glossario), gerar_voz)
             destino = tmp / 'falas' / f'{p.id}.wav'
             destino.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(wav, destino)
@@ -325,11 +387,13 @@ def storyboard(raiz: Path, roteiro_path: Path, voz_preset: str | None = None, ri
         raise GravacaoFalhou('o ensaio quebrou: corrija o roteiro antes do storyboard')
     voz = escolher_voz(cfg['voz'], voz_preset, ritmo_fala)
     _avisar_multilingue(voz)
-    duracoes, estimado = {}, False
+    glossario = carregar_glossario(raiz)
+    duracoes, trocas, estimado = {}, {}, False
     for c in r.capitulos:
         for p in c.passos:
+            falado, trocas[p.id] = analisar(p.fala, glossario)
             try:
-                duracoes[p.id] = voz_em_cache(demo / '.vozes', voz, falada(p.fala), gerar_voz)[1]
+                duracoes[p.id] = voz_em_cache(demo / '.vozes', voz, falado, gerar_voz)[1]
             except VozIndisponivel as e:
                 if not estimado:
                     print(f'aviso: {e}; tempos de fala estimados pelo texto', file=sys.stderr)
@@ -339,7 +403,7 @@ def storyboard(raiz: Path, roteiro_path: Path, voz_preset: str | None = None, ri
     ritmo = calcular_ritmo(tempos, duracoes, estimado)
     (demo / 'ritmo.json').write_text(json.dumps(ritmo, ensure_ascii=False, indent=2), encoding='utf-8')
     rotulo = (voz_preset or voz.get('nome') or voz['motor']) + (f' · {ritmo_fala}' if ritmo_fala else '')
-    return gerar_pngs(demo, r, ritmo, rotulo)
+    return gerar_pngs(demo, r, ritmo, rotulo, trocas=trocas)
 
 
 def _falas_do_tmp(tmp: Path, r) -> dict:
@@ -403,7 +467,7 @@ def documentar_demo(roteiro_path: Path, r=None, guia: bool | None = None) -> Pat
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog='screencast.py')
-    ap.add_argument('comando', choices=['preparar', 'login', 'ensaiar', 'gravar', 'montar', 'documentar', 'indice', 'storyboard', 'pasta'])
+    ap.add_argument('comando', choices=['preparar', 'login', 'ensaiar', 'gravar', 'montar', 'documentar', 'indice', 'storyboard', 'pasta', 'termos', 'ouvir'])
     ap.add_argument('--raiz', type=Path, default=Path.cwd())
     ap.add_argument('--roteiro', type=Path)
     ap.add_argument('--voz-clonada', action='store_true')
@@ -416,8 +480,10 @@ def main(argv=None) -> int:
     ap.add_argument('--de', type=Path)
     ap.add_argument('--manter-tmp', action='store_true', help='nao apaga .tmp/ depois de gravar (para remontar)')
     ap.add_argument('--sem-guia', action='store_true', help='entrega so o video, sem guia HTML e PDF')
+    ap.add_argument('--frase', help='frase de teste do comando ouvir')
+    ap.add_argument('--adicionar', action='append', default=[], help='"TERMO: como se fala" para o glossário')
     a = ap.parse_args(argv)
-    if a.comando in ('ensaiar', 'gravar', 'montar', 'documentar', 'storyboard') and a.roteiro is None:
+    if a.comando in ('ensaiar', 'gravar', 'montar', 'documentar', 'storyboard', 'termos') and a.roteiro is None:
         ap.error(f'--roteiro e obrigatorio para {a.comando}')
     raiz = a.raiz.resolve()
     try:
@@ -444,6 +510,15 @@ def main(argv=None) -> int:
             if not (a.tipo and a.slug):
                 ap.error('pasta precisa de --tipo e --slug')
             print(pasta_demo(raiz, a.tipo, a.slug, a.modulo, a.de.resolve() if a.de else None).relative_to(raiz))
+        elif a.comando == 'ouvir':
+            if not a.frase:
+                ap.error('ouvir precisa de --frase')
+            print(ouvir(raiz, a.frase, a.voz, a.ritmo).relative_to(raiz))
+        elif a.comando == 'termos':
+            if a.adicionar:
+                acrescentar_glossario(raiz, a.adicionar)
+            lista = termos(raiz, a.roteiro.resolve())
+            print('\n'.join(f'{t["termo"]} → {t["dito"]} ({t["origem"]})' for t in lista) or 'nenhum termo novo')
         else:
             print(gerar_indice(raiz / 'docs/demos').relative_to(raiz))
     except (ConfigInvalida, ManifestoCorrompido) as e:

@@ -72,7 +72,7 @@ def test_ritmo_ajusta_velocidade_e_tom_da_voz_escolhida():
     assert (agil['velocidade'], agil['tom']) == ('+8%', '+2Hz')
     normal = escolher_voz(cfg, 'antonio', 'normal')
     assert normal['velocidade'] == '+0%' and 'tom' not in normal
-    assert escolher_voz(cfg, 'clonada', 'lento')['ritmo'] == 1.0
+    assert [escolher_voz(cfg, 'clonada', r)['ritmo'] for r in ('lento', 'normal', 'agil')] == [1.03, 1.15, 1.25]
     assert escolher_voz(cfg, 'thalita', 'agil')['velocidade'] == '+7%'
     assert escolher_voz(cfg, 'francisca') == {**escolher_voz(cfg, 'francisca', 'lento')}
 
@@ -265,7 +265,7 @@ def _demo_storyboard(tmp_path, monkeypatch, gerar):
         return 0
     monkeypatch.setattr(screencast, 'ensaiar', ensaio_falso)
     monkeypatch.setattr(screencast, 'gerar_voz', gerar)
-    monkeypatch.setattr(screencast, 'gerar_pngs', lambda demo, r, ritmo, rot: [demo / 'storyboard-01.png'])
+    monkeypatch.setattr(screencast, 'gerar_pngs', lambda demo, r, ritmo, rot, **k: [demo / 'storyboard-01.png'])
     return screencast, raiz, demo
 
 
@@ -424,3 +424,129 @@ def test_gravar_depois_do_storyboard_nao_gera_voz_de_novo(tmp_path, monkeypatch)
 
     assert antes == ['Abrimos.', 'Salvamos.']
     assert chamadas == antes
+
+
+def test_glossario_do_projeto_chega_na_voz_e_linha_invalida_para_com_o_numero(tmp_path, monkeypatch):
+    textos = []
+
+    def gerar(motor, texto, saida, opcoes):
+        textos.append(texto)
+        saida.parent.mkdir(parents=True, exist_ok=True); saida.write_bytes(b'x')
+        return 1.0
+    sc, raiz, demo = _demo_storyboard(tmp_path, monkeypatch, gerar)
+    (demo / 'roteiro.yml').write_text('titulo: T\npassos:\n  - { fala: "Abra o ZQX.", acao: { clicar: "#a" } }\n'
+                                      '  - { fala: "Salvamos.", acao: { clicar: "#b" } }\n', encoding='utf-8')
+    (raiz / 'docs/demos/pronuncia.yml').write_text('ZQX: zéquis\n', encoding='utf-8')
+
+    sc.storyboard(raiz, demo / 'roteiro.yml')
+
+    assert textos[0] == 'Abra o zéquis.'
+    (raiz / 'docs/demos/pronuncia.yml').write_text('ZQX: zéquis\nquebrada\n', encoding='utf-8')
+    with pytest.raises(sc.ConfigInvalida, match='pronuncia.yml.*linha 2'):
+        sc.carregar_glossario(raiz)
+
+
+def test_acrescentar_glossario_so_anexa_e_valida_antes(tmp_path):
+    from screencast import acrescentar_glossario, carregar_glossario
+    arq = tmp_path / 'docs/demos/pronuncia.yml'
+    arq.parent.mkdir(parents=True)
+    arq.write_text('# meus termos\nZQX: zéquis', encoding='utf-8')
+
+    acrescentar_glossario(tmp_path, ['XKQ: xiquê'])
+
+    assert arq.read_text(encoding='utf-8') == '# meus termos\nZQX: zéquis\nXKQ: xiquê\n'
+    with pytest.raises(ConfigInvalida):
+        acrescentar_glossario(tmp_path, ['sem separador'])
+    assert carregar_glossario(tmp_path) == {'ZQX': 'zéquis', 'XKQ': 'xiquê'}
+
+
+def test_sem_glossario_o_projeto_segue_com_dicionario_vazio(tmp_path):
+    from screencast import carregar_glossario
+    assert carregar_glossario(tmp_path) == {}
+
+
+def test_comando_termos_mostra_como_sai_hoje_e_grava_o_aprovado(tmp_path, capsys):
+    from screencast import main
+    demo = tmp_path / 'docs/demos/d'; demo.mkdir(parents=True)
+    (tmp_path / 'docs/demos/config.yml').write_text('alvo: { url: "http://127.0.0.1:9" }\nvoz: { motor: fake }\n')
+    (demo / 'roteiro.yml').write_text('titulo: T\npassos:\n  - { fala: "Abra o XKQ e o ZQX.", acao: { clicar: "#a" } }\n',
+                                      encoding='utf-8')
+    (tmp_path / 'docs/demos/pronuncia.yml').write_text('ZQX: zéquis\n', encoding='utf-8')
+
+    assert main(['termos', '--raiz', str(tmp_path), '--roteiro', str(demo / 'roteiro.yml')]) == 0
+    assert capsys.readouterr().out.strip() == 'XKQ → xis cá quê (silaba)'
+
+    assert main(['termos', '--raiz', str(tmp_path), '--roteiro', str(demo / 'roteiro.yml'),
+                 '--adicionar', 'XKQ: xiquê']) == 0
+    assert (tmp_path / 'docs/demos/pronuncia.yml').read_text(encoding='utf-8') == 'ZQX: zéquis\nXKQ: xiquê\n'
+    assert 'nenhum termo novo' in capsys.readouterr().out
+
+
+def test_ouvir_passa_pelo_glossario_e_entrega_mp3(tmp_path, monkeypatch, capsys):
+    import screencast
+    textos = []
+
+    def gerar(motor, texto, saida, opcoes):
+        textos.append(texto)
+        import subprocess
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=duration=1',
+                        '-ac', '1', '-ar', '24000', str(saida)], check=True)
+        return 1.0
+    (tmp_path / 'docs/demos').mkdir(parents=True)
+    (tmp_path / 'docs/demos/config.yml').write_text('alvo: { url: "http://127.0.0.1:9" }\nvoz: { motor: fake }\n')
+    (tmp_path / 'docs/demos/pronuncia.yml').write_text('ZQX: zéquis\n', encoding='utf-8')
+    monkeypatch.setattr(screencast, 'gerar_voz', gerar)
+
+    assert screencast.main(['ouvir', '--raiz', str(tmp_path), '--frase', 'Abra o ZQX.']) == 0
+
+    mp3 = tmp_path / 'docs/demos/.ouvir/ouvir-config-normal.mp3'
+    assert textos == ['Abra o zéquis.']
+    assert mp3.stat().st_size > 0 and capsys.readouterr().out.strip() == 'docs/demos/.ouvir/ouvir-config-normal.mp3'
+
+
+def test_ouvir_cada_voz_e_ritmo_ganha_o_proprio_mp3(tmp_path, monkeypatch, capsys):
+    import screencast
+    def gerar(motor, texto, saida, opcoes):
+        import subprocess
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=duration=1',
+                        '-ac', '1', '-ar', '24000', str(saida)], check=True)
+        return 1.0
+    (tmp_path / 'docs/demos').mkdir(parents=True)
+    (tmp_path / 'docs/demos/config.yml').write_text('alvo: { url: "http://127.0.0.1:9" }\nvoz: { motor: fake }\n')
+    monkeypatch.setattr(screencast, 'gerar_voz', gerar)
+
+    a = screencast.ouvir(tmp_path, 'Oi.', 'francisca', 'agil')
+    b = screencast.ouvir(tmp_path, 'Oi.', 'antonio', 'lento')
+
+    assert (a.name, b.name) == ('ouvir-francisca-agil.mp3', 'ouvir-antonio-lento.mp3')
+    assert a.exists() and b.exists()
+
+
+def test_termos_olha_a_frase_inteira_e_nao_lista_o_que_outra_regra_ja_fala_certo(tmp_path, capsys):
+    from screencast import main
+    demo = tmp_path / 'docs/demos/d'; demo.mkdir(parents=True)
+    (tmp_path / 'docs/demos/config.yml').write_text('alvo: { url: "http://127.0.0.1:9" }\nvoz: { motor: fake }\n')
+    (demo / 'roteiro.yml').write_text('titulo: T\npassos:\n'
+                                      '  - { fala: "No Capítulo IV abra o XKQ no Painel BI e clique em OK.", acao: { clicar: "#a" } }\n',
+                                      encoding='utf-8')
+    (tmp_path / 'docs/demos/pronuncia.yml').write_text('Painel BI: painel bê i\n', encoding='utf-8')
+
+    assert main(['termos', '--raiz', str(tmp_path), '--roteiro', str(demo / 'roteiro.yml')]) == 0
+
+    assert capsys.readouterr().out.strip().splitlines() == ['XKQ → xis cá quê (silaba)', 'OK → OK (igual)']
+
+
+def test_storyboard_entrega_as_trocas_de_cada_passo_para_a_faixa(tmp_path, monkeypatch):
+    def gerar(motor, texto, saida, opcoes):
+        saida.parent.mkdir(parents=True, exist_ok=True); saida.write_bytes(b'x')
+        return 1.0
+    sc, raiz, demo = _demo_storyboard(tmp_path, monkeypatch, gerar)
+    (demo / 'roteiro.yml').write_text('titulo: T\npassos:\n  - { fala: "Abra o ZQX.", acao: { clicar: "#a" } }\n'
+                                      '  - { fala: "Salvamos.", acao: { clicar: "#b" } }\n', encoding='utf-8')
+    (raiz / 'docs/demos/pronuncia.yml').write_text('ZQX: zéquis\n', encoding='utf-8')
+    recebido = {}
+    monkeypatch.setattr(sc, 'gerar_pngs', lambda demo, r, ritmo, rot, trocas=None: recebido.update(trocas or {}) or [])
+
+    sc.storyboard(raiz, demo / 'roteiro.yml')
+
+    assert recebido == {'01': [{'termo': 'ZQX', 'dito': 'zéquis', 'origem': 'glossario'}], '02': []}

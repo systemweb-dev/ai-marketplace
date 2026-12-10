@@ -166,5 +166,26 @@ def test_chave_do_chatterbox_muda_com_o_ajuste_da_voz(tmp_path):
     amostra = tmp_path / 'amostra.wav'
     amostra.write_bytes(b'a' * 10)
     voz = {'motor': 'chatterbox', 'amostra': str(amostra)}
-    assert chave_voz(voz, 'Oi.') == chave_voz({**voz, 'ritmo': 1.12, 'cfg': 0.25}, 'Oi.')
+    assert chave_voz(voz, 'Oi.') == chave_voz({**voz, 'ritmo': 1.15, 'cfg': 0.25}, 'Oi.')
     assert chave_voz(voz, 'Oi.') != chave_voz({**voz, 'ritmo': 1.0}, 'Oi.')
+
+
+def test_html_mostra_a_faixa_de_pronuncia_da_pagina_sem_repetir_e_legenda_original():
+    ritmo = [{'id': '01', 'fala_s': 2.0, 'acao_s': 0.5, 'alerta': None, 'estimado': False},
+             {'id': '02', 'fala_s': 1.0, 'acao_s': 1.0, 'alerta': None, 'estimado': False}]
+    itens = [p for c in _roteiro().capitulos for p in c.passos]
+    troca = {'termo': 'XKQ', 'dito': 'xis cá quê', 'origem': 'silaba'}
+    trocas = {'01': [troca, {'termo': 'ZQX', 'dito': 'zéquis', 'origem': 'glossario'}], '02': [troca]}
+
+    pagina = gerar_html(_roteiro(), ritmo, 'thalita', 1, 1, itens, 'ensaio/passos', trocas=trocas)
+
+    assert pagina.count('XKQ → xis cá quê (sílaba)') == 1
+    assert 'ZQX → zéquis (glossário)' in pagina
+    assert 'Abrimos &lt;Clientes&gt;.' in pagina
+
+
+def test_html_sem_trocas_nao_mostra_a_faixa():
+    ritmo = [{'id': '01', 'fala_s': 2.0, 'acao_s': 0.5, 'alerta': None, 'estimado': False},
+             {'id': '02', 'fala_s': 1.0, 'acao_s': 1.0, 'alerta': None, 'estimado': False}]
+    itens = [p for c in _roteiro().capitulos for p in c.passos]
+    assert 'Pronúncia' not in gerar_html(_roteiro(), ritmo, 'thalita', 1, 1, itens, 'ensaio/passos')

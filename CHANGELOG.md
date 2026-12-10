@@ -13,6 +13,17 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
   demo narrada, antes da mensagem de PR. Mudança só interna não pergunta; nada grava sem o "sim".
 
 ### Alterado
+- `sw-screencast` (v0.4.0): **pronúncia conferível e sem domínio fixo.** Uma palavra em caixa alta
+  só é lida como palavra quando dá para dividi-la em sílabas do português (OK, WEB, APP ficam;
+  sigla sem sílaba possível é soletrada; `PDFs` vira "pê dê efes"). Cada projeto tem o próprio
+  glossário em `docs/demos/pronuncia.yml` (`TERMO: como se fala`, fora do git), que vence tudo.
+  O comando `termos` lista o que as falas têm de arriscado e ainda falta no glossário, com o que a
+  voz diz hoje, e grava o aprovado com `--adicionar`; a skill propõe cada forma em menu. O
+  storyboard ganha a faixa "Pronúncia" e a opção "Corrigir pronúncia". **Voz mais solta:** cada
+  frase guarda 80 ms do próprio áudio no fim, em vez de cortar no osso; a clonada passa a 1,15×
+  (lento 1,03×, ágil 1,25×). O comando `ouvir` gera uma fala de teste por voz e ritmo ("Ouvir antes"
+  na Fase 1). A primeira gravação depois desta versão gera todas as falas de novo (cache
+  `frases-v2`); na voz clonada isso demora.
 - `sw-brainstorming` (v0.9.0): **avaliar uma proposta pronta** vira caminho próprio ("veja se essa
   solução é boa"): veredito, o que acerta, onde quebra, ajustes concretos e menu Aplicar com
   ajustes / Aplicar como está / Virar spec / Descartar, sem abrir dossiê. **Decisão de ouvido ou de

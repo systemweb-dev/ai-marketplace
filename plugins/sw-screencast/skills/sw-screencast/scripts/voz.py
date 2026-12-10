@@ -73,7 +73,7 @@ _CHATTERBOX = None
 
 # Ajuste escolhido de ouvido pelo dono: cfg e emocao baixos seguem mais a amostra (menos sotaque do
 # modelo, que puxa para o portugues europeu); o ritmo acelera depois, sem mudar o tom (atempo).
-CLONADA_PADRAO = {'cfg': 0.25, 'emocao': 0.35, 'ritmo': 1.12}
+CLONADA_PADRAO = {'cfg': 0.25, 'emocao': 0.35, 'ritmo': 1.15}
 
 
 def ajustes_clonada(opcoes: dict) -> dict:
@@ -140,7 +140,8 @@ def gerar_fala(motor: str, texto: str, saida: Path, opcoes: dict) -> float:
             gerar(motor, frase, p, opcoes)
             entradas += ['-i', str(p)]
             corte = 'silenceremove=start_periods=1:start_threshold=-45dB'
-            filtro += f'[{i}]{corte},areverse,{corte},areverse[f{i}];'
+            # no fim da frase guarda 80 ms do próprio áudio: a emenda respira em vez de cortar no osso
+            filtro += f'[{i}]{corte},areverse,{corte}:start_silence=0.08,areverse[f{i}];'
             seq += f'[f{i}]'
             if pausa:
                 filtro += f'aevalsrc=0:d={pausa}:s={_TAXA}[s{i}];'

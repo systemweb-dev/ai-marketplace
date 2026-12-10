@@ -40,7 +40,7 @@ XTTS-v2: licença Coqui Public Model License, só uso não comercial, inclusive 
 | `thalita` | `pt-BR-ThalitaMultilingualNeural`, a mais natural do edge-tts |
 | `francisca` | `pt-BR-FranciscaNeural`, velocidade `-5%` |
 | `antonio` | `pt-BR-AntonioNeural`, velocidade `-8%`, tom `-2Hz` (`antonio-calmo` continua valendo) |
-| `clonada` | Chatterbox com `~/.config/sw-screencast/voz/amostra.wav` (ou `voz.amostra`), ajuste `cfg: 0.25`, `emocao: 0.35`, `ritmo: 1.12` |
+| `clonada` | Chatterbox com `~/.config/sw-screencast/voz/amostra.wav` (ou `voz.amostra`), ajuste `cfg: 0.25`, `emocao: 0.35`, `ritmo: 1.15` |
 
 `--ritmo lento|normal|agil` passa por cima da velocidade e do tom do preset (ou do `config.yml`):
 
@@ -49,16 +49,18 @@ XTTS-v2: licença Coqui Public Model License, só uso não comercial, inclusive 
 | Francisca | `-5%` | `+0%` | `+8%`, tom `+2Hz` |
 | Antonio | `-8%`, tom `-2Hz` | `+0%` | `+6%`, tom `+1Hz` |
 | Thalita e outras edge-tts | `-6%` | `+0%` | `+7%`, tom `+1Hz` |
-| Clonada | velocidade 1,0× | 1,12× | 1,22× |
+| Clonada | velocidade 1,03× | 1,15× | 1,25× |
 
 Sem `--ritmo`, vale o que o preset traz (Francisca e Antonio saem no lento).
 
 ## Frase a frase
 
-Toda fala é gerada frase por frase: o silêncio que o motor deixa no começo e no fim de cada frase é
-cortado, as frases são juntadas com a pausa da pontuação (ponto 0,35 s, exclamação e pergunta 0,45 s,
-reticências 0,15 s) e o volume é igualado (`loudnorm`, -16 LUFS), para todas as falas soarem da mesma
-sessão. O motor `fake` (testes) não passa por isso.
+Toda fala é gerada frase por frase: o silêncio que o motor deixa no começo de cada frase é cortado
+e, no fim, sobram 80 ms do próprio áudio como respiro; as frases são juntadas com a pausa da
+pontuação (ponto 0,35 s, exclamação e pergunta 0,45 s, reticências 0,15 s) e o volume é igualado
+(`loudnorm`, -16 LUFS), para todas as falas soarem da mesma sessão. O motor `fake` (testes) não
+passa por isso. A versão 0.4.0 mudou o jeito de gerar (cache `frases-v2`): a primeira gravação
+depois dela gera todas as falas de novo, o que demora na voz clonada.
 
 As falas ficam em cache em `.vozes/`, pela voz (motor, nome, velocidade, tom, modelo do Piper) e pelo
 texto; na voz clonada, regravar a amostra (outro tamanho ou data) gera as falas de novo.
@@ -67,17 +69,22 @@ texto; na voz clonada, regravar a amostra (outro tamanho ou data) gera as falas 
 
 O Chatterbox multilíngue puxa o português para o sotaque europeu. Com `cfg` e `emocao` baixos ele
 segue mais a sua amostra, e o sotaque fica o seu. `ritmo` acelera a fala depois de gerada, sem
-mudar o tom. Para mudar, no `config.yml`: `voz: { motor: chatterbox, cfg: 0.3, emocao: 0.4, ritmo: 1.0 }`.
-Mudar qualquer um gera as falas de novo.
+mudar o tom. Para mudar, no `config.yml`: `voz: { motor: chatterbox, cfg: 0.3, emocao: 0.4, ritmo: 1.15 }`.
+Mudar qualquer um gera as falas de novo. Um `ritmo` escrito no `config.yml` continua valendo por
+cima do padrão de 1,15×.
 
 ## Português do Brasil
 
-`scripts/pronuncia.py` reescreve a fala só para a voz: siglas soletradas (CNPJ → cê ene pê jota;
-PIX e CEP ficam como palavra), `R$ 12,50` → doze reais e cinquenta centavos (`R$ 2,5` → dois reais
-e cinquenta centavos; `R$ 1.500.000,00` → um milhão e quinhentos mil reais), `15%` → quinze por
-cento, `e/ou` → e ou, `Status/Situação` → Status ou Situação (rota `/clientes` e data `05/12` ficam),
+`scripts/pronuncia.py` reescreve a fala só para a voz: siglas soletradas (CNPJ → cê ene pê jota; PIX
+e CEP ficam como palavra), `R$ 12,50` → doze reais e cinquenta centavos (`R$ 2,5` → dois reais e
+cinquenta centavos; `R$ 1.500.000,00` → um milhão e quinhentos mil reais), `15%` → quinze por cento,
+`e/ou` → e ou, `Status/Situação` → Status ou Situação (rota `/clientes` e data `05/12` ficam),
 `Capítulo II` → Capítulo dois (também Parte e Fase, até XX), `@` → arroba e termos como dashboard,
-upload, download, login (lóguin) e e-mail (i-mêil) na pronúncia brasileira. Palavra em caixa alta só
-é soletrada se não tem vogal ou está na lista `SIGLAS` (PDF, API, ID, UF…): NOVO e OK ficam como
-estão. A legenda e o guia usam o texto original. A voz padrão é `pt-BR-FranciscaNeural`; a
-Thalita é multilíngue e pode ler palavra estrangeira com sotaque.
+upload, download, login (lóguin) e e-mail (i-mêil) na pronúncia brasileira. O glossário do projeto
+(`docs/demos/pronuncia.yml`, uma linha `TERMO: como se fala`) vence tudo; depois vem a lista
+genérica `SIGLAS` (PDF, API, ID, UF…) e, por fim, a regra de sílaba: uma palavra em caixa alta só é
+lida como palavra quando dá para dividi-la em sílabas do português (OK, WEB, APP, NOVO); senão, é
+soletrada. Plural minúsculo segue a base (PDFs → pê dê efes). `screencast.py termos` lista o que
+ainda não está no glossário, e o storyboard mostra cada troca na faixa "Pronúncia". A legenda e o
+guia usam o texto original. A voz padrão é `pt-BR-FranciscaNeural`; a Thalita é multilíngue e pode
+ler palavra estrangeira com sotaque.

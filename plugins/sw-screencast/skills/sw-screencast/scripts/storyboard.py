@@ -17,12 +17,13 @@ TELA_PARADA_S = 4.0
 CHARS_POR_S = 14
 ASSETS = Path(__file__).resolve().parents[1] / 'assets'
 ROTULOS = {'silencio': 'silêncio', 'tela_parada': 'tela parada'}
+ORIGENS = {'glossario': 'glossário', 'lista': 'sigla', 'silaba': 'sílaba', 'termo': 'termo'}
 
 
 def chave_voz(voz: dict, fala: str) -> str:
-    # 'frases-v1': a fala é gerada frase a frase com pausas e volume igualado; trocar o jeito de gerar
-    # muda a versão e regera o cache antigo
-    partes = ['frases-v1'] + [str(voz.get(k, '')) for k in ('motor', 'nome', 'velocidade', 'tom', 'modelo', 'amostra')]
+    # 'frases-v2': frase a frase, com pausas, 80 ms de respiro no fim de cada frase e volume igualado;
+    # trocar o jeito de gerar muda a versão e regera o cache antigo
+    partes = ['frases-v2'] + [str(voz.get(k, '')) for k in ('motor', 'nome', 'velocidade', 'tom', 'modelo', 'amostra')]
     if voz.get('motor') == 'chatterbox':
         amostra = caminho_amostra(voz)
         st = amostra.stat() if amostra.exists() else None
@@ -85,8 +86,22 @@ def resumo_acao(acao: dict) -> str:
     return f'{verbo} {alvo}'[:60]
 
 
+def faixa_pronuncia(itens: list, trocas: dict[str, list[dict]] | None) -> str:
+    unicas = []
+    for p in itens:
+        for t in (trocas or {}).get(p.id, []):
+            if t not in unicas:
+                unicas.append(t)
+    if not unicas:
+        return ''
+    linhas = ''.join(f'<li>{html.escape(t["termo"])} → {html.escape(t["dito"])} '
+                     f'({ORIGENS[t["origem"]]})</li>' for t in unicas)
+    return f'<section class="pronuncia"><h2>Pronúncia</h2><ul>{linhas}</ul></section>'
+
+
 def gerar_html(roteiro, ritmo: list[dict], voz_rotulo: str, pagina: int, total_paginas: int,
-               itens: list, dir_prints: str, raiz: Path | None = None) -> str:
+               itens: list, dir_prints: str, raiz: Path | None = None,
+               trocas: dict[str, list[dict]] | None = None) -> str:
     por_id = {r['id']: r for r in ritmo}
     total = sum(max(r['fala_s'], r['acao_s']) for r in ritmo)
     quadros = []
@@ -110,10 +125,12 @@ def gerar_html(roteiro, ritmo: list[dict], voz_rotulo: str, pagina: int, total_p
     resumo = (f'{len(ritmo)} passos · total estimado {_s(total)} · voz {html.escape(voz_rotulo)}'
               f' · página {pagina} de {total_paginas}')
     return _preencher((ASSETS / 'storyboard.html').read_text(encoding='utf-8'),
-                      {'titulo': html.escape(roteiro.titulo), 'resumo': resumo, 'quadros': ''.join(quadros)})
+                      {'titulo': html.escape(roteiro.titulo), 'resumo': resumo, 'quadros': ''.join(quadros),
+                       'pronuncia': faixa_pronuncia(itens, trocas)})
 
 
-def gerar_pngs(demo: Path, roteiro, ritmo: list[dict], voz_rotulo: str) -> list[Path]:
+def gerar_pngs(demo: Path, roteiro, ritmo: list[dict], voz_rotulo: str,
+               trocas: dict[str, list[dict]] | None = None) -> list[Path]:
     demo = Path(demo)
     for velho in demo.glob('storyboard-*.png'):
         velho.unlink()
@@ -123,7 +140,7 @@ def gerar_pngs(demo: Path, roteiro, ritmo: list[dict], voz_rotulo: str) -> list[
     for i, grupo in enumerate(grupos, 1):
         pagina_html = demo / '.tmp' / f'storyboard-{i:02d}.html'
         pagina_html.write_text(gerar_html(roteiro, ritmo, voz_rotulo, i, len(grupos), grupo, 'ensaio/passos',
-                                          demo / '.tmp'),
+                                          demo / '.tmp', trocas=trocas),
                                encoding='utf-8')
         png = demo / f'storyboard-{i:02d}.png'
         subprocess.run(['node', str(Path(__file__).with_name('png.mjs')), str(pagina_html), str(png)],

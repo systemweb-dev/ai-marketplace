@@ -82,3 +82,23 @@ def test_gerar_fala_junta_as_frases_com_pausa(tmp_path, monkeypatch):
     monkeypatch.setattr(voz, 'gerar', falso)
     segundos = voz.gerar_fala('edge-tts', 'Um. Dois!', tmp_path / 'f.wav', {})
     assert 2.3 < segundos < 2.5   # 1 s + 0,35 s de pausa + 1 s
+
+
+def test_gerar_fala_guarda_80_ms_de_respiro_no_fim_de_cada_frase(tmp_path, monkeypatch):
+    import voz
+    def com_silencio(motor, texto, saida, opcoes):
+        import subprocess
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=1',
+                        '-af', 'apad=pad_dur=0.5', '-ac', '1', '-ar', '24000', str(saida)], check=True)
+        return 1.5
+    monkeypatch.setattr(voz, 'gerar', com_silencio)
+
+    segundos = voz.gerar_fala('edge-tts', 'Um. Dois!', tmp_path / 'f.wav', {})
+
+    assert 2.45 < segundos < 2.60   # (1 s + 0,08 s) + 0,35 s de pausa + (1 s + 0,08 s); sem respiro dá ~2,35
+
+
+def test_clonada_sem_ritmo_explicito_sai_a_1_15():
+    from voz import ajustes_clonada
+    assert ajustes_clonada({})['ritmo'] == 1.15
+    assert ajustes_clonada({'ritmo': 1.12})['ritmo'] == 1.12   # config.yml antigo continua mandando
