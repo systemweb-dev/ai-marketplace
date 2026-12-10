@@ -5,7 +5,8 @@
 | Campo | Obrigatório | O que é |
 |---|---|---|
 | `titulo` | sim | título da demo, usado no guia e no PDF |
-| `publico` | não | `interno` (padrão), `cliente` ou `apresentacao`; muda o tom das falas |
+| `publico` | não | `interno` (padrão), `cliente` ou `apresentacao`; diz quanto detalhe técnico entra e sugere o estilo |
+| `estilo` | não | `conversa`, `tutorial`, `apresentacao` ou `direto`; sem ele, vale o sugerido pelo `publico` |
 | `mascarar` | não | lista de seletores borrados no vídeo, nos prints e no PDF |
 | `passos` | sim* | lista de passos da demo |
 | `capitulos` | sim* | alternativa a `passos`: lista de `{ titulo, passos }`; com mais de um capítulo, cada um vira também um vídeo curto |
@@ -81,9 +82,18 @@ Para restringir a uma região, encadeie com `>>`: `nav >> text=Relatórios`.
 Evite classe gerada por build (`.css-1x2y3z`, `.sc-bdVaJa`, `._a8f3`): muda a cada deploy e quebra
 o roteiro. Evite também caminho posicional (`div > div:nth-child(3)`).
 
-## Falas por público
+## Falas por estilo
 
-| Público | Tom | Exemplo |
+| Estilo | Como escrever | Exemplo |
+|---|---|---|
+| `conversa` | fala com "você", usa "olha", "repara" e "pronto", encadeia com vírgula | "Olha, pra cadastrar um cliente é bem simples. Clica aqui em Novo, coloca o nome dele e o e-mail, e já pode salvar." |
+| `tutorial` | um passo por frase, com "primeiro", "depois" e "por último" | "Primeiro, clique em Novo. Depois, preencha o nome e o e-mail. Por último, clique em Salvar." |
+| `apresentacao` | o ganho vem antes do clique; frases curtas que vendem | "Cadastrar um cliente leva segundos. Novo, nome, e-mail, e pronto!" |
+| `direto` | só a ação e o efeito, sem enfeite | "Clique em Novo. Preencha nome e e-mail. Salve." |
+
+## Detalhe por público
+
+| Público | Quanto detalhe | Exemplo |
 |---|---|---|
 | `interno` | explica o porquê técnico | "O CNPJ é validado no backend antes de salvar." |
 | `cliente` | linguagem de tarefa, sem jargão | "Digite o CNPJ da empresa e clique em Salvar." |
@@ -118,8 +128,10 @@ Regras para toda fala:
 
 ### Escrever como se fala
 
-A voz imita o ritmo do texto. Cada frase é gerada separada e juntada com uma pausa pela pontuação:
-ponto 0,35 s, exclamação e pergunta 0,45 s, reticências 0,15 s (pausa curta no meio da ideia).
+A voz imita o ritmo do texto. A pontuação vira pausa, e o estilo decide quanto: na Conversa, frases
+curtas seguidas saem num fôlego só e o ponto pausa 0,2 s; no Tutorial, cada frase sai separada e o
+ponto pausa 0,5 s (valores de todos em `references/voz.md`). Reticências dão uma pausa curta
+(0,15 s) no meio da ideia.
 
 | De manual (sai robótico) | Falada |
 |---|---|
@@ -127,8 +139,8 @@ ponto 0,35 s, exclamação e pergunta 0,45 s, reticências 0,15 s (pausa curta n
 | "Preenchemos o campo nome e clicamos em Salvar." | "Coloca o nome... e salva." |
 | "O cliente é exibido na lista de pedidos." | "Pronto! Ele já aparece lá na lista de pedidos." |
 
-No público `interno` vale "pra", "tá", "olha só"; para `cliente` e `apresentacao`, o mesmo ritmo
-curto, mas sem gíria.
+Na `conversa` vale "pra", "tá", "olha só"; no `tutorial`, na `apresentacao` e no `direto`, o mesmo
+ritmo curto, mas sem gíria.
 
 ## Fora do vocabulário
 

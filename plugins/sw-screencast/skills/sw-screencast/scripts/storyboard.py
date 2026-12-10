@@ -21,9 +21,10 @@ ORIGENS = {'glossario': 'glossário', 'lista': 'sigla', 'silaba': 'sílaba', 'te
 
 
 def chave_voz(voz: dict, fala: str) -> str:
-    # 'frases-v2': frase a frase, com pausas, 80 ms de respiro no fim de cada frase e volume igualado;
-    # trocar o jeito de gerar muda a versão e regera o cache antigo
-    partes = ['frases-v2'] + [str(voz.get(k, '')) for k in ('motor', 'nome', 'velocidade', 'tom', 'modelo', 'amostra')]
+    # 'frases-v3': blocos de frases (junção e pausa do estilo), 80 ms de respiro no fim de cada bloco e
+    # volume igualado; trocar o jeito de gerar muda a versão e regera o cache antigo
+    partes = ['frases-v3'] + [str(voz.get(k, '')) for k in ('motor', 'nome', 'velocidade', 'tom', 'modelo', 'amostra',
+                                                             'pausa_ponto', 'juntar')]
     if voz.get('motor') == 'chatterbox':
         amostra = caminho_amostra(voz)
         st = amostra.stat() if amostra.exists() else None

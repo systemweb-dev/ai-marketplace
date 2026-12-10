@@ -57,11 +57,12 @@ comando que o `login` sugere (`npx playwright@1.65.2 codegen --save-storage=docs
 ## Fase 1 — Entender o pedido
 
 Pergunte via `AskUserQuestion` só o que o pedido não respondeu. Uma chamada aceita até 4 perguntas:
-faça **Formato, Público, Tela e Voz** na primeira e **Ritmo e Entrega** numa segunda, logo em seguida
+faça **Formato, Público, Estilo e Voz** na primeira e **Tela, Ritmo e Entrega** numa segunda, logo em seguida
 (o que o pedido já respondeu sai da lista e as duas chamadas podem virar uma).
 
 - **Formato:** funcionalidade (um fluxo, 1-3 min) ou jornada (o sistema do início ao fim, em capítulos).
-- **Público:** interno (padrão: dev, suporte, QA), cliente ou apresentação. Muda o tom das falas.
+- **Público:** interno (padrão: dev, suporte, QA), cliente ou apresentação. Diz quanto detalhe
+  técnico entra nas falas e sugere o estilo de fala.
 - **Tela:** desktop ou mobile, quando o `config.yml` não decidir.
 - **Voz:** ofereça as quatro, nesta ordem: **Francisca** (feminina, só pt-BR, padrão),
   **Antonio** (masculina, só pt-BR), **Thalita** (multilíngue: avise que palavra estrangeira
@@ -70,14 +71,20 @@ faça **Formato, Público, Tela e Voz** na primeira e **Ritmo e Entrega** numa s
   texto das falas vai para a Microsoft. A escolha vira `--voz thalita|francisca|antonio|clonada`.
   Antes de gerar a voz, siglas, valores em real, porcentagens e termos em inglês comuns viram a
   forma falada em português (CNPJ → cê ene pê jota); a legenda mantém o texto escrito.
-  Junto com as quatro, ofereça **Ouvir antes**: gere a mesma frase curta com cada voz e o ritmo
-  escolhido (`$PY $SC ouvir --raiz . --frase "<frase do roteiro>" --voz <voz> --ritmo <ritmo>`),
-  mande os mp3 (cada voz e ritmo sai num arquivo próprio, impresso pelo comando) e pergunte de
-  novo qual fica.
-- **Ritmo:** **Lento** (calmo, bom para treinamento e público leigo), **Normal** (recomendado) ou
-  **Ágil** (mais rápido e animado, bom para apresentação). Vira `--ritmo lento|normal|agil` e
-  ajusta velocidade e tom da voz escolhida (na clonada, só a velocidade). Use o mesmo `--ritmo` no
-  `storyboard` e no `gravar`, senão as falas são geradas de novo.
+  Junto com as quatro, ofereça **Ouvir antes**: com o estilo escolhido na mesma chamada, gere a
+  mesma frase curta com cada voz (`$PY $SC ouvir --raiz . --frase "<frase do roteiro>" --voz <voz>
+  --estilo <estilo>`, mais `--ritmo <ritmo>` se o dono escolheu um), mande os mp3 (cada voz, estilo
+  e ritmo sai num arquivo próprio, impresso pelo comando) e pergunte de novo qual fica.
+- **Estilo de fala:** **Conversa** (alguém do lado explicando: "olha", "repara", frases encadeadas,
+  pausas curtas), **Tutorial** (passo a passo calmo: "primeiro… depois… por último"),
+  **Apresentação** (o ganho antes do clique, mais animada) ou **Direto** (só a ação e o efeito).
+  Marque como recomendada a sugerida pelo público: interno → Conversa, cliente → Tutorial,
+  apresentação → Apresentação. Vai para `estilo:` no roteiro. Cada estilo já traz pausa, junção de
+  frases, emoção da voz clonada e ritmo.
+- **Ritmo:** **Manter o do estilo** (recomendado), **Lento** (calmo, bom para treinamento e público
+  leigo), **Normal** ou **Ágil** (mais rápido e animado). Só a escolha explícita vira
+  `--ritmo lento|normal|agil`, que ajusta velocidade e tom da voz (na clonada, só a velocidade).
+  Use o mesmo `--ritmo` no `storyboard` e no `gravar`, senão as falas são geradas de novo.
 - **Entrega:** **só o vídeo** ou **vídeo + guia** (passo a passo em HTML e PDF). Padrão: vídeo + guia.
 
 ## Fase 2 — Montar o roteiro
@@ -111,7 +118,7 @@ Dois caminhos, ofereça via menu quando não for óbvio:
    código gerado. Você converte cada ação para o vocabulário do roteiro e escreve as falas.
 
 **Falas que explicam, não que narram o clique.** Cada fala diz **o que fazer** e, quando a ação
-grava ou muda algo, **onde isso afeta o sistema** — em até duas frases, no tom do público. Antes de
+grava ou muda algo, **onde isso afeta o sistema** — em até duas frases, no jeito do estilo escolhido. Antes de
 escrever, procure no código o efeito de cada passo: onde o dado aparece depois (menu, lista, select,
 relatório), o que dispara (e-mail, notificação, status, estoque) e a regra que vale (obrigatório,
 validação, permissão). Só entra efeito achado no código; registre de onde veio em `origem:` (a
@@ -121,17 +128,18 @@ narração ignora esse campo). Sem efeito encontrado, a fala fica no "o que faze
 - Explica: "Ao salvar, o cliente já aparece em Vendas > Novo pedido e entra no relatório do mês."
 
 **Escreva como se fala, não como se lê.** A voz imita o ritmo do texto: texto de manual sai voz de
-robô. Fale com a pessoa ("clica em Novo", não "clicamos no botão Novo"), use o jeito falado do
-público ("pra", "tá", "olha só" no interno; mais neutro para cliente), frases curtas e uma ideia por
-frase. A pontuação vira pausa: cada frase é gerada separada e juntada com uma respiração (ponto,
-0,35 s; exclamação e pergunta, 0,45 s; reticências, 0,15 s, para uma pausa curta no meio da ideia).
+robô. Fale com a pessoa ("clica em Novo", não "clicamos no botão Novo"), siga as regras do estilo (tabela
+"Falas por estilo" em `references/roteiro.md`), frases curtas e uma ideia por frase. A pontuação vira
+pausa, e o estilo decide quanto: na Conversa, frases curtas seguidas saem num fôlego só e o ponto
+pausa 0,2 s; no Tutorial, cada frase sai separada e o ponto pausa 0,5 s. Reticências dão uma pausa
+curta (0,15 s) no meio da ideia.
 
 - De manual: "Preenchemos o campo nome. Clicamos em Salvar. O cliente é exibido na lista de pedidos."
 - Falada: "Coloca o nome dele... e salva. Pronto! Ele já aparece lá na lista de pedidos."
 
 A **consequência principal** da demo merece ser vista: acrescente depois dela passos com
 `efeito: true` que navegam até lá e destacam o item ("Veja: ele já está na lista de clientes do
-pedido."). As demais só são ditas. Exemplos por público em `references/roteiro.md`.
+pedido."). As demais só são ditas. Exemplos por estilo em `references/roteiro.md`.
 
 **Confira a pronúncia antes do storyboard.** Rode `$PY $SC termos --raiz . --roteiro <roteiro>`:
 ele lista os termos das falas que ainda não estão em `docs/demos/pronuncia.yml` (siglas, nomes
@@ -150,8 +158,12 @@ real de cliente (homologação com cópia de produção), liste os seletores em 
 ## Fase 3 — Storyboard: ver antes de gravar
 
 ```bash
-$PY $SC storyboard --raiz . --roteiro docs/demos/<demo>/roteiro.yml --voz <escolhida na fase 1> --ritmo <escolhido>
+$PY $SC storyboard --raiz . --roteiro docs/demos/<demo>/roteiro.yml --voz <escolhida na fase 1> [--ritmo <escolhido>]
 ```
+
+O estilo vem do `estilo:` do roteiro. Passe `--estilo <estilo>` só para ouvir outro estilo sem mudar
+o roteiro, e `--ritmo` só se o dono escolheu um ritmo fora do estilo; use os mesmos valores no
+`gravar`.
 
 Roda o ensaio (prints reais e tempo de cada ação), gera a voz de cada fala em `<demo>/.vozes/`
 (só o que mudou desde a última vez), grava `ritmo.json` e as imagens `storyboard-NN.png` (até 8
@@ -176,7 +188,7 @@ o 3", "fala do 5 mais curta", "mostra o filtro antes de salvar"): edite o `rotei
 ## Fase 4 — Gravar, montar e documentar
 
 ```bash
-$PY $SC gravar --raiz . --roteiro docs/demos/<demo>/roteiro.yml --voz <escolhida na fase 1> --ritmo <escolhido>
+$PY $SC gravar --raiz . --roteiro docs/demos/<demo>/roteiro.yml --voz <escolhida na fase 1> [--ritmo <escolhido>]
 ```
 
 Escolheu só o vídeo? Acrescente `--sem-guia`: o guia e o PDF não são gerados, e a demo entra na galeria com link para o `demo.mp4`.

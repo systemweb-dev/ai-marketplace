@@ -22,6 +22,14 @@ def test_chave_muda_com_a_fala_e_com_a_voz_e_se_repete_para_o_mesmo_par():
     assert chave_voz(VOZ, 'Salvamos.') != chave_voz({**VOZ, 'velocidade': '-5%'}, 'Salvamos.')
 
 
+def test_chave_muda_com_a_pausa_e_com_a_juncao_do_estilo():
+    base = chave_voz(VOZ, 'Salvamos.')
+
+    outra_pausa = chave_voz({**VOZ, 'pausa_ponto': 0.2}, 'Salvamos.')
+    outra_juncao = chave_voz({**VOZ, 'juntar': 130}, 'Salvamos.')
+
+    assert len({base, outra_pausa, outra_juncao}) == 3
+
 def test_fala_ja_em_cache_nao_chama_o_gerador_de_novo(tmp_path):
     chamadas = []
 

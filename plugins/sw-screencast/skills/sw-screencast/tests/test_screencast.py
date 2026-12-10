@@ -89,9 +89,66 @@ def test_escolher_voz_recusa_preset_desconhecido():
         escolher_voz({'motor': 'edge-tts'}, 'robo')
 
 
+def test_resolver_estilo_comando_vence_roteiro_que_vence_o_publico():
+    from screencast import resolver_estilo
+    assert resolver_estilo(None, None, 'interno') == 'conversa'
+    assert resolver_estilo(None, None, 'cliente') == 'tutorial'
+    assert resolver_estilo(None, None, 'apresentacao') == 'apresentacao'
+    assert resolver_estilo(None, 'direto', 'cliente') == 'direto'
+    assert resolver_estilo('tutorial', 'direto', 'interno') == 'tutorial'
+
+
+def test_estilo_define_pausa_juncao_ritmo_e_emocao_da_clonada():
+    from screencast import voz_da_demo
+    cfg = {'voz': {'motor': 'edge-tts', 'amostra': '~/x.wav'}}
+
+    clonada = voz_da_demo(cfg, 'clonada', None, 'conversa')
+    francisca = voz_da_demo(cfg, 'francisca', None, 'tutorial')
+
+    assert (clonada['ritmo'], clonada['emocao'], clonada['pausa_ponto'], clonada['juntar']) == (1.15, 0.45, 0.2, 130)
+    assert (francisca['velocidade'], francisca['pausa_ponto'], francisca['juntar']) == ('-5%', 0.5, 0)
+    assert 'emocao' not in francisca
+
+
+def test_estilo_vence_o_preset_mas_perde_para_o_config_e_para_o_ritmo_pedido():
+    from screencast import voz_da_demo
+    cfg_escrito = {'voz': {'motor': 'chatterbox', 'ritmo': 1.1, 'emocao': 0.4}}
+
+    preset = voz_da_demo({'voz': {'motor': 'edge-tts'}}, 'francisca', None, 'direto')
+    escrito = voz_da_demo(cfg_escrito, None, None, 'apresentacao')
+    pedido = voz_da_demo(cfg_escrito, None, 'lento', 'apresentacao')
+
+    assert preset['velocidade'] == '+8%'
+    assert (escrito['ritmo'], escrito['emocao'], escrito['pausa_ponto']) == (1.1, 0.4, 0.3)
+    assert pedido['ritmo'] == 1.03
+
+
+def test_estilo_desconhecido_e_recusado_com_a_lista():
+    from screencast import voz_da_demo
+    with pytest.raises(ConfigInvalida, match='conversa, tutorial, apresentacao, direto'):
+        voz_da_demo({'voz': {'motor': 'edge-tts'}}, None, None, 'poetico')
+
 import subprocess
 import screencast
 
+
+def test_voz_clonada_escolhida_na_hora_mantem_o_ajuste_fino_do_config():
+    from screencast import voz_da_demo
+    cfg = {'voz': {'motor': 'chatterbox', 'amostra': 'a.wav', 'cfg': 0.3, 'emocao': 0.4, 'ritmo': 1.1}}
+
+    voz = voz_da_demo(cfg, 'clonada', None, 'apresentacao')
+
+    assert (voz['cfg'], voz['emocao'], voz['ritmo'], voz['amostra']) == (0.3, 0.4, 1.1, 'a.wav')
+    assert voz['pausa_ponto'] == 0.3
+
+
+def test_tom_escrito_sozinho_nao_bloqueia_a_velocidade_do_estilo():
+    from screencast import voz_da_demo
+    cfg = {'voz': {'motor': 'edge-tts', 'nome': 'pt-BR-FranciscaNeural', 'tom': '+1Hz'}}
+
+    voz = voz_da_demo(cfg, None, None, 'tutorial')
+
+    assert (voz['velocidade'], voz['tom']) == ('-5%', '+1Hz')
 
 class Registro:
     def __init__(self, codigo=1):
@@ -499,9 +556,9 @@ def test_ouvir_passa_pelo_glossario_e_entrega_mp3(tmp_path, monkeypatch, capsys)
 
     assert screencast.main(['ouvir', '--raiz', str(tmp_path), '--frase', 'Abra o ZQX.']) == 0
 
-    mp3 = tmp_path / 'docs/demos/.ouvir/ouvir-config-normal.mp3'
+    mp3 = tmp_path / 'docs/demos/.ouvir/ouvir-config-conversa-normal.mp3'
     assert textos == ['Abra o zéquis.']
-    assert mp3.stat().st_size > 0 and capsys.readouterr().out.strip() == 'docs/demos/.ouvir/ouvir-config-normal.mp3'
+    assert mp3.stat().st_size > 0 and capsys.readouterr().out.strip() == 'docs/demos/.ouvir/ouvir-config-conversa-normal.mp3'
 
 
 def test_ouvir_cada_voz_e_ritmo_ganha_o_proprio_mp3(tmp_path, monkeypatch, capsys):
@@ -518,9 +575,65 @@ def test_ouvir_cada_voz_e_ritmo_ganha_o_proprio_mp3(tmp_path, monkeypatch, capsy
     a = screencast.ouvir(tmp_path, 'Oi.', 'francisca', 'agil')
     b = screencast.ouvir(tmp_path, 'Oi.', 'antonio', 'lento')
 
-    assert (a.name, b.name) == ('ouvir-francisca-agil.mp3', 'ouvir-antonio-lento.mp3')
+    assert (a.name, b.name) == ('ouvir-francisca-conversa-agil.mp3', 'ouvir-antonio-conversa-lento.mp3')
     assert a.exists() and b.exists()
 
+
+def test_ouvir_sem_estilo_usa_o_publico_padrao_e_cada_estilo_tem_seu_mp3(tmp_path, monkeypatch):
+    import screencast
+    opcoes = []
+
+    def gerar(motor, texto, saida, op):
+        opcoes.append(op)
+        import subprocess
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=duration=1',
+                        '-ac', '1', '-ar', '24000', str(saida)], check=True)
+        return 1.0
+    (tmp_path / 'docs/demos').mkdir(parents=True)
+    (tmp_path / 'docs/demos/config.yml').write_text('alvo: { url: "http://127.0.0.1:9" }\n'
+                                                     'publico_padrao: cliente\nvoz: { motor: fake }\n')
+    monkeypatch.setattr(screencast, 'gerar_voz', gerar)
+
+    padrao = screencast.ouvir(tmp_path, 'Oi.')
+    direto = screencast.ouvir(tmp_path, 'Oi.', estilo='direto')
+
+    assert (padrao.name, direto.name) == ('ouvir-config-tutorial-lento.mp3', 'ouvir-config-direto-agil.mp3')
+    assert [o['pausa_ponto'] for o in opcoes] == [0.5, 0.25]
+
+
+def test_ouvir_com_ritmo_escrito_no_config_nomeia_o_mp3_pelo_config(tmp_path, monkeypatch):
+    import screencast
+
+    def gerar(motor, texto, saida, op):
+        import subprocess
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=duration=1',
+                        '-ac', '1', '-ar', '24000', str(saida)], check=True)
+        return 1.0
+    (tmp_path / 'docs/demos').mkdir(parents=True)
+    (tmp_path / 'docs/demos/config.yml').write_text('alvo: { url: "http://127.0.0.1:9" }\n'
+                                                     'voz: { motor: chatterbox, ritmo: 1.1 }\n')
+    monkeypatch.setattr(screencast, 'gerar_voz', gerar)
+
+    mp3 = screencast.ouvir(tmp_path, 'Oi.', estilo='apresentacao')
+
+    assert mp3.name == 'ouvir-config-apresentacao-config.mp3'
+
+def test_storyboard_usa_o_estilo_do_roteiro_e_o_comando_passa_por_cima(tmp_path, monkeypatch):
+    opcoes = []
+
+    def gerar(motor, texto, saida, op):
+        opcoes.append(op)
+        saida.parent.mkdir(parents=True, exist_ok=True); saida.write_bytes(b'x')
+        return 1.0
+    sc, raiz, demo = _demo_storyboard(tmp_path, monkeypatch, gerar)
+    monkeypatch.setattr('storyboard.duracao', lambda wav: 1.0)
+    roteiro = demo / 'roteiro.yml'
+    roteiro.write_text('estilo: tutorial\n' + roteiro.read_text(encoding='utf-8'), encoding='utf-8')
+
+    sc.storyboard(raiz, roteiro)
+    sc.storyboard(raiz, roteiro, estilo='direto')
+
+    assert [o['pausa_ponto'] for o in opcoes] == [0.5, 0.5, 0.25, 0.25]
 
 def test_termos_olha_a_frase_inteira_e_nao_lista_o_que_outra_regra_ja_fala_certo(tmp_path, capsys):
     from screencast import main
@@ -535,6 +648,17 @@ def test_termos_olha_a_frase_inteira_e_nao_lista_o_que_outra_regra_ja_fala_certo
 
     assert capsys.readouterr().out.strip().splitlines() == ['XKQ → xis cá quê (silaba)', 'OK → OK (igual)']
 
+
+def test_storyboard_recusa_estilo_errado_antes_de_ensaiar(tmp_path, monkeypatch):
+    sc, raiz, demo = _demo_storyboard(tmp_path, monkeypatch, lambda *a: 1.0)
+    ensaios = []
+    monkeypatch.setattr(sc, 'ensaiar', lambda r, p: ensaios.append(p) or 0)
+    roteiro = demo / 'roteiro.yml'
+    roteiro.write_text('estilo: poetico\n' + roteiro.read_text(encoding='utf-8'), encoding='utf-8')
+
+    with pytest.raises(sc.ConfigInvalida, match='poetico'):
+        sc.storyboard(raiz, roteiro)
+    assert ensaios == []
 
 def test_storyboard_entrega_as_trocas_de_cada_passo_para_a_faixa(tmp_path, monkeypatch):
     def gerar(motor, texto, saida, opcoes):

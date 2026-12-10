@@ -36,6 +36,7 @@ class Roteiro:
     publico: str
     mascarar: list[str]
     capitulos: list[Capitulo] = field(default_factory=list)
+    estilo: str | None = None
 
 
 def _passo(bruto: dict, numero: int) -> Passo:
@@ -76,7 +77,8 @@ def carregar(caminho: Path) -> Roteiro:
     for cap in capitulos:
         if not cap.passos:
             raise RoteiroInvalido(f'capitulo {cap.titulo} sem passos')
-    return Roteiro(titulo, str(dados.get('publico', 'interno')), list(dados.get('mascarar') or []), capitulos)
+    return Roteiro(titulo, str(dados.get('publico', 'interno')), list(dados.get('mascarar') or []), capitulos,
+                   str(dados['estilo']).strip() if dados.get('estilo') else None)
 
 
 def _troca(valor, rodada: str):

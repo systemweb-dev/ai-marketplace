@@ -8,6 +8,14 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
 ## [Não publicado]
 
 ### Adicionado
+- `sw-screencast` (v0.5.0): **estilos de fala.** Quem grava escolhe entre **Conversa** (alguém do
+  lado explicando, frases curtas juntas num fôlego só, pausa curta), **Tutorial** (passo a passo
+  calmo), **Apresentação** (o ganho antes do clique, mais animada) e **Direto** (só ação e efeito).
+  Cada estilo traz pausa depois do ponto, junção de frases, emoção da voz clonada e ritmo, com
+  valores decididos de ouvido. O público sugere o estilo; `estilo:` no roteiro e `--estilo` nos
+  comandos `storyboard`, `gravar` e `ouvir` escolhem. Ordem de quem vence: `--ritmo` > o que está
+  escrito em `voz:` no config.yml > estilo > preset (o ajuste fino da clonada vale também com
+  `--voz clonada`). O cache de vozes muda para `frases-v3` e as falas são geradas de novo.
 - `sw-plan` (v0.7.3): **demo ao concluir.** Terminadas as tasks, se o trabalho mudou algo visível
   no sistema (tela, formulário, fluxo) e a `sw-screencast` estiver instalada, oferece gravar uma
   demo narrada, antes da mensagem de PR. Mudança só interna não pergunta; nada grava sem o "sim".

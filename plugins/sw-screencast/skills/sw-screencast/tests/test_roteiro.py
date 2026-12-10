@@ -111,3 +111,12 @@ def test_destacar_aceita_seletor_ou_alvo_com_texto_e_recusa_sem_alvo(tmp_path):
     arq.write_text('titulo: T\npassos:\n  - { fala: "c", acao: { destacar: { texto: "Aqui" } } }\n', encoding='utf-8')
     with pytest.raises(RoteiroInvalido, match='destacar precisa de um seletor ou de alvo'):
         carregar(arq)
+
+
+def test_roteiro_le_o_estilo_quando_existe_e_fica_none_sem_ele(tmp_path):
+    passos = 'passos:\n  - { fala: "Oi.", acao: { clicar: "#a" } }\n'
+    com = escrever(tmp_path, 'titulo: T\nestilo: tutorial\n' + passos)
+    assert carregar(com).estilo == 'tutorial'
+
+    sem = escrever(tmp_path, 'titulo: T\n' + passos)
+    assert carregar(sem).estilo is None

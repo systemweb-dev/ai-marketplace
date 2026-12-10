@@ -51,27 +51,43 @@ XTTS-v2: licença Coqui Public Model License, só uso não comercial, inclusive 
 | Thalita e outras edge-tts | `-6%` | `+0%` | `+7%`, tom `+1Hz` |
 | Clonada | velocidade 1,03× | 1,15× | 1,25× |
 
-Sem `--ritmo`, vale o que o preset traz (Francisca e Antonio saem no lento).
+Sem `--ritmo`, vale o ritmo do estilo de fala (Conversa → normal, Tutorial → lento, Apresentação e
+Direto → ágil).
 
-## Frase a frase
+**Estilo e prioridade.** O estilo de fala traz ritmo, pausa depois do ponto, junção de frases e (na
+clonada) emoção. Ordem de quem vence: `--ritmo` > o que está escrito em `voz:` no config.yml >
+estilo > preset da voz. Cada chave escrita vale sozinha: um `tom` no config não impede a velocidade
+do estilo. Com `--voz <preset>`, só a `amostra` do config é aproveitada, e o estilo vence o preset.
+A exceção é `--voz clonada` (ou `--voz-clonada`) com o config já em `motor: chatterbox`: o `cfg`, a
+`emocao` e o `ritmo` escritos ali continuam valendo.
 
-Toda fala é gerada frase por frase: o silêncio que o motor deixa no começo de cada frase é cortado
-e, no fim, sobram 80 ms do próprio áudio como respiro; as frases são juntadas com a pausa da
-pontuação (ponto 0,35 s, exclamação e pergunta 0,45 s, reticências 0,15 s) e o volume é igualado
-(`loudnorm`, -16 LUFS), para todas as falas soarem da mesma sessão. O motor `fake` (testes) não
-passa por isso. A versão 0.4.0 mudou o jeito de gerar (cache `frases-v2`): a primeira gravação
-depois dela gera todas as falas de novo, o que demora na voz clonada.
+| Estilo | Ritmo | Pausa no ponto | Junta frases até | Emoção (clonada) |
+|---|---|---|---|---|
+| Conversa | normal | 0,20 s | 130 caracteres | 0,45 |
+| Tutorial | lento | 0,50 s | não junta | 0,35 |
+| Apresentação | ágil | 0,30 s | 90 caracteres | 0,55 |
+| Direto | ágil | 0,25 s | não junta | 0,30 |
 
-As falas ficam em cache em `.vozes/`, pela voz (motor, nome, velocidade, tom, modelo do Piper) e pelo
-texto; na voz clonada, regravar a amostra (outro tamanho ou data) gera as falas de novo.
+## Blocos de frases
+
+Toda fala é gerada em blocos: frases seguidas viram um bloco só enquanto couberem no limite do estilo
+(sem junção, cada frase é um bloco). O silêncio que o motor deixa no começo de cada bloco é cortado
+e, no fim, sobram 80 ms do próprio áudio como respiro. Os blocos são juntados com a pausa da
+pontuação da última frase (ponto: a do estilo; exclamação e pergunta: 0,1 s a mais; reticências:
+0,15 s), e o volume é igualado (`loudnorm`, -16 LUFS), para todas as falas soarem da mesma sessão. O
+motor `fake` (testes) não passa por isso. A versão 0.5.0 mudou o jeito de gerar (cache `frases-v3`):
+a primeira gravação depois dela gera todas as falas de novo, o que demora na voz clonada.
+
+As falas ficam em cache em `.vozes/`, pela voz (motor, nome, velocidade, tom, modelo do Piper, pausa e
+junção do estilo) e pelo texto; na voz clonada, regravar a amostra (outro tamanho ou data) gera as falas de novo.
 
 ## Ajuste da voz clonada
 
 O Chatterbox multilíngue puxa o português para o sotaque europeu. Com `cfg` e `emocao` baixos ele
 segue mais a sua amostra, e o sotaque fica o seu. `ritmo` acelera a fala depois de gerada, sem
 mudar o tom. Para mudar, no `config.yml`: `voz: { motor: chatterbox, cfg: 0.3, emocao: 0.4, ritmo: 1.15 }`.
-Mudar qualquer um gera as falas de novo. Um `ritmo` escrito no `config.yml` continua valendo por
-cima do padrão de 1,15×.
+Mudar qualquer um gera as falas de novo. Um `ritmo` ou `emocao` escrito no `config.yml` vale por cima
+do estilo de fala.
 
 ## Português do Brasil
 

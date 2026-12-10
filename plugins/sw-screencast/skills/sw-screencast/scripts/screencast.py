@@ -100,13 +100,16 @@ def termos(raiz: Path, roteiro_path: Path) -> list[dict]:
     return saida
 
 
-def ouvir(raiz: Path, frase: str, voz_preset: str | None = None, ritmo: str | None = None) -> Path:
-    """Fala de teste com a voz, o ritmo e o glossário de verdade, para ouvir antes de gravar."""
+def ouvir(raiz: Path, frase: str, voz_preset: str | None = None, ritmo: str | None = None,
+          estilo: str | None = None) -> Path:
+    """Fala de teste com a voz, o estilo, o ritmo e o glossário de verdade, para ouvir antes de gravar."""
     cfg = carregar_config(raiz)
-    voz = escolher_voz(cfg['voz'], voz_preset, ritmo)
+    estilo = resolver_estilo(estilo, None, cfg['publico_padrao'])
+    voz = voz_da_demo(cfg, voz_preset, ritmo, estilo)
     pasta = raiz / 'docs/demos/.ouvir'
     wav, _ = voz_em_cache(pasta, voz, falada(frase, carregar_glossario(raiz)), gerar_voz)
-    mp3 = pasta / f'ouvir-{voz_preset or "config"}-{ritmo or "normal"}.mp3'
+    do_config = _escritos(cfg, voz_preset) & {'ritmo', 'velocidade'}
+    mp3 = pasta / f'ouvir-{voz_preset or "config"}-{estilo}-{ritmo or ("config" if do_config else ESTILOS[estilo]["ritmo"])}.mp3'
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(wav), '-q:a', '3', str(mp3)], check=True)
     return mp3
 
@@ -309,6 +312,16 @@ _RITMO_EDGE = {
 _RITMO_EDGE_PADRAO = {'lento': ('-6%', ''), 'normal': ('+0%', ''), 'agil': ('+7%', '+1Hz')}
 _RITMO_CLONADA = {'lento': 1.03, 'normal': 1.15, 'agil': 1.25}
 
+# Estilos de fala, decididos de ouvido nas amostras com a voz clonada. juntar = tamanho máximo (em
+# caracteres) do bloco de frases que a voz gera de uma vez; pausa_ponto = silêncio depois de um ponto.
+ESTILOS = {
+    'conversa': {'ritmo': 'normal', 'emocao': 0.45, 'pausa_ponto': 0.20, 'juntar': 130},
+    'tutorial': {'ritmo': 'lento', 'emocao': 0.35, 'pausa_ponto': 0.50, 'juntar': 0},
+    'apresentacao': {'ritmo': 'agil', 'emocao': 0.55, 'pausa_ponto': 0.30, 'juntar': 90},
+    'direto': {'ritmo': 'agil', 'emocao': 0.30, 'pausa_ponto': 0.25, 'juntar': 0},
+}
+ESTILO_DO_PUBLICO = {'interno': 'conversa', 'cliente': 'tutorial', 'apresentacao': 'apresentacao'}
+
 
 def aplicar_ritmo(voz: dict, ritmo: str | None) -> dict:
     if ritmo is None:
@@ -330,7 +343,46 @@ def escolher_voz(cfg_voz: dict, preset: str | None, ritmo: str | None = None) ->
     if preset not in VOZES:
         raise ConfigInvalida(f'voz {preset} desconhecida; use: {", ".join(VOZES)}')
     base = {k: v for k, v in cfg_voz.items() if k == 'amostra'}
-    return aplicar_ritmo({**base, **VOZES[preset]}, ritmo)
+    preset_voz = {**base, **VOZES[preset]}
+    return aplicar_ritmo({**preset_voz, **_ajuste_clonada(cfg_voz, preset)}, ritmo)
+
+
+_AJUSTE_CLONADA = ('cfg', 'emocao', 'ritmo')
+
+
+def _ajuste_clonada(cfg_voz: dict, preset: str | None) -> dict:
+    # --voz clonada com o config já em chatterbox: o ajuste fino escrito pelo dono continua valendo
+    if preset != 'clonada' or cfg_voz.get('motor') != 'chatterbox':
+        return {}
+    return {k: cfg_voz[k] for k in _AJUSTE_CLONADA if k in cfg_voz}
+
+
+def resolver_estilo(do_comando: str | None, do_roteiro: str | None, publico: str) -> str:
+    return do_comando or do_roteiro or ESTILO_DO_PUBLICO.get(publico, 'conversa')
+
+
+def aplicar_estilo(voz: dict, estilo: str, ritmo: str | None, escritos: set[str]) -> dict:
+    """Ordem: --ritmo pedido > o que o dono escreveu no config.yml > estilo > preset."""
+    if estilo not in ESTILOS:
+        raise ConfigInvalida(f'estilo {estilo} desconhecido; use: {", ".join(ESTILOS)}')
+    e = ESTILOS[estilo]
+    if ritmo is not None:
+        voz = aplicar_ritmo(voz, ritmo)
+    else:   # cada chave escrita no config vale sozinha; o resto vem do estilo
+        voz = {**aplicar_ritmo(voz, e['ritmo']), **{k: voz[k] for k in ('ritmo', 'velocidade', 'tom') if k in escritos and k in voz}}
+    voz = {**voz, 'pausa_ponto': e['pausa_ponto'], 'juntar': e['juntar']}
+    if voz['motor'] == 'chatterbox' and 'emocao' not in escritos:
+        voz['emocao'] = e['emocao']
+    return voz
+
+
+def _escritos(cfg: dict, preset: str | None) -> set[str]:
+    # com --voz, escolher_voz só aproveita a amostra (e, na clonada, o ajuste fino) do config
+    return set(cfg['voz']) if preset is None else set(_ajuste_clonada(cfg['voz'], preset))
+
+
+def voz_da_demo(cfg: dict, preset: str | None, ritmo: str | None, estilo: str) -> dict:
+    return aplicar_estilo(escolher_voz(cfg['voz'], preset), estilo, ritmo, _escritos(cfg, preset))
 
 
 def _avisar_multilingue(voz: dict) -> None:
@@ -341,7 +393,7 @@ def _avisar_multilingue(voz: dict) -> None:
 
 def gravar(raiz: Path, roteiro_path: Path, voz_clonada: bool = False, teste_flash: bool = False,
            voz_preset: str | None = None, manter_tmp: bool = False, guia: bool = True,
-           ritmo: str | None = None) -> Path:
+           ritmo: str | None = None, estilo: str | None = None) -> Path:
     cfg = carregar_config(raiz)
     demo = roteiro_path.parent
     r = expandir(carregar(roteiro_path), secrets.token_hex(2))
@@ -351,7 +403,7 @@ def gravar(raiz: Path, roteiro_path: Path, voz_clonada: bool = False, teste_flas
     if not guia:
         tmp.mkdir(parents=True)
         (tmp / 'entrega.json').write_text(json.dumps({'guia': False}), encoding='utf-8')
-    voz = escolher_voz(cfg['voz'], 'clonada' if voz_clonada else voz_preset, ritmo)
+    voz = voz_da_demo(cfg, 'clonada' if voz_clonada else voz_preset, ritmo, resolver_estilo(estilo, r.estilo, r.publico))
     _avisar_multilingue(voz)
     glossario = carregar_glossario(raiz)
     duracoes = {}
@@ -379,13 +431,15 @@ def gravar(raiz: Path, roteiro_path: Path, voz_clonada: bool = False, teste_flas
     return demo
 
 
-def storyboard(raiz: Path, roteiro_path: Path, voz_preset: str | None = None, ritmo_fala: str | None = None) -> list[Path]:
+def storyboard(raiz: Path, roteiro_path: Path, voz_preset: str | None = None, ritmo_fala: str | None = None,
+               estilo: str | None = None) -> list[Path]:
     cfg = carregar_config(raiz)
     demo = roteiro_path.parent
     r = carregar(roteiro_path)
+    estilo = resolver_estilo(estilo, r.estilo, r.publico)
+    voz = voz_da_demo(cfg, voz_preset, ritmo_fala, estilo)   # estilo ou voz errados param antes do ensaio
     if ensaiar(raiz, roteiro_path) != 0:
         raise GravacaoFalhou('o ensaio quebrou: corrija o roteiro antes do storyboard')
-    voz = escolher_voz(cfg['voz'], voz_preset, ritmo_fala)
     _avisar_multilingue(voz)
     glossario = carregar_glossario(raiz)
     duracoes, trocas, estimado = {}, {}, False
@@ -402,7 +456,7 @@ def storyboard(raiz: Path, roteiro_path: Path, voz_preset: str | None = None, ri
     tempos = json.loads((demo / '.tmp/ensaio/tempos.json').read_text(encoding='utf-8'))
     ritmo = calcular_ritmo(tempos, duracoes, estimado)
     (demo / 'ritmo.json').write_text(json.dumps(ritmo, ensure_ascii=False, indent=2), encoding='utf-8')
-    rotulo = (voz_preset or voz.get('nome') or voz['motor']) + (f' · {ritmo_fala}' if ritmo_fala else '')
+    rotulo = (voz_preset or voz.get('nome') or voz['motor']) + f' · {estilo}' + (f' · {ritmo_fala}' if ritmo_fala else '')
     return gerar_pngs(demo, r, ritmo, rotulo, trocas=trocas)
 
 
@@ -473,6 +527,7 @@ def main(argv=None) -> int:
     ap.add_argument('--voz-clonada', action='store_true')
     ap.add_argument('--voz', choices=list(VOZES), help='escolhe a voz na hora, por cima do config.yml')
     ap.add_argument('--ritmo', choices=list(RITMOS), help='ritmo da fala: lento, normal ou agil (por cima da voz)')
+    ap.add_argument('--estilo', choices=list(ESTILOS), help='estilo de fala: conversa, tutorial, apresentacao ou direto')
     ap.add_argument('--teste-flash', action='store_true')
     ap.add_argument('--tipo')
     ap.add_argument('--slug')
@@ -498,13 +553,13 @@ def main(argv=None) -> int:
             return ensaiar(raiz, a.roteiro.resolve())
         elif a.comando == 'gravar':
             print(gravar(raiz, a.roteiro.resolve(), a.voz_clonada, a.teste_flash, a.voz, a.manter_tmp,
-                         guia=not a.sem_guia, ritmo=a.ritmo).relative_to(raiz))
+                         guia=not a.sem_guia, ritmo=a.ritmo, estilo=a.estilo).relative_to(raiz))
         elif a.comando == 'montar':
             print(montar_demo(a.roteiro.resolve(), guia=False if a.sem_guia else None).relative_to(raiz))
         elif a.comando == 'documentar':
             print(documentar_demo(a.roteiro.resolve(), guia=False if a.sem_guia else None).relative_to(raiz))
         elif a.comando == 'storyboard':
-            for png in storyboard(raiz, a.roteiro.resolve(), a.voz, a.ritmo):
+            for png in storyboard(raiz, a.roteiro.resolve(), a.voz, a.ritmo, estilo=a.estilo):
                 print(png.relative_to(raiz))
         elif a.comando == 'pasta':
             if not (a.tipo and a.slug):
@@ -513,7 +568,7 @@ def main(argv=None) -> int:
         elif a.comando == 'ouvir':
             if not a.frase:
                 ap.error('ouvir precisa de --frase')
-            print(ouvir(raiz, a.frase, a.voz, a.ritmo).relative_to(raiz))
+            print(ouvir(raiz, a.frase, a.voz, a.ritmo, estilo=a.estilo).relative_to(raiz))
         elif a.comando == 'termos':
             if a.adicionar:
                 acrescentar_glossario(raiz, a.adicionar)

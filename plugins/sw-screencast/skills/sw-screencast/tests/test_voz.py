@@ -72,6 +72,40 @@ def test_dividir_frases_nao_quebra_numero_nem_rota():
     assert dividir_frases('Versão 1.5 em /clientes') == [('Versão 1.5 em /clientes', 0.0)]
 
 
+def test_dividir_frases_junta_frases_seguidas_ate_o_limite_e_pausa_pela_ultima():
+    from voz import dividir_frases
+    texto = 'Clica em Novo. Coloca o nome e salva! Pronto, ele aparece na lista de clientes do sistema.'
+
+    blocos = dividir_frases(texto, pausa_ponto=0.2, juntar=40)
+
+    assert blocos == [('Clica em Novo. Coloca o nome e salva!', 0.3),
+                      ('Pronto, ele aparece na lista de clientes do sistema.', 0.0)]
+
+
+def test_dividir_frases_frase_maior_que_o_limite_fica_sozinha():
+    from voz import dividir_frases
+    longa = 'Esta frase sozinha já passa do limite de junção.'
+
+    assert dividir_frases(f'Oi. {longa} Tchau.', pausa_ponto=0.5, juntar=20) == [
+        ('Oi.', 0.5), (longa, 0.5), ('Tchau.', 0.0)]
+
+
+def test_gerar_fala_junta_as_frases_conforme_as_opcoes(tmp_path, monkeypatch):
+    import voz
+    textos = []
+
+    def gerar(motor, texto, saida, opcoes):
+        textos.append(texto)
+        import subprocess
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=duration=0.5',
+                        '-ac', '1', '-ar', '24000', str(saida)], check=True)
+        return 0.5
+    monkeypatch.setattr(voz, 'gerar', gerar)
+
+    voz.gerar_fala('edge-tts', 'Clica. Salva. Pronto.', tmp_path / 'f.wav', {'pausa_ponto': 0.2, 'juntar': 100})
+
+    assert textos == ['Clica. Salva. Pronto.']
+
 def test_gerar_fala_junta_as_frases_com_pausa(tmp_path, monkeypatch):
     import voz
     def falso(motor, texto, saida, opcoes):
