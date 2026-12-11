@@ -13,7 +13,7 @@ description: >
   "guia em PDF de como usar o módulo X", "regrava a demo, a tela mudou", "screencast da feature".
   Dispare mesmo sem a palavra "vídeo" quando a intenção for demonstrar o uso de uma tela ou de um
   fluxo para outra pessoa (suporte, QA, dev novo, cliente, gestor). NÃO use para teste e2e ou
-  automação de teste (sw-auto-test), diagrama de fluxo ou arquitetura (sw-flow-diagram), mockup de
+  automação de teste (sw-auto-test), diagrama de fluxo ou arquitetura, mockup de
   tela que ainda não existe (sw-frontend-mockup-preview), documentação do código do projeto
   (sw-codebase-guide), nem para gravar ambiente de produção. Interação em português (PT-BR), toda
   decisão via AskUserQuestion.

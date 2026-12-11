@@ -433,8 +433,8 @@ que diz o que o spec afirma.
      ("deve ser rápido", "código limpo")? Diga qual e sugira a versão verificável
      ("p95 < 200ms", "o módulo A não importa B").
    - **Vale um diagrama?** Se o design tem fluxo, várias partes conversando ou ordem que importa,
-     um diagrama explica melhor que três parágrafos — sugira gerar com a **`sw-flow-diagram`**
-     e guardar em `referencias/`. Não gere sem o usuário pedir.
+     um diagrama explica melhor que três parágrafos — sugira gerar um (Mermaid no próprio spec,
+     ou imagem em `referencias/`). Não gere sem o usuário pedir.
    - **Referência faltando.** Você citou tela, documento ou dado que não está em `referencias/`?
      Peça o arquivo — quem for executar não tem a sua memória.
 

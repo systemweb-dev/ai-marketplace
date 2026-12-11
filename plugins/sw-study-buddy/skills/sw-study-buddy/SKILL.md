@@ -18,7 +18,7 @@ description: >
   pontual de código. Ao iniciar uma sessão, oferece (via AskUserQuestion) buscar
   novidades/mudanças recentes do tema na internet. NÃO use para: entender o código DESTE
   projeto ("como funciona esse middleware aqui?" é leitura de código, não estudo), nem para
-  diagrama de arquitetura (sw-flow-diagram). Interação sempre em português (PT-BR).
+  diagrama de arquitetura. Interação sempre em português (PT-BR).
 ---
 
 # Study Buddy — apoio aos estudos de tecnologia

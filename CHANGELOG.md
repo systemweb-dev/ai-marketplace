@@ -7,6 +7,12 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
 
 ## [Não publicado]
 
+### Removido
+- `sw-flow-diagram`: saiu do marketplace. As skills que a citavam como fronteira ou sugestão
+  (`sw-brainstorming` v0.9.1, `sw-screencast` v0.5.1, `sw-frontend-mockup-preview` v0.8.2 e
+  `sw-study-buddy` v0.2.1) não citam mais o nome; a `sw-brainstorming` passa a sugerir um diagrama
+  em Mermaid no próprio spec ou uma imagem em `referencias/`.
+
 ### Adicionado
 - `sw-screencast` (v0.5.0): **estilos de fala.** Quem grava escolhe entre **Conversa** (alguém do
   lado explicando, frases curtas juntas num fôlego só, pausa curta), **Tutorial** (passo a passo

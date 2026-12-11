@@ -19,7 +19,7 @@ description: >-
   usuário não diga "mockup" explicitamente, sempre que a intenção for visualizar
   ou decidir um design antes de mexer no código de produção. NÃO use para: gerar os
   componentes de produção do projeto (isso é a sw-frontend-component-kit), nem para diagrama
-  de arquitetura ou de fluxo (sw-flow-diagram). Interação em português (PT-BR).
+  de arquitetura ou de fluxo. Interação em português (PT-BR).
 ---
 
 # Mockup Preview
