@@ -41,32 +41,33 @@ grep -A3 '"name": "system-web/system-web-framework-core"' composer.lock | grep '
 **Conferir:** o `grep` acima mostra `v1.10.x` ou mais. Rode de novo a suíte que já existia: o resultado tem que ser
 igual ao anotado antes. Se piorou, mostre a falha e pare.
 
-## 2. `php-cs-fixer` e o fixer da systemweb
+## 2. O fixer no cache da máquina
 
-Pergunte uma vez pelas dependências de dev desta etapa (o fixer aqui e o Pest no passo 4):
-
-> `AskUserQuestion`: "Posso instalar como dependência de dev: `friendsofphp/php-cs-fixer` e, se faltar,
-> `pestphp/pest`?" Opções: **Instalar** · **Não instalar**.
-
-```bash
-composer require --dev friendsofphp/php-cs-fixer
-mkdir -p tools/php-cs-fixer
-cp $SKILL/assets/php-cs-fixer/Fixers.php $SKILL/assets/php-cs-fixer/autoload.php tools/php-cs-fixer/
-cp -n $SKILL/assets/php-cs-fixer/.php-cs-fixer.dist.php .php-cs-fixer.dist.php
-```
-
-Não copie a pasta `fixtures/` do asset: ela só serve para testar o fixer. Se o projeto já tinha um
-`.php-cs-fixer.dist.php` ou `.php-cs-fixer.php`, o `cp -n` não sobrescreve: mostre a diferença para o usuário e
-pergunte qual fica. A config da skill é a padrão.
-
-**Conferir:**
+A formatação não entra no projeto: a skill roda o php-cs-fixer de um cache da máquina, com a config dela
+(`scripts/formatar.sh`). Este passo só garante que ele está lá. Projeto que ainda tem a formatação copiada pela
+v0.2.0 é tratado na seção 1 do `SKILL.md`.
 
 ```bash
-vendor/bin/php-cs-fixer fix --dry-run --diff --using-cache=no > /dev/null; echo $?
+bash $SKILL/scripts/formatar.sh --conferir > /dev/null; echo $?
 ```
 
-`0` (nada a mudar) ou `8` (há o que formatar) servem. Qualquer outro código é erro de config ou de autoload: leia a
-mensagem e conserte. **Não rode o `fix` de verdade aqui.** Formatar o projeto é a etapa 1, num commit separado.
+- `0` (nada a mudar) ou `8` (há o que formatar): pronto. **Não rode o `formatar.sh` sem `--conferir` aqui.**
+  Formatar o projeto é a etapa 1, num commit separado.
+- `3`: o fixer não está no cache. Pergunte (`AskUserQuestion`: **Instalar no cache** · **Seguir sem formatar**) e,
+  com o sim, rode `bash $SKILL/scripts/formatar.sh --instalar` (cerca de 30 MB em `~/.cache/sw-standards-php/`,
+  fora do projeto).
+  **Seguir sem formatar** não bloqueia a correção: só pula a etapa 1 e o passo de formatar de cada etapa.
+- `2`: falta PHP na máquina (ou composer, no `--instalar`). Diga qual e siga sem formatar.
+- `4`, `12` ou outro com o bit 4: há PHP com erro de sintaxe no projeto, e o fixer o pulou. Liste os arquivos que a
+  mensagem cita no relatório e siga: corrigir sintaxe não é desta etapa.
+- `1` no `--instalar`: o composer falhou (rede ou permissão). Mostre a mensagem e pergunte se tenta de novo.
+- Outro código (`16`, `32`, `64`): erro de config ou exceção do fixer. Leia a mensagem e conserte na skill, não no
+  projeto.
+
+O Pest continua como dependência de dev do projeto (passo 4). Pergunte por ele aqui:
+
+> `AskUserQuestion`: "Posso instalar `pestphp/pest` como dependência de dev, se faltar?" Opções: **Instalar** ·
+> **Não instalar**.
 
 ## 3. Banco `_test` no `config/Database.php`
 

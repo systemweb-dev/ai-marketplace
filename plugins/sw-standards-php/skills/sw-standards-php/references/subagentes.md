@@ -4,7 +4,7 @@ Na auditoria, dispare **um subagente por família**, todos na mesma mensagem, pa
 as regras da sua família e só olha onde a família manda. Ninguém edita nada. Quem corrige é o agente principal,
 depois do relatório e da aprovação.
 
-O estilo não tem subagente: ele sai do `vendor/bin/php-cs-fixer fix --dry-run --diff --using-cache=no`
+O estilo não tem subagente: ele sai do `bash $SKILL/scripts/formatar.sh --conferir`
 (`references/regras/estilo.md`). Família que não se aplica ao projeto fica de fora. Exemplo: Website em projeto
 `application => 'api'` no `config/Env.php`.
 

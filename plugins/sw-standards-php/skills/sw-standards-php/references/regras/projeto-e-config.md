@@ -103,7 +103,7 @@ Este projeto segue a sw-standards-php. Antes de escrever ou alterar PHP, carregu
 ## Comandos
 - Subir: `docker compose up -d`
 - Testes: `vendor/bin/pest`
-- Formatar: `vendor/bin/php-cs-fixer fix`
+- Formatar: peça à skill `sw-standards-php` (o projeto não guarda o formatador)
 
 ## Armadilhas deste projeto
 - <o que nenhum teste pega>

@@ -5,7 +5,7 @@ Cada erro é testado no topo e sai na hora (guard clause, ou early return); o ca
 aninhar. No service, o erro sai com `return` do array de erro. No controller e no middleware, sai com
 `ResponseApi::error(...)`, que já encerra a execução: um `return` depois dele é ruído. **Evite `else` e `elseif`
 sempre:** guard clause para erro, valor padrão antes do `if` para atribuição e `match` para três caminhos ou mais.
-O fixer ainda formata `}else{` para o raro caso que sobrar, mas sobrar é exceção, não estilo.
+O fixer da skill ainda formata `}else{` para o raro caso que sobrar, mas sobrar é exceção, não estilo.
 
 ## Por quê
 Com a guarda no topo, quem lê sabe logo o que impede o método de seguir, e o resto do método é a regra sem

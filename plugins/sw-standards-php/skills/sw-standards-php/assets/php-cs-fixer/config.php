@@ -1,9 +1,11 @@
 <?php
 
-require_once __DIR__ . '/tools/php-cs-fixer/autoload.php';
+// Config da skill: o projeto não guarda cópia. Os fixers vêm desta pasta; os arquivos, do diretório de onde o
+// formatar.sh roda, que é a raiz do projeto.
+require_once __DIR__ . '/Fixers.php';
 
 $finder = PhpCsFixer\Finder::create()
-    ->in(__DIR__)
+    ->in(getcwd())
     ->exclude(['vendor', 'node_modules', 'storage', 'tools'])
     ->name('*.php');
 

@@ -14,7 +14,7 @@ sem auth), no system-web-framework-core. Multiempresa por `id_company`.
 ## Comandos
 - Subir: `php -S localhost:8000 -t www`
 - Testes: `vendor/bin/pest`
-- Formatar: `vendor/bin/php-cs-fixer fix`
+- Formatar: peça à skill `sw-standards-php` (o projeto não guarda o formatador)
 
 ## Armadilhas deste projeto
 - O `app/Api/Middleware.php` exige a empresa logada em toda rota do tema: rota chamada por fornecedor vai para o

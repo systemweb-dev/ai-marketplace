@@ -8,6 +8,11 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
 ## [Não publicado]
 
 ### Alterado
+- `sw-standards-php` 0.3.0: a formatação mora na skill. O `scripts/formatar.sh` roda o php-cs-fixer de um cache
+  da máquina (`~/.cache/sw-standards-php/`) com a config da skill, e o projeto deixa de receber
+  `.php-cs-fixer.dist.php`, `tools/php-cs-fixer/` e o fixer no `require-dev`. Projetos que já têm a formatação da
+  v0.2.0 recebem a pergunta "Remover ou Deixar", e uma config que é do próprio projeto nunca é apagada. **Seguir sem
+  formatar** não bloqueia a correção.
 - `sw-study-buddy` v0.3.0: o `estudo.html` deixa de redirecionar e vira o painel do tema, com
   sete páginas (painel, trilha, revisões, provas, diário, glossário e tópico), menu lateral e
   claro/escuro. Mostra onde continuar, o progresso por módulo, as revisões vencidas no dia em que

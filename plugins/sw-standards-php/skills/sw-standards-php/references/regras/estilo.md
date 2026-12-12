@@ -1,8 +1,8 @@
 # Estilo da casa
 
 ## Regra
-Todo PHP do projeto segue o estilo da systemweb, aplicado pelo `php-cs-fixer` com a config e o fixer próprio que a
-etapa 0 instala (`.php-cs-fixer.dist.php` na raiz e `tools/php-cs-fixer/`):
+Todo PHP do projeto segue o estilo da systemweb, aplicado pela skill com o `scripts/formatar.sh`, que roda o
+`php-cs-fixer` do cache da máquina com a config e os fixers próprios da skill. O projeto não guarda nenhum dos dois:
 
 - `if(`, `elseif(`, `foreach(`, `for(`, `while(`, `switch(`, `catch(` e `match(` sem espaço antes do parêntese, e
   `){` colado;
@@ -13,7 +13,7 @@ etapa 0 instala (`.php-cs-fixer.dist.php` na raiz e `tools/php-cs-fixer/`):
 - chave de classe e de método na linha de baixo;
 - 4 espaços, LF e nada de `if` sem chaves.
 
-Ninguém formata à mão: roda o fixer nos arquivos tocados e confere o resultado.
+Ninguém formata à mão: a skill roda o `formatar.sh` nos arquivos tocados e confere o resultado.
 
 **Construtor promovido com mais de dois parâmetros:** um por linha, vírgula final, opcional por último, `{}` na
 linha do `)` (o fixer mantém o `{}` com `single_line_empty_body`). No **Dto**, é sempre um parâmetro por linha,
@@ -89,24 +89,24 @@ O estilo `if (x) {` aparece aqui de propósito: espaço depois da palavra-chave 
 de método na mesma linha, `if` sem chaves e blocos colados sem linha em branco.
 
 ## Como reconhecer
-- `vendor/bin/php-cs-fixer fix --dry-run --diff` com saída diferente de vazia (a forma exata é a do bloco abaixo).
-- Projeto sem `.php-cs-fixer.dist.php` na raiz, sem `tools/php-cs-fixer/Fixers.php`, ou com a config alterada
-  (regra desligada, fixer próprio fora do `registerCustomFixers`).
-- Pasta de PHP do projeto fora do `Finder` da config (além de `vendor`, `node_modules`, `storage` e `tools`).
+- `bash $SKILL/scripts/formatar.sh --conferir` com saída diferente de vazia (código `8`).
+- Pasta de PHP do projeto fora do `Finder` da config da skill (`assets/php-cs-fixer/config.php` pega tudo menos
+  `vendor`, `node_modules`, `storage` e `tools`).
 - O que o fixer não decide e a IA confere: `}else{` que sobrou (é regra do `guard-clause-sem-else.md`), arquivo
-  PHP que o fixer não alcança (fora do `Finder` ou com outra extensão) e código entregue sem passar pelo fixer.
+  PHP que o fixer não alcança (fora do `Finder` ou com outra extensão) e código entregue sem passar pelo
+  `formatar.sh`.
+- Não ter `.php-cs-fixer.dist.php` nem `tools/php-cs-fixer/` no projeto é o certo, não violação.
 
 ## Como corrigir
-1. Garanta a etapa 0: `friendsofphp/php-cs-fixer` no `require-dev`, `.php-cs-fixer.dist.php` na raiz e a pasta
-   `tools/php-cs-fixer/` copiada de `assets/php-cs-fixer/` da skill, sem edição.
-2. No modo escrever, rode o fixer só nos arquivos tocados, ao terminar.
+1. Garanta o fixer no cache da máquina: o `formatar.sh` não pode sair com `3` (passo 2 da etapa 0).
+2. No modo escrever, rode o `formatar.sh` só nos arquivos tocados, ao terminar.
 3. Na auditoria, a primeira etapa de correção é só o formatador no projeto inteiro, num commit separado, porque ele
    não muda comportamento.
-4. Rode de novo com `--dry-run`: a segunda rodada não pode mudar nada.
+4. Rode de novo com `--conferir`: a segunda rodada não pode mudar nada.
 5. Revise o diff à procura do que o fixer não decide (o `else` que sobrou) e corrija pela regra certa.
 
 ```bash
-vendor/bin/php-cs-fixer fix app/LogicApp/Services/Billing/InvoiceTotalService.php
-vendor/bin/php-cs-fixer fix
-vendor/bin/php-cs-fixer fix --dry-run --diff
+bash $SKILL/scripts/formatar.sh app/LogicApp/Services/Billing/InvoiceTotalService.php
+bash $SKILL/scripts/formatar.sh
+bash $SKILL/scripts/formatar.sh --conferir
 ```

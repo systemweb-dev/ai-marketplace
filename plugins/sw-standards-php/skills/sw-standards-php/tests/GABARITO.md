@@ -4,7 +4,7 @@ Fica **fora** de `fixture/`, para a auditoria não lê-lo. As linhas foram confe
 fixture. Caminhos relativos a `fixture/`.
 
 O fixture é um projeto mínimo do framework (core `v1.11.0` no `composer.lock`), multiempresa por `id_company`,
-com a etapa 0 já feita (fixer, `tests/Support/`, tratador global, `AGENTS.md`, `docs/sw-standards/`). Tem três
+com a etapa 0 já feita (`tests/Support/`, tratador global, `AGENTS.md`, `docs/sw-standards/`). Tem três
 temas: `Api` (JSON, `config/Themes.php` → `api`), `Webhook` (JSON sem auth, `config/Themes.php` → `webhooks`, só a
 rota do webhook da Acme) e `Site` (Twig, tema padrão). Por isso o `config/Env.php` diz
 `application => 'website'`: com `'api'`, a skill pularia a família Website e a violação 17 nunca seria achada.

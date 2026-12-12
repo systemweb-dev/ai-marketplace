@@ -36,7 +36,8 @@ O resultado que se quer: abrir qualquer projeto e saber onde está cada coisa, n
 - **Nunca instale nada sem perguntar.** Não rode `composer install` nem `composer update`. Não dê push.
 - **As respostas do projeto valem mais que o padrão das regras** (`docs/sw-standards/config.md`). Exceção aceita
   pelo dono não é violação.
-- **A IA julga e o fixer formata.** Não formate na mão o que o fixer faz; não peça ao fixer o que é julgamento.
+- **A IA julga e o fixer formata.** Não formate na mão o que o fixer faz; não peça ao fixer o que é julgamento. O
+  fixer roda sempre pelo `scripts/formatar.sh` da skill, nunca por um `vendor/bin` do projeto.
 - `$SKILL` nas referências é a pasta deste `SKILL.md`.
 
 ## 1. É um projeto do framework?
@@ -55,6 +56,17 @@ grep -A3 '"name": "system-web/system-web-framework-core"' composer.lock | grep '
 - **Versão do PHP:** a do projeto (`require.php` do `composer.json` ou a imagem do Docker). Nenhum recurso de
   versão mais nova entra no código.
 - **Config:** leia `docs/sw-standards/config.md`. Se não existir, é a primeira vez (ver a seção 4).
+- **Formatação antiga no projeto:** até a v0.2.0, a etapa 0 copiava a formatação para o projeto. Se existe
+  `tools/php-cs-fixer/` ou um `.php-cs-fixer.dist.php` que faz `require` de `tools/php-cs-fixer/autoload.php` (a
+  marca da config da skill), mostre o que sai e pergunte (**Remover** · **Deixar**). O que sai depende da config:
+  - **config com a marca** (ou nenhuma config): `rm -r tools/php-cs-fixer`, `rm .php-cs-fixer.dist.php` se existir,
+    `composer remove --dev friendsofphp/php-cs-fixer`, a linha `.php-cs-fixer.cache` sai do `.gitignore` e a linha
+    "Formatar" do `AGENTS.md` vira "peça à skill `sw-standards-php`";
+  - **config sem a marca** (é do próprio projeto, a v0.2.0 deixava ficar): sai só o `tools/php-cs-fixer/`. A
+    config, o pacote no `require-dev` e o `.gitignore` ficam, porque a config do projeto precisa deles; avise que a
+    skill formata com a config dela.
+
+  Com **Deixar**: anote no `config.md` e não pergunte de novo.
 
 Depois, escolha o modo pelo pedido:
 
@@ -76,16 +88,20 @@ escrito.
    [`tipos-e-comentarios`](references/regras/tipos-e-comentarios.md).
 3. **Escreva** seguindo as seções **Certo** e **Como corrigir** das regras lidas. Na dúvida entre duas formas, a
    do **Certo** vence.
-4. **Ao terminar, rode o fixer só nos arquivos tocados** e confira que a segunda rodada não muda nada:
+4. **Ao terminar, formate só os arquivos tocados** com o script da skill e confira que a segunda rodada não muda
+   nada:
 
    ```bash
-   vendor/bin/php-cs-fixer fix --using-cache=no <arquivos tocados>
-   vendor/bin/php-cs-fixer fix --dry-run --diff --using-cache=no <arquivos tocados>
+   bash $SKILL/scripts/formatar.sh <arquivos tocados>
+   bash $SKILL/scripts/formatar.sh --conferir <arquivos tocados>
    ```
 
-   Projeto sem `.php-cs-fixer.dist.php` na raiz ou sem `tools/php-cs-fixer/` ainda não passou pela etapa 0: não
-   instale nada por conta própria. Escreva no estilo da regra `estilo` e pergunte se o usuário quer fazer a etapa 0
-   (**Fazer a etapa 0 agora** · **Seguir sem o fixer**).
+   O script roda o php-cs-fixer do cache da máquina com a config da skill e não grava nada no projeto além dos
+   arquivos formatados. Saiu com `3`: o fixer não está no cache. Pergunte (**Instalar no cache** · **Seguir sem
+   formatar**) e, com o sim, rode `bash $SKILL/scripts/formatar.sh --instalar` (cerca de 30 MB em
+   `~/.cache/sw-standards-php/`, fora do projeto). Saiu com `2`: falta PHP ou composer na máquina; escreva no
+   estilo da regra `estilo` e avise que não formatou. Saiu com `4` ou `12`: há arquivo com erro de sintaxe, e o
+   fixer o pulou; corrija o arquivo e rode de novo. Outro código: mostre a mensagem e pare.
 5. **Teste:** código novo de service, model, job ou endpoint pede teste na suíte padrão
    ([`testes`](references/regras/testes.md)). Ofereça a `sw-auto-test` (ver "Arsenal").
 
@@ -122,14 +138,17 @@ as correções, uma etapa por vez, com teste verde antes e depois.
 
 1. **Reconhecer o projeto** (seção 1) e ler o `config.md`.
 2. **Etapa 0,** obrigatória antes de corrigir: siga [`references/etapa-0.md`](references/etapa-0.md) na ordem
-   (core ≥ 1.10, fixer, banco `_test`, `tests/Support/`, tratador global de exceção, regras velhas,
+   (core ≥ 1.10, fixer no cache da máquina, banco `_test`, `tests/Support/`, tratador global de exceção, regras velhas,
    `AGENTS.md` no molde, config do projeto). Se o usuário recusar a etapa 0 ou algum passo dela, a skill **só audita**:
-   faz o relatório e não corrige nada. Etapa 0 já marcada `feito` no `andamento.md`: confira rápido que os
-   arquivos continuam lá e siga.
+   faz o relatório e não corrige nada. A exceção é o fixer: ele é da máquina, não do projeto, e **Seguir sem
+   formatar** não bloqueia a correção, só pula a etapa 1 e o passo de formatar de cada etapa (o relatório avisa que
+   o estilo não foi conferido). Etapa 0 já marcada `feito` no `andamento.md`: confira rápido que os arquivos
+   continuam lá e rode `bash $SKILL/scripts/formatar.sh --conferir > /dev/null; echo $?`, porque o cache da máquina
+   pode ter sido limpo ou esta pode ser outra máquina. Saiu `3`: pergunte como no passo 2 da etapa 0 e siga.
 3. **Varredura com subagentes:** um por família, todos na mesma mensagem, com os prompts de
    [`references/subagentes.md`](references/subagentes.md). Copie para dentro de cada prompt as respostas e as
    exceções do `config.md`, porque o subagente que só recebe o caminho pode não ler e acusar a exceção. O estilo
-   não tem subagente: sai do `vendor/bin/php-cs-fixer fix --dry-run --diff --using-cache=no`. Família que não se
+   não tem subagente: sai do `bash $SKILL/scripts/formatar.sh --conferir`. Família que não se
    aplica fica de fora (Website em projeto API).
 4. **Conferir e juntar:** descarte repetidos, abra 2 ou 3 achados de cada família no arquivo e, se um não bater,
    confira os outros daquela regra. Tire o que estiver nas exceções aceitas.
@@ -147,7 +166,7 @@ as correções, uma etapa por vez, com teste verde antes e depois.
    3. **corrige** pelas seções **Como corrigir** das regras;
    4. **verde depois:** falhou, desfaça só os arquivos da etapa e pergunte (**Tentar de outro jeito** · **Pular**
       · **Parar**);
-   5. **fixer** nos arquivos tocados;
+   5. **formatar** os arquivos tocados (`bash $SKILL/scripts/formatar.sh <arquivos>`);
    6. **aprovação:** mostre o diff resumido e pergunte (**Aprovar** · **Ajustar** · **Desfazer**);
    7. **`sw-code-review` de contexto vazio** no diff da etapa;
    8. **`sw-git-commit`,** um commit por etapa;
@@ -179,7 +198,6 @@ O que a skill grava no projeto:
 | `docs/sw-standards/config.md` | sim | respostas e exceções aceitas |
 | `docs/sw-standards/andamento.md` | sim | etapas de correção e seu estado |
 | `docs/sw-standards/<data>/relatorio.md` | não | o relatório de cada auditoria |
-| `.php-cs-fixer.dist.php` e `tools/php-cs-fixer/` | sim | config e fixer próprio, copiados de `assets/php-cs-fixer/` |
 | `tests/Pest.php` e `tests/Support/*` | sim | suíte padrão, copiada de `assets/tests-support/` |
 | `config/ExceptionHandler.php` | sim | tratador global, copiado de `assets/exception-handler.php` |
 
@@ -211,7 +229,7 @@ vezes **Enquanto o core não corrigir**, com o contorno aceito e a versão em qu
 | [`dados-no-topo-e-sem-cadeia`](references/regras/dados-no-topo-e-sem-cadeia.md) | entrada lida em variáveis no topo; nada de query ou cadeia no cabeçalho de `if`/`foreach` |
 | [`ruido-defensivo`](references/regras/ruido-defensivo.md) | converte uma vez na borda; sem cast, `??` e `empty()` redundantes |
 | [`guard-clause-sem-else`](references/regras/guard-clause-sem-else.md) | erro no topo e sai na hora; evite `else` e `elseif` |
-| [`estilo`](references/regras/estilo.md) | estilo da casa (`if(`, `){`) aplicado pelo `php-cs-fixer` e pelo fixer próprio |
+| [`estilo`](references/regras/estilo.md) | estilo da casa (`if(`, `){`) aplicado pela skill com o `scripts/formatar.sh` e o fixer próprio |
 | [`nomes-e-enums`](references/regras/nomes-e-enums.md) | código em inglês, model segue o banco; enums `EModel{Tabela}{Coluna}` e `E{Nome}` |
 | [`tipos-e-comentarios`](references/regras/tipos-e-comentarios.md) | todo parâmetro e retorno tipado; comentário só para o porquê |
 | [`datas-dinheiro-pacotes`](references/regras/datas-dinheiro-pacotes.md) | `CarbonImmutable`, centavos em inteiro, pacotes preferidos, SendGrid |
