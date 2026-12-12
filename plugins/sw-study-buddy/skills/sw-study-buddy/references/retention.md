@@ -2,7 +2,7 @@
 
 Por que existe: **o que não é revisado é esquecido.** A skill não termina quando o
 conteúdo termina — com acompanhamento ativo, o que a pessoa aprendeu ressurfa no tempo
-certo. Tudo isso vive em `meta.json` (campos `reviews`, `fracos`, `exams`, `streak`, `xp`)
+certo. Tudo isso vive em `meta.json` (campos `reviews`, `fracos`, `exams`, `streak`, `xp`, `log`)
 e é escrito **SÓ por `review.py`** — nunca edite esses campos à mão (o script cuida de
 datas, intervalos e streak).
 
@@ -11,12 +11,18 @@ datas, intervalos e streak).
 | Comando | Efeito |
 |---|---|
 | `--dir D --action due` | Lista (JSON) as revisões vencidas (`due <= hoje`) |
-| `--dir D --action add --topic N --concept X` | Agenda a 1ª revisão de um tópico concluído (vence amanhã) |
+| `--dir D --action add --topic N --concept X [--pergunta P --resposta R]` | Agenda a 1ª revisão de um tópico concluído (vence amanhã); pergunta e resposta viram o cartão do painel |
 | `--dir D --action ok --concept X` | Acerto na revisão: intervalo ×2 (cap 30), +5 XP, sai de fracos |
-| `--dir D --action fail --concept X` | Erro: volta a 1 dia, zera a força, entra/++ em fracos |
+| `--dir D --action fail --concept X [--pergunta P --resposta R]` | Erro: volta a 1 dia, zera a força, entra/++ em fracos |
 | `--dir D --action done --concept X` | Acerto de verdade num fraco (prática/quiz): remove de fracos |
 | `--dir D --action exam --module N --score S --total T [--missed X …]` | Registra prova, +10 XP; cada `--missed` vira fraco |
-| `--dir D --action activity --xp N` | Atividade avulsa: some XP e atualiza streak |
+| `--dir D --action activity --xp N [--nota "..."]` | Atividade avulsa: some XP e atualiza streak |
+
+Toda ação (menos `due`) aceita `--nota "..."` e grava uma linha em `meta["log"]`, uma entrada por
+dia: `{"dia": "2026-10-01", "xp": 15, "eventos": ["revisou ownership: acertou"], "nota": "Tópico 03 concluído"}`.
+O XP da ação soma no dia, e a `--nota` substitui a nota do dia. É daqui que saem o Diário e a grade
+de dias do painel. Em `add` e `fail`, `--pergunta`/`--resposta` novos substituem os guardados;
+ausentes, preservam.
 
 `--concept` é a chave de lookup — use o nome curto do conceito (2–4 palavras), consistente
 entre add/ok/fail (ex.: `ownership`, `slice capacity`). A saída é um JSON curto com `xp`,
@@ -90,4 +96,4 @@ Ficha: `build_ficha.py --kind glossario --title "Glossário — <tema>" --dir <d
 - **Streak:** dias consecutivos com atividade (tópico, revisão, prova, prática) somam;
   pular um dia zera (`best` fica salvo). O `streak_bump` é idempotente no mesmo dia.
 - **XP por tipo:** tópico concluído 10 · revisão acertada 5 · prova 10 · sessão de prática 5.
-- Aparecem como chips na sidebar (a `build_study_page.py` lê do `meta.json` automaticamente).
+- Aparecem como chips na sidebar e no painel (`estudo.html`), lidos do `meta.json` no build.

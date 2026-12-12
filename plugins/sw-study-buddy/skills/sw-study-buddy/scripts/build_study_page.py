@@ -7,7 +7,7 @@ Monta a "apostila viva" de um TEMA como UMA PAGINA POR TOPICO (modo Aprender):
 Gera:
   <dir>/topico-<seq>.html  -> uma pagina por topico COM conteudo (sidebar compartilhada,
                               hero, conteudo, e navegacao anterior/proximo)
-  <dir>/estudo.html        -> porta de entrada: redireciona pro topico atual
+  <dir>/estudo.html        -> porta de entrada: o painel do tema
 
 Identidade visual compartilhada em theme.py (tokens/base/blocos). Aqui fica so o LAYOUT
 da apostila (sidebar+trilha, reader bar, paginacao).
@@ -30,11 +30,11 @@ import argparse
 import html
 import json
 import os
-import re
 import sys
 from datetime import date
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import painel  # noqa: E402
 import theme  # noqa: E402
 
 ROOT_EXTRA = "  :root{--side-w:300px;--read-w:880px;}\n  html.collapsed{--side-w:74px;}\n"
@@ -223,20 +223,7 @@ PAGE = (
     + "</style>\n</head>\n<body>\n" + BODY + theme.JS + "\n" + APOSTILA_JS + "\n</body>\n</html>"
 )
 
-REDIRECT = """<!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8">
-<title>%%TITLE%% — Study Buddy</title>
-<script>location.replace("%%TARGET%%");</script>
-<meta http-equiv="refresh" content="0;url=%%TARGET%%">
-<style>body{font-family:system-ui,sans-serif;background:#0c1220;color:#aab4c8;display:grid;place-items:center;height:100vh;margin:0}</style>
-</head><body><p>Abrindo seu tópico atual… <a href="%%TARGET%%" style="color:#5b86f5">continuar</a></p></body></html>
-"""
-
 DEFAULT_ACCENT = "#2f6bf0"
-
-
-def _reading_time(frag):
-    return max(1, round(len(re.sub(r"<[^>]+>", " ", frag).split()) / 180))
 
 
 def _chips(meta, ret):
@@ -327,7 +314,7 @@ def build(d):
     for i, s in enumerate(content_seqs):
         t = by_seq[s]
         frag = frags[s]
-        rt = _reading_time(frag)
+        rt = painel.tempo_leitura(frag)
         meta_row = [f'<span class="d"><b>Tópico {s:02d}</b> de {total}</span>',
                     '<span class="dotmark"></span>', f'<span class="d">~{rt} min de leitura</span>']
         if known:
@@ -370,17 +357,9 @@ def build(d):
             f.write(page)
         written.append(out)
 
-    cur = next((t["seq"] for t in all_t if t["status"] == "current" and t["seq"] in have), None) \
-        or (content_seqs[0] if content_seqs else None)
     estudo = os.path.join(d, "estudo.html")
-    if cur:
-        page = REDIRECT.replace("%%TITLE%%", title_esc).replace("%%TARGET%%", f"topico-{cur}.html")
-    else:
-        page = ("<!DOCTYPE html><html lang='pt-BR'><head><meta charset='utf-8'><title>"
-                + title_esc + "</title></head><body style='font-family:system-ui;padding:40px'>"
-                "<p>Ainda sem tópicos com conteúdo. Comece o primeiro no chat.</p></body></html>")
     with open(estudo, "w", encoding="utf-8") as f:
-        f.write(page)
+        f.write(painel.render(painel.dados(d, date.today()), accent))
 
     print(estudo)
     for w in written:

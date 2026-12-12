@@ -2,7 +2,8 @@
 """
 Retenção do Study Buddy: repetição espaçada, pontos fracos, provas, streak e XP.
 
-Lê/escreve <dir>/meta.json nos campos `reviews`, `fracos`, `exams`, `streak` e `xp`.
+Lê/escreve <dir>/meta.json nos campos `reviews`, `fracos`, `exams`, `streak`, `xp` e `log`
+(uma entrada por dia de estudo, que o painel do tema mostra).
 NÃO edite esses campos à mão — use sempre este script (ele cuida de datas, intervalos
 e streak). O agente só interpreta a saída (JSON curto no stdout).
 
@@ -14,6 +15,8 @@ Uso:
   review.py --dir D --action done --concept "ownership"
   review.py --dir D --action exam --module 1 --score 4 --total 5 --missed "lifetimes" "drop order"
   review.py --dir D --action activity --xp 10
+  review.py --dir D --action add --topic 3 --concept "ownership" --pergunta "..." --resposta "..."
+  review.py --dir D --action activity --xp 10 --nota "Tópico 03 concluído"
 """
 import argparse
 import json
@@ -83,6 +86,31 @@ def out(action, meta, **extra):
     print(json.dumps(payload, ensure_ascii=False))
 
 
+def hoje():
+    return date.today()
+
+
+def registrar(meta, dia, evento, xp=0, nota=None):
+    """Uma entrada por dia em meta["log"]: eventos curtos, XP somado e a nota do dia."""
+    log = meta.setdefault("log", [])
+    e = next((x for x in log if x.get("dia") == dia), None)
+    if e is None:
+        e = {"dia": dia, "xp": 0, "eventos": [], "nota": ""}
+        log.append(e)
+    if evento:
+        e["eventos"].append(evento)
+    e["xp"] += xp
+    if nota:
+        e["nota"] = nota
+
+
+def _textos(r, args):
+    if args.pergunta:
+        r["pergunta"] = args.pergunta
+    if args.resposta:
+        r["resposta"] = args.resposta
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", required=True)
@@ -95,11 +123,14 @@ def main():
     ap.add_argument("--total", type=int, default=0)
     ap.add_argument("--missed", nargs="*", default=[])
     ap.add_argument("--xp", type=int, default=0)
+    ap.add_argument("--nota", default="")
+    ap.add_argument("--pergunta", default="")
+    ap.add_argument("--resposta", default="")
     args = ap.parse_args()
 
     d = os.path.expanduser(args.dir)
     meta = load(d)
-    today = date.today()
+    today = hoje()
     today_s = today.isoformat()
     tomorrow = (today + timedelta(days=1)).isoformat()
 
@@ -119,6 +150,8 @@ def main():
             meta.setdefault("reviews", []).append(
                 {"concept": args.concept, "topic": args.topic, "due": tomorrow,
                  "interval": 1, "strength": 0})
+        _textos(find_review(meta, args.concept), args)
+        registrar(meta, today_s, f"agendou revisão: {args.concept}", 0, args.nota)
         streak_bump(meta, today)
         save(d, meta)
         out("add", meta, concept=args.concept)
@@ -132,6 +165,7 @@ def main():
         r["due"] = (today + timedelta(days=r["interval"])).isoformat()
         remove_fracos(meta, args.concept)
         meta["xp"] = meta.get("xp", 0) + 5
+        registrar(meta, today_s, f"revisou {args.concept}: acertou", 5, args.nota)
         streak_bump(meta, today)
         save(d, meta)
         out("ok", meta, concept=args.concept, next_due=r["due"])
@@ -145,12 +179,15 @@ def main():
                 {"concept": args.concept, "topic": args.topic, "due": tomorrow,
                  "interval": 1, "strength": 0})
         add_fracos(meta, args.concept, r.get("topic", 0) if r else args.topic, today_s)
+        _textos(find_review(meta, args.concept), args)
+        registrar(meta, today_s, f"revisou {args.concept}: errou", 0, args.nota)
         streak_bump(meta, today)
         save(d, meta)
         out("fail", meta, concept=args.concept)
 
     elif args.action == "done":
         remove_fracos(meta, args.concept)
+        registrar(meta, today_s, f"superou o ponto fraco: {args.concept}", 0, args.nota)
         streak_bump(meta, today)
         save(d, meta)
         out("done", meta, concept=args.concept)
@@ -162,12 +199,14 @@ def main():
         for c in args.missed:
             add_fracos(meta, c, 0, today_s)
         meta["xp"] = meta.get("xp", 0) + 10
+        registrar(meta, today_s, f"prova do módulo {args.module}: {args.score}/{args.total}", 10, args.nota)
         streak_bump(meta, today)
         save(d, meta)
         out("exam", meta, module=args.module, score=f"{args.score}/{args.total}")
 
     elif args.action == "activity":
         meta["xp"] = meta.get("xp", 0) + args.xp
+        registrar(meta, today_s, "", args.xp, args.nota)
         streak_bump(meta, today)
         save(d, meta)
         out("activity", meta, xp_ganho=args.xp)

@@ -139,7 +139,7 @@ Para quando a pessoa quer dominar um tema de forma estruturada, partindo da base
 2. **Pesquise se precisar.** Para temas que você não domina com confiança ou que mudam rápido, consulte as docs oficiais antes de montar a trilha, para o currículo refletir a versão atual.
 3. **Monte a trilha.** Organize em **módulos (fases)** do básico ao avançado, cada um com seus **tópicos** (os itens de estudo). Use a profundidade como guia de granularidade (enxuto = menos tópicos amplos; detalhado = mais tópicos finos). Iniciante começa no primeiro tópico; avançado pula o que já domina. Apresente a trilha como índice e **dispare o `AskUserQuestion`** ("A trilha tá boa assim?") com opções **"Pode começar"** / **"Quero ajustar"** antes de mergulhar — a pessoa pode cortar ou reordenar (no "Other" ou no "Quero ajustar" ela diz o quê).
 4. **Ensine tópico a tópico.** Em cada tópico: explique o conceito (curto), mostre exemplo de código, e feche com uma checagem rápida ou um micro-exercício. **Pare e confirme antes do próximo tópico** — nunca despeje a trilha inteira de uma vez.
-5. **Atualize o progresso e a retenção.** Ao concluir um tópico, marque seu `status` como `done` no `meta.json` e regenere a página; anote em `progresso.md` o que foi visto e os pontos fracos; e registre a retenção (com acompanhamento ativo): `review.py --action add --topic <N> --concept "<conceito central do tópico>"` (agenda a revisão de 1 dia) + `review.py --action activity --xp 10` (streak + XP). Termos novos do tópico (1–3) vão pro `glossario.json` e você regenera a ficha de glossário.
+5. **Atualize o progresso e a retenção.** Ao concluir um tópico, marque seu `status` como `done` no `meta.json` e regenere a página; anote em `progresso.md` o que foi visto e os pontos fracos; e registre a retenção (com acompanhamento ativo): `review.py --action add --topic <N> --concept "<conceito central do tópico>" --pergunta "<pergunta curta>" --resposta "<resposta em 1-2 frases>"` (agenda a revisão de 1 dia; a pergunta e a resposta viram o cartão do painel) + `review.py --action activity --xp 10 --nota "Tópico <NN> concluído"` (streak, XP e a linha do dia no Diário). Termos novos do tópico (1–3) vão pro `glossario.json` e você regenera a ficha de glossário.
 
 ### Calibração de módulo
 
@@ -191,10 +191,26 @@ Hierarquia: **Tema → Módulo (fase) → Tópico (item de estudo)**. O tópico 
 
 - **Conteúdo por tópico:** escreva cada tópico como um fragmento HTML em `~/.claude/study-buddy/<tema>/topicos/NN.html`, onde `NN` é o número global do tópico na ordem da trilha (`01`, `02`, …). É só o miolo — o eyebrow (nome do módulo), o título e a meta do tópico são injetados a partir do `meta.json`. Use os blocos de `references/blocos.md` (callout, conceito-chave, comparação, codeblock com arquivo, exercício, quiz). Dentro do tópico, `<h3>` são apenas subseções de leitura.
 - **Metadados:** mantenha `~/.claude/study-buddy/<tema>/meta.json` com `title`, `level`, `started`, opcional `known`, `depth`, `accent` (cor do tema, ex.: `#2f6bf0`) e a lista `modules` — cada módulo com `n`, `title` (nome da fase) e `topics`, e cada tópico com `title` e `status` (`done`/`current`/`pending`). A numeração global dos tópicos (que casa com os arquivos `topicos/NN.html`) segue a ordem em que aparecem. Daqui sai a sidebar, o agrupamento por módulo e o progresso.
-- **Gerar/atualizar as páginas:** rode `python3 ~/.claude/skills/sw-study-buddy/scripts/build_study_page.py --dir ~/.claude/study-buddy/<tema>` toda vez que escrever um tópico novo ou mudar um status. Isso gera uma `topico-<seq>.html` por tópico com conteúdo **mais** uma `estudo.html` (porta de entrada que redireciona pro tópico `current`).
-- **Servir com live-reload:** uma vez por sessão, suba `python3 -m http.server 8787 --bind 127.0.0.1` dentro do diretório do tema (em background) e passe `http://127.0.0.1:8787/estudo.html` — ela leva sempre pro tópico atual. Cada página recarrega sozinha a cada rebuild; navegar entre tópicos preserva tema e estado da sidebar (localStorage).
+- **Gerar/atualizar as páginas:** rode `python3 ~/.claude/skills/sw-study-buddy/scripts/build_study_page.py --dir ~/.claude/study-buddy/<tema>` toda vez que escrever um tópico novo ou mudar um status. Isso gera uma `topico-<seq>.html` por tópico com conteúdo **mais** a `estudo.html`, o **painel do tema**: continuar de onde parou, trilha com filtros e busca, revisões em cartões, provas por módulo, diário com os dias de estudo e glossário. O painel lê só o `meta.json`, o `glossario.json` e os subtítulos dos tópicos; não grava nada.
+- **Servir com live-reload:** uma vez por sessão, suba `python3 -m http.server 8787 --bind 127.0.0.1` dentro do diretório do tema (em background) e passe `http://127.0.0.1:8787/estudo.html` — é o painel, com o tópico atual em destaque. Cada página recarrega sozinha a cada rebuild; navegar entre tópicos preserva tema e estado da sidebar (localStorage).
 
 O `meta.json` é a fonte de verdade da trilha: ao concluir um tópico, atualize seu `status` para `done` e regenere a página.
+
+### Pedidos vindos do painel
+
+O painel não grava nada: os botões que mudam dados copiam um pedido para a pessoa colar no chat.
+Cada pedido que começa com `Painel:` veio de um desses botões. Faça o que a tabela diz e termine
+sempre com `build_study_page.py`, para o painel mostrar o estado novo.
+
+| Pedido | O que fazer |
+|---|---|
+| `Painel: concluí o tópico NN de <tema>` | `status` do tópico vira `done` e o próximo vira `current` no `meta.json`; `review.py --action add` com o conceito central, `--pergunta` e `--resposta`; `review.py --action activity --xp 10 --nota "Tópico NN concluído"` |
+| `Painel: quero começar o tópico NN de <tema>` | o tópico vira `current` (o `current` anterior volta a `pending`); escreva `topicos/NN.html` e ensine |
+| `Painel: revisei "<conceito>" e acertei` | `review.py --action ok --concept "<conceito>"` |
+| `Painel: revisei "<conceito>" e errei` | `review.py --action fail --concept "<conceito>"`; explique o conceito de novo em 3-5 linhas |
+| `Painel: me revisa "<conceito>"` | faça a pergunta no chat; conforme a resposta, `ok` ou `fail` |
+| `Painel: quero a prova do módulo N` | aplique a prova do módulo; `review.py --action exam` com nota e erros |
+| `Painel: me explica o tópico NN de <tema>` | modo Explicar sobre o tópico |
 
 ### Perguntar à vontade durante a aula
 
@@ -259,7 +275,7 @@ Em todos: ajuste a dificuldade conforme a pessoa acerta ou erra, e registre os p
 
 Quando o acompanhamento está ativo, o diretório `~/.claude/study-buddy/<tema>/` guarda tudo: o `meta.json` (a trilha — módulos, tópicos e status), os `topicos/NN.html` (conteúdo) e o `progresso.md` (diário). Mantê-los simples e legíveis é de propósito: a pessoa vai querer abrir, editar e versionar no git.
 
-A **trilha vive no `meta.json`** (não há `trilha.md` separado): cada módulo é uma fase com seus tópicos, e o `status` de cada tópico (`done`/`current`/`pending`) é o estado de progresso. Ao concluir um tópico, atualize o `status` e regenere a página. O `meta.json` também carrega os campos de retenção — `reviews`, `fracos`, `exams`, `streak`, `xp` — que **só o `review.py` escreve** (valem como chips na sidebar); e o `<dir>/glossario.json` (termos do tema, vira a ficha de glossário).
+A **trilha vive no `meta.json`** (não há `trilha.md` separado): cada módulo é uma fase com seus tópicos, e o `status` de cada tópico (`done`/`current`/`pending`) é o estado de progresso. Ao concluir um tópico, atualize o `status` e regenere a página. O `meta.json` também carrega os campos de retenção — `reviews`, `fracos`, `exams`, `streak`, `xp` e `log` (uma linha por dia de estudo) — que **só o `review.py` escreve** (alimentam o painel e os chips da sidebar); e o `<dir>/glossario.json` (termos do tema, vira a ficha de glossário).
 
 **`progresso.md`** — o diário de bordo, do mais recente para o mais antigo:
 

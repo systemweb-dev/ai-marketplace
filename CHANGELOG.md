@@ -8,6 +8,13 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
 ## [Não publicado]
 
 ### Alterado
+- `sw-study-buddy` v0.3.0: o `estudo.html` deixa de redirecionar e vira o painel do tema, com
+  sete páginas (painel, trilha, revisões, provas, diário, glossário e tópico), menu lateral e
+  claro/escuro. Mostra onde continuar, o progresso por módulo, as revisões vencidas no dia em que
+  a página abre e os pontos fracos. As ações que mudam dados copiam um pedido pronto para colar no
+  chat, e o `SKILL.md` diz ao tutor o que fazer com cada um. O `review.py` passa a gravar o
+  histórico de cada dia (`log`) e a pergunta e a resposta dos cartões de revisão. Primeira suíte de
+  testes da skill.
 - `sw-codebase-guide` v0.17.0: o documento mostra a estrutura do projeto e a conexão entre as
   partes, pronto mesmo sem interpretação. As pastas viram cartões agrupados pelo papel (por
   onde o sistema é chamado, o coração, o meio), as conexões saem em setas com as 8 ligações
