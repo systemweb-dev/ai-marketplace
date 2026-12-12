@@ -30,7 +30,7 @@ def preparar(tmp_path, **ajustes):
     return tmp_path
 
 
-def imprimir_com_narrativa(dir_saida, narrativa, estilo='escuro', afirmacoes=None):
+def imprimir_com_narrativa(dir_saida, narrativa, estilo='claro', afirmacoes=None):
     """Chama o construtor direto: o `render.py` recebe a narrativa já lida pelo
     `build.py`, e montar um `interpretation.toml` válido só para testar o título
     acoplaria este teste a todas as guardas do parser."""
@@ -131,19 +131,6 @@ def test_recorte_aparece_no_topo(tmp_path):
     html = (tmp_path / 'readme.html').read_text()
     # Assert
     assert 'Recorte' in html and 'app' in html
-
-
-def test_os_dois_estilos_saem_diferentes(tmp_path):
-    # Arrange — o dono escolheu oferecer os dois; são paletas e tipografias próprias
-    preparar(tmp_path)
-    # Act
-    imprimir(tmp_path, '--estilo', 'escuro')
-    escuro = (tmp_path / 'readme.html').read_text()
-    imprimir(tmp_path, '--estilo', 'brutalista')
-    brutalista = (tmp_path / 'readme.html').read_text()
-    # Assert — mesmo conteúdo, vestimenta diferente
-    assert escuro != brutalista
-    assert 'Retrato do projeto' in escuro and 'Retrato do projeto' in brutalista
 
 
 def test_estilo_invalido_para_com_motivo(tmp_path):
@@ -537,3 +524,151 @@ def test_as_classes_do_bloco_de_mudanca_existem_no_estilo():
     # Assert
     assert '.mudou' in css
     assert '[data-sinal="entrou"]' in css and '[data-sinal="saiu"]' in css
+
+
+def _projeto_php(raiz):
+    """5 controllers herdando de Controller e usando o mesmo model: dá padrão
+    (herança e tipo), ficha (o model) e organização — sem interpretação nenhuma."""
+    (raiz / 'composer.json').write_text('{"autoload":{"psr-4":{"App\\\\":"app/"}}}')
+    c = raiz / 'app' / 'Http' / 'Controllers'
+    m = raiz / 'app' / 'Models'
+    c.mkdir(parents=True)
+    m.mkdir(parents=True)
+    (m / 'Pedido.php').write_text('<?php\nnamespace App\\Models;\nclass Pedido {}\n')
+    for i in range(5):
+        (c / f'P{i}Controller.php').write_text(
+            f'<?php\nnamespace App\\Http\\Controllers;\nuse App\\Models\\Pedido;\n'
+            f'class P{i}Controller extends Controller {{\n public function index() {{ return Pedido::class; }}\n}}\n')
+    return raiz
+
+
+def _sem_interpretacao(tmp_path):
+    proj = _projeto_php(tmp_path / 'proj')
+    saida = tmp_path / 'out'
+    varrer(proj, saida)
+    return saida, proj
+
+
+def test_painel_com_interpretacao_vazia_traz_os_fatos(tmp_path):
+    # Arrange
+    (tmp_path / 'proj').mkdir()
+    base, proj = _sem_interpretacao(tmp_path)
+    # Act
+    r = imprimir(base, '--raiz', str(proj))
+    html = (base / 'readme.html').read_text()
+    # Assert — as 4 seções de fatos, sem o agente ter escrito nada
+    assert r.returncode == 0, r.stderr
+    for sid in ('organizacao', 'conexoes', 'padroes', 'classes'):
+        assert f'id="{sid}"' in html, sid
+    assert 'class="pasta' in html and 'id="dados-painel"' in html
+    assert 'Falta escrever' in html
+
+
+def test_html_sem_caminho_absoluto(tmp_path):
+    # Arrange
+    (tmp_path / 'proj').mkdir()
+    base, raiz = _sem_interpretacao(tmp_path)
+    # Act
+    imprimir(base, '--raiz', str(raiz))
+    html = (base / 'readme.html').read_text()
+    # Assert
+    assert str(raiz.resolve()) not in html
+
+
+def test_codigo_embutido_sem_segredo(tmp_path):
+    # Arrange — copia a fixture e planta um segredo literal num arquivo de código
+    import shutil
+    proj = tmp_path / 'proj'
+    shutil.copytree(FIXTURES / 'polyglot_with_code', proj)
+    alvo = next(p for p in proj.rglob('*.py') if 'test' not in p.name)
+    alvo.write_text(alvo.read_text() + "\nAPI_TOKEN = 'segredo123xyz'\n")
+    saida = tmp_path / 'out'
+    varrer(proj, saida)
+    # Act
+    imprimir(saida, '--raiz', str(proj))
+    html = (saida / 'readme.html').read_text()
+    # Assert
+    assert 'segredo123xyz' not in html
+    assert "API_TOKEN = '••••••'" in html
+
+
+def test_os_dois_temas_abrem_diferente(tmp_path):
+    # Arrange
+    preparar(tmp_path)
+    # Act
+    imprimir(tmp_path, '--estilo', 'claro')
+    claro = (tmp_path / 'readme.html').read_text()
+    imprimir(tmp_path, '--estilo', 'escuro')
+    escuro = (tmp_path / 'readme.html').read_text()
+    r = imprimir(tmp_path, '--estilo', 'brutalista')
+    # Assert
+    assert 'data-tema="claro"' in claro and 'data-tema="escuro"' in escuro
+    assert r.returncode == 2
+
+
+import re as _re
+import shutil as _shutil
+
+
+def test_pdf_esconde_painel_lateral_e_modal():
+    # Arrange
+    css = (RAIZ_SKILL / 'assets' / 'painel.css').read_text()
+    # Act
+    impressao = ''.join(_re.findall(r'@media print\s*\{(.*?)\n\}', css, _re.S))
+    # Assert
+    assert '.gaveta' in impressao and '.modal-fundo' in impressao
+    assert 'display: none' in impressao
+
+
+def test_painel_js_tem_sintaxe_valida():
+    # Arrange
+    node = _shutil.which('node')
+    if not node:
+        import pytest
+        pytest.skip('node não instalado')
+    js = (RAIZ_SKILL / 'assets' / 'painel.js').read_text()
+    # Act
+    r = subprocess.run([node, '-e', 'new Function(require("fs").readFileSync(0, "utf8"))'],
+                       input=js, capture_output=True, text=True)
+    # Assert
+    assert r.returncode == 0, r.stderr
+
+
+def test_versao_de_impressao_sai_clara_com_o_anexo_aberto_e_sem_codigo(tmp_path):
+    # Arrange
+    preparar(tmp_path)
+    sys.path.insert(0, str(RAIZ_SKILL / 'scripts'))
+    import render as mod
+    inv = json.loads((tmp_path / 'inventory.json').read_text())
+    # Act — pedido no escuro, com código: a versão do PDF ignora os dois
+    html = mod.construir(inv, [], [], 'escuro', codigo={'a.py': {'texto': 'x', 'escondidos': 0}},
+                         para_impressao=True)
+    # Assert
+    assert '<body data-tema="claro">' in html
+    assert '<details class="tecnico cx" id="detalhe" open>' in html
+    assert '"a.py"' not in html
+
+
+def test_impressao_vence_o_tema_escuro_e_redefine_todos_os_tokens():
+    # Arrange — `body {}` (0,0,1) perdia para `[data-tema="escuro"]` (0,1,0)
+    css = (RAIZ_SKILL / 'assets' / 'painel.css').read_text()
+    estilo = (RAIZ_SKILL / 'assets' / 'style.css').read_text()
+    claro = re.search(r'\[data-tema="claro"\]\s*\{(.*?)\}', estilo, re.S).group(1)
+    tokens = set(re.findall(r'(--[\w-]+):', claro)) - {'--mono'}
+    # Act
+    impressao = re.search(r'@media print\s*\{(.*?)\n\}', css, re.S).group(1)
+    # Assert
+    assert re.search(r'body\[data-tema\]\s*\{', impressao)
+    assert tokens <= set(re.findall(r'(--[\w-]+):', impressao))
+
+
+def test_avisa_quando_nenhum_codigo_foi_lido(tmp_path):
+    # Arrange — `--raiz` apontando para um lugar sem o projeto
+    preparar(tmp_path)
+    vazio = tmp_path / 'vazio'
+    vazio.mkdir()
+    # Act
+    r = imprimir(tmp_path, '--raiz', str(vazio))
+    # Assert
+    assert r.returncode == 0
+    assert 'nenhum arquivo de código foi lido' in r.stderr

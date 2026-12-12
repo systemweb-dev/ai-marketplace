@@ -311,3 +311,18 @@ def test_php_declara_que_nao_tem_arquivo_de_pasta():
     # Act / Assert
     assert php.ARQUIVO_DE_PASTA is None
     assert php.NOME_PURO_PODE_SER_INTERNO is False
+
+
+from lib.languages import php as php_mod
+
+
+def test_implicitos_ignora_self_static_parent_qualificado_e_o_que_veio_por_use():
+    # Arrange
+    texto = ('<?php\nnamespace App\\M;\nuse App\\Outro\\Pedido;\nuse App\\X\\Y as Apelido;\n'
+             'class A extends Base implements Um, \\Global\\Dois {\n'
+             '  function f() { self::x(); static::y(); parent::z(); Pedido::a();\n'
+             '    Apelido::b(); \\Fora\\C::d(); Cliente::e(); return new Nota(); }\n}\n')
+    # Act
+    nomes = php_mod.implicitos(texto)
+    # Assert
+    assert nomes == ['Base', 'Cliente', 'Nota', 'Um']

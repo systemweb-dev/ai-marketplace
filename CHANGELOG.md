@@ -7,6 +7,17 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
 
 ## [Não publicado]
 
+### Alterado
+- `sw-codebase-guide` v0.17.0: o documento mostra a estrutura do projeto e a conexão entre as
+  partes, pronto mesmo sem interpretação. As pastas viram cartões agrupados pelo papel (por
+  onde o sistema é chamado, o coração, o meio), as conexões saem em setas com as 8 ligações
+  mais fortes e numa tabela de quem usa quem, e entram os padrões do projeto e as fichas das
+  classes centrais. O painel HTML abre cada pasta e cada arquivo num painel lateral (o que
+  faz, quando entra em ação, cuidado ao mexer), mostra o código com segredo mascarado, tem
+  tema claro e escuro e exporta PDF, PNG e SVG. O PHP passa a enxergar classe do mesmo
+  namespace usada sem `use`, e `scheduler/` conta como porta de entrada. A SKILL.md caiu de
+  583 para 289 linhas, com o detalhe em `references/`.
+
 ### Removido
 - `sw-flow-diagram`: saiu do marketplace. As skills que a citavam como fronteira ou sugestão
   (`sw-brainstorming` v0.9.1, `sw-screencast` v0.5.1, `sw-frontend-mockup-preview` v0.8.2 e

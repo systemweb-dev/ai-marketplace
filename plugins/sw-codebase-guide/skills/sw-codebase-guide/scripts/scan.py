@@ -19,8 +19,10 @@ from lib import (areas, boot, features, history, imports, judge,  # noqa: E402
                  trail as mod_trail,
                  scope as mod_scope, stacks, surface, texts,
                  textual, redact)
+from lib import arquivos as mod_arquivos  # noqa: E402
+from lib import estrutura as mod_estrutura  # noqa: E402
 
-VERSAO = 1
+VERSAO = 2
 MAX_SIMBOLOS = 300      # teto para não varrer o repo inteiro por símbolo
 
 
@@ -138,6 +140,10 @@ def apurar(projeto: Path, recorte=None, pronto=None) -> dict:
         'risco': judge.risco_visivel(inventario, history.rastreados(projeto)),
         'dossie': judge.dossie_de_decisao(inventario),
     }
+    # `arquivos` lê o fonte (o scan já abre cada arquivo); `estrutura` é função pura
+    # do que já está no inventário, e vem depois do perigo porque as fichas o usam
+    inventario['arquivos'] = mod_arquivos.ler(projeto, inventario['arvore'])
+    inventario['estrutura'] = mod_estrutura.calcular(inventario)
     # a data da última mudança de cada arquivo fica no inventário porque é ela que
     # envelhece uma resposta humana: respondido em outubro, arquivo mexido em
     # dezembro, a pergunta pode ter voltado a valer

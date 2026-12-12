@@ -55,7 +55,7 @@ TETO_DO_CENTRO = 3
 TETO_DE_ITENS = 8
 
 SECOES = ('como-entrar', 'depende-de', 'o-que-faz', 'superficie')
-PARTES = ('o-que-e', 'percurso', 'mapa', 'orientacoes')
+PARTES = ('o-que-e', 'percurso', 'orientacoes')      # `mapa` e `padroes` são opcionais
 
 TITULO_DA_PARTE = {
     'o-que-e': 'O que o produto faz',
@@ -231,19 +231,19 @@ def _secoes_vazias(ctx: dict) -> dict | None:
 
 
 def _partes_vazias(ctx: dict) -> dict | None:
-    """Parte das quatro que a narrativa não escreveu."""
+    """Parte obrigatória que a narrativa não escreveu."""
     nar = ctx['narrativa']
     if not nar:
         return {'chave': 'partes-vazias',
                 'titulo': 'a interpretação não tem narrativa',
-                'itens': ['o `readme.md` e o `readme.html` saem sem as quatro partes'],
-                'conserto': 'escreva as quatro partes: ' + ' · '.join(PARTES)}
+                'itens': ['o `readme.md` e o `readme.html` saem sem as três partes'],
+                'conserto': 'escreva as três partes: ' + ' · '.join(PARTES)}
     faltam = [p for p in PARTES if not any(b.get('parte') == p for b in nar)]
     if not faltam:
         return None
     return {
         'chave': 'partes-vazias',
-        'titulo': f'{len(faltam)} das quatro partes da narrativa sem bloco nenhum',
+        'titulo': f'{len(faltam)} das três partes obrigatórias sem bloco nenhum',
         'itens': [f'`{p}` — "{TITULO_DA_PARTE[p]}" sai vazia' for p in faltam],
         'conserto': 'escreva ao menos um bloco de cada parte',
     }
@@ -351,8 +351,26 @@ def _centro(ctx: dict) -> dict | None:
     }
 
 
+def _arquivos_sem_explicacao(ctx: dict) -> dict | None:
+    """Arquivo central que o agente não explicou. Aviso, não recusa: o painel mostra
+    uma frase calculada no lugar, marcada como tal. Só os de `estrutura.explicar` são
+    cobrados; o resto pode ser explicado, mas não é exigido."""
+    todos = sorted((ctx['inv'].get('estrutura') or {}).get('explicar') or [])
+    faltam = [c for c in todos if c not in ctx['explicados']]
+    if not todos or not faltam:
+        return None
+    return {
+        'chave': 'arquivos-sem-explicacao',
+        'titulo': f'{len(faltam)} de {len(todos)} arquivos centrais sem explicação',
+        'itens': [f'`{c}`' for c in faltam[:TETO_DE_ITENS]],
+        'conserto': ('escreva um [[arquivo]] com caminho, faz, quando e cuidado para '
+                     'cada um (a lista completa está em estrutura.explicar)'),
+    }
+
+
 CONFERENCIAS = (_saida_da_skill, _linha_sem_conteudo, _secoes_vazias,
-                _partes_vazias, _percurso_plano, _perigo, _centro)
+                _partes_vazias, _percurso_plano, _perigo, _centro,
+                _arquivos_sem_explicacao)
 
 
 def conferir(inv: dict, dados: dict, projeto: Path | None = None,
@@ -375,6 +393,7 @@ def conferir(inv: dict, dados: dict, projeto: Path | None = None,
                           and (inv.get('imports') or {}).get('arestas')),
         'tem_git': bool(inv.get('mudanca_por_arquivo')),
         'teto_da_pasta': teto_da_pasta, 'teto_do_centro': teto_do_centro,
+        'explicados': {a.get('caminho') for a in dados.get('arquivo') or []},
     }
     achados = [a for a in (c(ctx) for c in CONFERENCIAS) if a]
     return {

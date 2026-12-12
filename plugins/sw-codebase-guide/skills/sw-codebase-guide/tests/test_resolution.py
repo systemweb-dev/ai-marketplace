@@ -284,3 +284,25 @@ def test_relativo_que_aponta_para_pasta_podada_e_externo_e_nao_pendurado():
     assert aponta_para_podado('backend/jobs/job.php', './../vendor/autoload.php')
     assert aponta_para_podado('app/x.js', '../node_modules/pacote/index.js')
     assert not aponta_para_podado('app/x.php', './irmao.php')
+
+
+from lib.resolution import taxa
+
+
+def test_mesmo_namespace_conta_como_resolvido():
+    # Arrange
+    c = {'relativos': 1, 'sufixo_unico': 0, 'base_provada': 0, 'config_conferida': 0,
+         'mesmo_namespace': 3, 'externos': 9, 'ambiguos': 1, 'pendurados': 0,
+         'nao_resolvidos': 0}
+    # Act
+    resolvidos, denominador = taxa(c)
+    # Assert — externos fica fora dos dois lados
+    assert (resolvidos, denominador) == (4, 5)
+
+
+def test_inventario_antigo_sem_o_balde_novo_nao_quebra():
+    # Arrange
+    c = {'relativos': 1, 'sufixo_unico': 0, 'base_provada': 0, 'config_conferida': 0,
+         'externos': 0, 'ambiguos': 0, 'pendurados': 1, 'nao_resolvidos': 0}
+    # Act / Assert
+    assert taxa(c) == (1, 2)

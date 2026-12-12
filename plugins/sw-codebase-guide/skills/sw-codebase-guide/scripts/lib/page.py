@@ -29,6 +29,7 @@ import re
 from lib import changes
 from lib import judge as _judge
 from lib import questions as _questions
+from lib.estrutura import camadas_da_matriz
 from lib import resolution as _resolution
 from lib import trail as _trail
 from lib.tree import ATIVOS, NAO_E_CODIGO, eh_codigo  # noqa: F401
@@ -67,12 +68,14 @@ def _tag(nivel: str) -> str:
     return f'<span class="tag" data-n="{nivel}">{NIVEIS.get(nivel, nivel)}</span>'
 
 
-def _bloco(titulo, nivel_conf, pergunta, corpo, classe='n2', largo=False, rodape=''):
+def _bloco(titulo, nivel_conf, pergunta, corpo, classe='n2', largo=False, rodape='',
+           ident=''):
     largura = ' largo' if largo else ''
     etiqueta = f' {_tag(nivel_conf)}' if nivel_conf else ''
     sub = f'<p class="sub">{pergunta}</p>' if pergunta else ''
     pe = f'<p class="leg">{rodape}</p>' if rodape else ''
-    return (f'<section class="bloco{largura} {classe}">'
+    ide = f' id="{ident}"' if ident else ''
+    return (f'<section class="bloco{largura} {classe}"{ide}>'
             f'<h2>{titulo}{etiqueta}</h2>{sub}{corpo}{pe}</section>')
 
 
@@ -287,7 +290,7 @@ def bloco_como_rodar(inv: dict) -> str:
               'o que é indício e não prova. A lista inteira está aí para discordar.'
               if deducao else '')
     return _bloco('Como rodar', nivel, 'Como eu subo isto na minha máquina?',
-                  ''.join(partes), largo=True, rodape=rodape)
+                  ''.join(partes), largo=True, rodape=rodape, ident='como-rodar')
 
 def _nomes(item: dict) -> str:
     """Os nomes de um item de mudança. O par é unido por « e », nunca por « + »:
@@ -463,7 +466,7 @@ def bloco_lacunas(afirmacoes: list, derivadas: list | None = None) -> str:
                   'O que o código não respondeu. É a pauta da conversa com quem '
                   'conhece o sistema.',
                   f'<ul class="abertas">{corpo}</ul>',
-                  classe='n1 lacuna', largo=True)
+                  classe='n1 lacuna', largo=True, ident='perguntas')
 
 
 # ───────────────── as quatro partes da narrativa, em HTML ─────────────────
@@ -492,7 +495,7 @@ def bloco_o_que_e(narrativa: list) -> str:
                           f'<cite>{e(b.get("fonte", ""))}</cite></blockquote>')
     return _bloco('O que o produto faz', 'declarado',
                   'O que está escrito por quem construiu, com a citação ao lado.',
-                  ''.join(partes), classe='n1', largo=True)
+                  ''.join(partes), classe='n1', largo=True, ident='o-que-e')
 
 
 def bloco_fatia(inv: dict) -> str:
@@ -554,12 +557,9 @@ def bloco_percurso(narrativa: list) -> str:
     """
     blocos = _por_parte(narrativa, 'percurso')
     if not blocos:
-        # o markdown imprime "a interpretação não escreveu esta parte" e o HTML
-        # omitia: dois documentos do mesmo material dizendo coisas diferentes
-        return _bloco('O percurso de uma funcionalidade', 'lacuna',
-                      'Esta parte não foi escrita.',
-                      '<p class="aviso">A interpretação não escreveu esta parte.</p>',
-                      classe='n3')
+        # vazia some daqui e entra em "Falta escrever" — o mesmo nos dois
+        # documentos, que é o que a paridade exige
+        return ''
     passos = _trail.em_passos(blocos)
     itens = []
     for i, p in enumerate(passos, 1):
@@ -596,37 +596,19 @@ def bloco_percurso(narrativa: list) -> str:
                 f'{"fronteira" if quantas == 1 else "fronteiras"} — '
                 f'e onde a leitura parou.')
     return _bloco('O percurso de uma funcionalidade', 'deducao', pergunta,
-                  corpo, classe='n1', largo=True, rodape=rodape)
-
-
-def bloco_mapa(narrativa: list) -> str:
-    blocos = _por_parte(narrativa, 'mapa')
-    if not blocos:
-        # o markdown imprime "a interpretação não escreveu esta parte" e o HTML
-        # omitia: dois documentos do mesmo material dizendo coisas diferentes
-        return _bloco('Onde ficam as coisas', 'lacuna',
-                      'Esta parte não foi escrita.',
-                      '<p class="aviso">A interpretação não escreveu esta parte.</p>',
-                      classe='n3')
-    return _bloco('Onde ficam as coisas', 'deducao',
-                  'Em que pasta procurar o que você veio mexer.',
-                  ''.join(f'<p>{citacao(b["texto"])}</p>' for b in blocos),
-                  classe='n2', largo=True)
+                  corpo, classe='n1', largo=True, rodape=rodape, ident='percurso')
 
 
 def bloco_orientacoes(narrativa: list) -> str:
     blocos = _por_parte(narrativa, 'orientacoes')
     if not blocos:
-        # o markdown imprime "a interpretação não escreveu esta parte" e o HTML
-        # omitia: dois documentos do mesmo material dizendo coisas diferentes
-        return _bloco('Para mexer', 'lacuna',
-                      'Esta parte não foi escrita.',
-                      '<p class="aviso">A interpretação não escreveu esta parte.</p>',
-                      classe='n3')
+        # vazia some daqui e entra em "Falta escrever" — o mesmo nos dois
+        # documentos, que é o que a paridade exige
+        return ''
     return _bloco('Para mexer', 'deducao',
                   'O que saber antes de abrir o editor.',
                   ''.join(f'<p>{citacao(b["texto"])}</p>' for b in blocos),
-                  classe='n1', largo=True)
+                  classe='n1', largo=True, ident='orientacoes')
 
 
 def bloco_resolucao(inv: dict) -> str:
@@ -642,10 +624,7 @@ def bloco_resolucao(inv: dict) -> str:
         return ''
     linhas = []
     for linguagem, c in sorted(resolucao.items()):
-        resolvidos = (c['relativos'] + c['sufixo_unico'] + c['base_provada']
-                      + c['config_conferida'])
-        denominador = (resolvidos + c['ambiguos'] + c['pendurados']
-                       + c['nao_resolvidos'])
+        resolvidos, denominador = _resolution.taxa(c)
         quanto = (f'{_resolution.pct_honesto(resolvidos, denominador)}%'
                   if denominador else '—')
         detalhe = (f'{resolvidos} de {denominador} imports internos. '
@@ -737,3 +716,157 @@ def bloco_respondido(respostas: list) -> str:
                   rodape='Isto sobrevive à regeração: é o único arquivo da skill que não '
                          'se refaz sozinho. A resposta volta a ser destacada se o arquivo '
                          'mudar depois dela — invalidação por evidência, não por prazo.')
+
+
+# ─────────── a estrutura: organização, conexões, padrões, fichas ───────────
+
+PAPEIS = (('entrada', 'Por onde o sistema é chamado',
+           'Recebem a requisição, o job ou o comando. Quem mais as usa aparece no cartão.'),
+          ('coracao', 'O coração',
+           'Usadas por 15% ou mais dos arquivos que importam algo. Mudança aqui se espalha.'),
+          ('meio', 'No meio do caminho', 'Usam outras partes e também são usadas.'))
+
+
+def _ver(tipo: str, chave: str) -> str:
+    return f'data-ver="{tipo}:{e(chave)}" tabindex="0"'
+
+
+def _cartao_pasta(c: dict, maximo: int, amostra: list) -> str:
+    barra = '' if c['papel'] == 'entrada' else (
+        f'<div class="p-medida"><span>usada por</span><em><i style="width:'
+        f'{max(4 if c["usada_por"] else 0, 100 * c["usada_por"] // max(maximo, 1))}%"></i>'
+        f'</em><b>{c["usada_por"]}</b></div>')
+    usa = ''.join(f'<span class="chip"><code>{e(b)}</code><small>{n}</small></span>'
+                  for b, n in c['usa'][:3])
+    return (f'<article class="pasta cx ver" {_ver("camada", c["nome"])} '
+            f'style="--cor:var(--c-{c["papel"]})"><header><span class="p-nome">'
+            f'{e(c["nome"])}/</span><span class="p-qtd">{c["arquivos"]} arq.</span></header>'
+            f'{barra}' + (f'<p class="p-usa"><span>usa</span>{usa}</p>' if usa else '')
+            + '<p class="p-arqs">' + ''.join(f'<span>{e(Path(f).name)}</span>' for f in amostra)
+            + '</p></article>')
+
+
+def bloco_organizacao(inv: dict, narrativa: list) -> str:
+    est = inv.get('estrutura') or {}
+    if not est.get('aplicacoes'):
+        return ''
+    dependentes = Counter(a['para'] for a in (inv.get('imports') or {}).get('arestas', []))
+    camada_de = est.get('camada_de') or {}
+    partes = []
+    for app in est['aplicacoes']:
+        maximo = max((c['usada_por'] for c in app['camadas']), default=1)
+        if len(est['aplicacoes']) > 1:
+            partes.append(f'<h3 class="app">{e(app["raiz"])}</h3>')
+        for papel, titulo, regra in PAPEIS:
+            cs = [c for c in app['camadas'] if c['papel'] == papel]
+            if not cs:
+                continue
+            cards = ''.join(_cartao_pasta(c, maximo, sorted(
+                (f for f, k in camada_de.items() if k == c['nome']),
+                key=lambda f: (-dependentes[f], f))[:3]) for c in cs)
+            partes.append(f'<div class="grupo"><div class="g-topo"><h3><i style="background:'
+                          f'var(--c-{papel})"></i>{titulo}<span>{len(cs)}</span></h3>'
+                          f'<p>{regra}</p></div><div class="pastas">{cards}</div></div>')
+        fora = [c for c in app['camadas'] if c['papel'] == 'fora']
+        if fora:
+            partes.append('<p class="fora">Fora do grafo, sem import ligando ao resto: '
+                          + ', '.join(f'<code class="ver" {_ver("camada", c["nome"])}>'
+                                      f'{e(c["nome"])}/</code> ({c["arquivos"]})' for c in fora)
+                          + '.</p>')
+    soltos = est.get('fora_de_aplicacao') or []
+    if soltos:
+        partes.append(f'<p class="fora">Fora de qualquer aplicação ({len(soltos)}): '
+                      + ', '.join(f'<code>{e(c)}</code>' for c in soltos[:8])
+                      + (f' e mais {len(soltos) - 8}' if len(soltos) > 8 else '') + '.</p>')
+    nota = ''.join(f'<div class="nota"><p class="autor">Onde ficam as coisas · nota do agente</p>'
+                   f'{citacao(b["texto"])}</div>' for b in _por_parte(narrativa, 'mapa'))
+    return (f'<section class="sec" id="organizacao"><h2>Como está organizado</h2>'
+            f'<p class="regra">Cada pasta ganha um papel pelo jeito que é usada. Clique em '
+            f'qualquer uma para ver o que ela faz.</p>{"".join(partes)}{nota}</section>')
+
+
+def bloco_conexoes(inv: dict) -> str:
+    est = inv.get('estrutura') or {}
+    if not est.get('aplicacoes'):
+        return ''
+    tabelas = []
+    for app in est['aplicacoes']:
+        nomes, omitidas = camadas_da_matriz(app)
+        par = {(a, b): n for a, b, n in app['ligacoes']}
+        ciclo = {tuple(x) for x in app['ciclos']} | {(b, a) for a, b in app['ciclos']}
+        # só linha que usa alguém e só coluna que é usada: o resto seria tabela vazia
+        cols = [b for b in nomes if any((a, b) in par for a in nomes)]
+        rows = [a for a in nomes if any((a, b) in par for b in nomes)]
+        maior = max((par[(a, b)] for a in rows for b in cols if (a, b) in par), default=1)
+        cab = ''.join(f'<th scope="col"><span>{e(n)}</span></th>' for n in cols)
+        linhas = ''.join(
+            f'<tr><th scope="row">{e(a)}</th>' + ''.join(
+                (f'<td class="ver{" ciclo" if (a, b) in ciclo else ""}" '
+                 f'style="--forca:{10 + 70 * par[(a, b)] // maior}%" '
+                 f'{_ver("lig", a + "|" + b)}>{par[(a, b)]}</td>') if (a, b) in par
+                else '<td class="vazia">·</td>' for b in cols) + '</tr>' for a in rows)
+        tabelas.append((f'<h3 class="app">{e(app["raiz"])}</h3>' if len(est['aplicacoes']) > 1 else '')
+                       + f'<div class="diag cx" data-diag data-app="{e(app["raiz"])}"></div>'
+                       f'<div class="matriz-wrap cx"><table class="matriz"><thead><tr><th></th>'
+                       f'{cab}</tr></thead><tbody>{linhas}</tbody></table></div>'
+                       + (f'<p class="regra">A tabela fica com as {len(nomes)} pastas mais '
+                          f'ligadas. De fora: {", ".join(e(n) for n in omitidas)}; a tabela '
+                          f'inteira está no <code>readme.md</code>.</p>' if omitidas else ''))
+    lacunas = ''.join(f'<p class="aviso">{e(l["linguagem"])}: {e(l["motivo"])}</p>'
+                      for l in est.get('lacunas', []))
+    return (f'<section class="sec" id="conexoes"><h2>Como as partes se conectam</h2>'
+            f'<p class="regra">O desenho mostra só as 8 ligações mais fortes; a tabela, quem usa '
+            f'quem entre as pastas. Números em destaque: as duas pastas se usam.</p>{"".join(tabelas)}{lacunas}'
+            f'</section>')
+
+
+def bloco_padroes(inv: dict, narrativa: list) -> str:
+    padroes = (inv.get('estrutura') or {}).get('padroes') or []
+    if not padroes:
+        return ''
+    texto = {b['padrao']: b['texto'] for b in _por_parte(narrativa, 'padroes')}
+    cards = ''.join(
+        f'<article class="padrao cx"><header><h3>{e(texto[p["id"]].split(":")[0]) if p["id"] in texto else e(p["evidencia"])}</h3>'
+        f'<p class="evid">{e(p["evidencia"])}</p></header>'
+        + (f'<p>{citacao(texto[p["id"]])}</p>' if p['id'] in texto else '')
+        + '<div class="onde"><span>Onde ver</span>'
+        + ''.join(f'<code class="ver" {_ver("arquivo", x)}>{e(x)}</code>' for x in p['exemplos'])
+        + '</div></article>' for p in padroes)
+    return (f'<section class="sec" id="padroes"><h2>Padrões do projeto</h2><p class="regra">O '
+            f'jeito que este código costuma resolver as coisas, medido pela herança, pelo nome '
+            f'e pela pasta.</p><div class="padroes">{cards}</div></section>')
+
+
+def bloco_fichas(inv: dict) -> str:
+    fichas = (inv.get('estrutura') or {}).get('fichas') or []
+    if not fichas:
+        return ''
+    cards = []
+    for f in fichas:
+        maximo = f['por_camada'][0][1] if f['por_camada'] else 1
+        barras = ''.join(f'<div><span>{e(c)}</span><em style="width:{100 * n // maximo}%"></em>'
+                         f'<b>{n}</b></div>' for c, n in f['por_camada'][:4])
+        cards.append(f'<article class="ficha cx ver" {_ver("arquivo", f["caminho"])} '
+                     f'data-camada="{e(f["camada"])}"><h3>{e(Path(f["caminho"]).name)}</h3>'
+                     f'<p class="mono">{e(f["caminho"])}</p><p>usada por <b>{f["usada_por"]}'
+                     f'</b> arquivos · usa {len(f["usa"])}</p><div class="bar">{barras}</div>'
+                     f'</article>')
+    return (f'<section class="sec" id="classes"><h2>As classes centrais</h2><p class="regra">'
+            f'As mais importadas e as do mapa de perigo.</p><div class="fichas">'
+            f'{"".join(cards)}</div></section>')
+
+
+def bloco_falta_escrever(narrativa: list, obrigatorias: tuple, titulos: dict) -> str:
+    faltam = [p for p in obrigatorias if not _por_parte(narrativa, p)]
+    if not faltam:
+        return ''
+    return ('<section class="sec" id="falta"><h2>Falta escrever</h2><ul>'
+            + ''.join(f'<li><code>{p}</code> — {e(titulos[p])}</li>' for p in faltam)
+            + '</ul></section>')
+
+
+def sumario(html: str) -> str:
+    itens = re.findall(r'<section class="(?:sec|bloco[^"]*)" id="([^"]+)"><h2>([^<]+)', html)
+    return ('<nav class="sumario" aria-label="Sumário"><ol>'
+            + ''.join(f'<li><a href="#{i}">{t}</a></li>' for i, t in ((i, t.strip()) for i, t in itens))
+            + '<li><a href="#detalhe">Detalhe técnico</a></li></ol></nav>')

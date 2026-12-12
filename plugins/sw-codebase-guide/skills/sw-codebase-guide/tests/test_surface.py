@@ -125,3 +125,17 @@ def test_fronteira_de_segmento_evita_falso_positivo(tmp_path):
     (tmp_path / 'src' / 'jobs-ui' / 'tela.tsx').write_text('export {}')
     # Act / Assert
     assert detectar(tmp_path) == []
+
+
+def test_scheduler_e_cron_viram_agendado(tmp_path):
+    # Arrange
+    for p in ('scheduler/Lembrete.php', 'app/cron/limpa.py', 'schedule/diario.js'):
+        f = tmp_path / p
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text('x')
+    # Act
+    achados = {a['caminho']: a['tipo'] for a in detectar(tmp_path)}
+    # Assert
+    assert achados == {'scheduler/Lembrete.php': 'agendado',
+                       'app/cron/limpa.py': 'agendado',
+                       'schedule/diario.js': 'agendado'}

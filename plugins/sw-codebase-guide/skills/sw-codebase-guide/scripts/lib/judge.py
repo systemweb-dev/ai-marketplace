@@ -16,6 +16,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
+from lib.resolution import taxa
 from lib.tree import eh_codigo, linguagem_de
 
 # Perigo: os três sinais precisam coincidir. Isoladamente nenhum diz nada — arquivo
@@ -133,10 +134,7 @@ def cobertura_de_teste(inv: dict) -> dict | None:
 
 
 def _taxa(c: dict) -> float:
-    resolvidos = (c['relativos'] + c['sufixo_unico'] + c['base_provada']
-                  + c['config_conferida'])
-    denominador = (resolvidos + c['ambiguos'] + c['pendurados']
-                   + c['nao_resolvidos'])
+    resolvidos, denominador = taxa(c)
     return resolvidos / denominador if denominador else 0.0
 
 

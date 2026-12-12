@@ -89,7 +89,11 @@ PROIBIDAS = ('nada depende', 'sem dependentes', 'nenhum dependente',
              'não é usad', 'nao e usad', 'não são usad', 'nao sao usad',
              'não há dependentes', 'nao ha dependentes', 'sem uso')
 
-PARTES = {'o-que-e', 'percurso', 'mapa', 'orientacoes'}
+PARTES = {'o-que-e', 'percurso', 'mapa', 'orientacoes', 'padroes'}
+# `mapa` e `padroes` são opcionais: a organização e os padrões já saem dos fatos, e o
+# texto do agente vira nota. As três abaixo, vazias, entram em "Falta escrever".
+PARTES_OBRIGATORIAS = ('o-que-e', 'percurso', 'orientacoes')
+CAMPOS_DO_ARQUIVO = ('caminho', 'faz', 'quando', 'cuidado')
 # `trecho` e `fonte` NÃO são obrigatórios em todo bloco de `o-que-e`: o primeiro
 # ancora a parte numa fonte textual, e exigir dos demais empurrava quem escreve a
 # pendurar uma citação verdadeira e sem relação embaixo do parágrafo — que na tela
@@ -106,6 +110,7 @@ OBRIGATORIOS = {
     'percurso': ('texto', 'evidencia', 'onde'),
     'mapa': ('texto', 'evidencia'),
     'orientacoes': ('texto', 'evidencia'),
+    'padroes': ('texto', 'evidencia', 'padrao'),
 }
 
 TITULOS = {
@@ -113,10 +118,12 @@ TITULOS = {
     'percurso': 'O percurso de uma funcionalidade',
     'mapa': 'Onde ficam as coisas',
     'orientacoes': 'Para mexer',
+    'padroes': 'Padrões do projeto',
 }
-# a ordem é PEDAGÓGICA: o que é → como funciona de ponta a ponta → onde ficam as
-# coisas → como agir. Não é a ordem em que o agente escreve.
-ORDEM_DAS_PARTES = ('o-que-e', 'percurso', 'mapa', 'orientacoes')
+# a ordem é PEDAGÓGICA: o que é → onde ficam as coisas → o jeito do código → como
+# funciona de ponta a ponta → como agir. Não é a ordem em que o agente escreve. O
+# percurso vem depois da organização porque atravessa as pastas que ela apresenta.
+ORDEM_DAS_PARTES = ('o-que-e', 'mapa', 'padroes', 'percurso', 'orientacoes')
 
 # Cada parte aponta a seção do relatório técnico: é a mitigação declarada da
 # decisão "número livre na narrativa" — não impede divergir, torna descobrível em
@@ -126,7 +133,8 @@ ORDEM_DAS_PARTES = ('o-que-e', 'percurso', 'mapa', 'orientacoes')
 ANCORA = {'o-que-e': 'o-que-o-sistema-faz',
           'percurso': 'superfície-pública',
           'mapa': 'como-entrar',
-          'orientacoes': 'o-que-depende-do-quê'}
+          'orientacoes': 'o-que-depende-do-quê',
+          'padroes': 'estrutura'}
 
 
 def _normalizar(texto: str) -> str:
@@ -177,7 +185,7 @@ def limpar_salto(salto: str) -> str:
 
 
 def _ler_narrativa(dados: dict, caminhos: set, textos: dict,
-                   linhas: dict | None = None) -> list:
+                   linhas: dict | None = None, padroes: set | None = None) -> list:
     blocos = dados.get('narrativa', [])
     for b in blocos:
         parte = b.get('parte')
@@ -186,6 +194,10 @@ def _ler_narrativa(dados: dict, caminhos: set, textos: dict,
         for campo in OBRIGATORIOS[parte]:
             if not b.get(campo):
                 raise ValueError(f'{parte}: campo obrigatório ausente: {campo}')
+        if parte == 'padroes' and padroes is not None and b['padrao'] not in padroes:
+            raise ValueError(
+                f'padroes: padrão inexistente {b["padrao"]!r} — use um id de '
+                f'`estrutura.padroes` no inventory.json')
         baixo = b['texto'].lower()
         for frase in PROIBIDAS:
             if frase in baixo:
@@ -231,47 +243,154 @@ def _ler_narrativa(dados: dict, caminhos: set, textos: dict,
     return sorted(blocos, key=lambda b: (b['parte'], b.get('ordem', 0)))
 
 
-def montar_leia_me(inv: dict, narrativa: list) -> str:
-    """O documento humano, ao lado do relatório técnico.
+def _ler_arquivos(dados: dict, caminhos: set) -> dict:
+    """A explicação de cada arquivo. O caminho é a evidência: por isso ele tem que
+    existir. Arquivo sem explicação não é recusa, é aviso do `check.py`."""
+    saida = {}
+    for a in dados.get('arquivo', []):
+        for campo in CAMPOS_DO_ARQUIVO:
+            if not a.get(campo):
+                raise ValueError(f'arquivo: campo obrigatório ausente: {campo}')
+        if a['caminho'] not in caminhos:
+            raise ValueError(f'arquivo: caminho fora da árvore: {a["caminho"]!r}')
+        saida[a['caminho']] = {k: a[k] for k in ('faz', 'quando', 'cuidado')}
+    return saida
 
-    Markdown aqui é para versionar e dar diff; quem vai LER de ponta a ponta abre
-    o `readme.html`, que o `render.py` monta do mesmo material.
-    """
-    L = []
+
+def _blocos_md(A, parte: str, blocos: list) -> None:
+    if parte == 'percurso':
+        _percurso_md(A, blocos)
+        return
+    for b in blocos:
+        A(b['texto'] + '\n')
+        if b.get('trecho'):
+            A(f'> {b["trecho"]}')
+            A(f'> — `{b["fonte"]}`\n')
+        for salto in b.get('saltos', []):
+            A(f'- **Não rastreado:** {salto}')
+        if b.get('saltos'):
+            A('')
+
+
+PAPEL = {'entrada': 'Por onde o sistema é chamado', 'coracao': 'O coração',
+         'meio': 'No meio do caminho', 'fora': 'Fora do grafo'}
+
+
+def _organizacao_md(A, est: dict) -> None:
+    for app in est.get('aplicacoes', []):
+        if len(est['aplicacoes']) > 1:
+            A(f'### {app["raiz"]}\n')
+        for papel, titulo in PAPEL.items():
+            cs = [c for c in app['camadas'] if c['papel'] == papel]
+            if not cs:
+                continue
+            A(f'**{titulo}**\n')
+            for c in cs:
+                usa = ', '.join(f'{b} ({n})' for b, n in c['usa'][:3])
+                A(f'- `{c["nome"]}/` — {c["arquivos"]} arquivos'
+                  + (f'; usa {usa}' if usa else '')
+                  + (f'; usada por {c["usada_por"]}' if c['usada_por'] else ''))
+            A('')
+    soltos = est.get('fora_de_aplicacao') or []
+    if soltos:
+        A(f'**Fora de qualquer aplicação** ({len(soltos)}): '
+          + ', '.join(f'`{c}`' for c in soltos) + '\n')
+
+
+def _conexoes_md(A, est: dict) -> None:
+    for app in est.get('aplicacoes', []):
+        if not app['ligacoes']:
+            continue
+        A('As ligações mais fortes:\n')
+        for a, b, n in app['ligacoes'][:8]:
+            A(f'- `{a}` → `{b}`: {n}')
+        # o readme.md leva a tabela inteira: no HTML ela fica com as 12 mais ligadas
+        nomes = [c['nome'] for c in app['camadas'] if c['papel'] != 'fora']
+        par = {(a, b): n for a, b, n in app['ligacoes']}
+        A('\n| quem usa ↓ / é usado → | ' + ' | '.join(nomes) + ' |')
+        A('|---' * (len(nomes) + 1) + '|')
+        for a in nomes:
+            A(f'| {a} | ' + ' | '.join(str(par.get((a, b), '·')) for b in nomes) + ' |')
+        if app['ciclos']:
+            A('\nUma usa a outra e vice-versa: '
+              + ', '.join(f'`{a}` ↔ `{b}`' for a, b in app['ciclos']) + '.')
+        A('')
+    for l in est.get('lacunas', []):
+        A(f'- **{l["linguagem"]}:** {l["motivo"]}')
+
+
+def montar_leia_me(inv: dict, narrativa: list, explicacoes: dict | None = None) -> str:
+    """O documento humano, ao lado do relatório técnico. O `readme.html` sai do
+    mesmo material pelo `render.py`."""
+    L, explicacoes = [], explicacoes or {}
     A = L.append
+    est = inv.get('estrutura') or {}
     A('# Guia para quem vai mexer\n')
     dito = mod_scope.frase(inv.get('escopo') or {})
     if dito:
         A(f'> Cobre {dito[1]} `{dito[0]}`, não o projeto inteiro.\n')
     A('> Documento escrito a partir do código. O relatório técnico, com a evidência')
     A('> de cada afirmação, está em [`guide.md`](guide.md).\n')
-
     por_parte = {}
     for b in narrativa:
         por_parte.setdefault(b['parte'], []).append(b)
+    ordenado = {p: sorted(v, key=lambda b: b.get('ordem', 0)) for p, v in por_parte.items()}
 
-    for parte in ORDEM_DAS_PARTES:
-        A(f'## {TITULOS[parte]}\n')
-        # link curto, não frase: a mesma sentença repetida sob quatro títulos
-        # vira ruído e o olho aprende a pular justamente o que deveria seguir
+    def evidencia(parte):
+        # Toda parte escrita pelo agente aponta a evidência no relatório técnico
+        # (o spec: "a ordem e a âncora continuam valendo quando ela vem").
         A(f'[→ a evidência, no relatório técnico](guide.md#{ANCORA[parte]})\n')
-        blocos = sorted(por_parte.get(parte, []), key=lambda b: b.get('ordem', 0))
-        if not blocos:
-            A('*A interpretação não escreveu esta parte.*\n')
-            continue
-        if parte == 'percurso':
-            _percurso_md(A, blocos)
-            continue
-        for b in blocos:
-            A(b['texto'] + '\n')
-            if b.get('trecho'):
-                # o literal ao lado da paráfrase: é assim que o leitor confere
-                A(f'> {b["trecho"]}')
-                A(f'> — `{b["fonte"]}`\n')
-            for salto in b.get('saltos', []):
-                A(f'- **Não rastreado:** {salto}')
-            if b.get('saltos'):
-                A('')
+
+    if 'o-que-e' in ordenado:
+        A(f'## {TITULOS["o-que-e"]}\n')
+        evidencia('o-que-e')
+        _blocos_md(A, 'o-que-e', ordenado['o-que-e'])
+    if est.get('aplicacoes') or 'mapa' in ordenado:
+        A('## Como está organizado\n')
+        _organizacao_md(A, est)
+        if 'mapa' in ordenado:
+            A(f'### {TITULOS["mapa"]}\n')
+            evidencia('mapa')
+            _blocos_md(A, 'mapa', ordenado['mapa'])
+    if est.get('aplicacoes'):
+        A('## Como as partes se conectam\n')
+        _conexoes_md(A, est)
+    if est.get('padroes'):
+        A('## Padrões do projeto\n')
+        if 'padroes' in ordenado:
+            evidencia('padroes')
+        texto = {b['padrao']: b['texto'] for b in ordenado.get('padroes', [])}
+        for p in est['padroes']:
+            A(f'- **{p["evidencia"]}**' + (f': {texto[p["id"]]}' if p['id'] in texto else '')
+              + f' (ex.: `{"`, `".join(p["exemplos"])}`)')
+        A('')
+    if est.get('fichas'):
+        A('## As classes centrais\n')
+        for f in est['fichas']:
+            quem = ', '.join(f'{c} ({n})' for c, n in f['por_camada'][:3])
+            A(f'- `{f["caminho"]}` ({f["camada"]}): usada por {f["usada_por"]} arquivos'
+              + (f' — {quem}' if quem else ''))
+        A('')
+    for parte in ('percurso', 'orientacoes'):
+        if parte in ordenado:
+            A(f'## {TITULOS[parte]}\n')
+            evidencia(parte)
+            _blocos_md(A, parte, ordenado[parte])
+    faltam = [p for p in PARTES_OBRIGATORIAS if p not in ordenado]
+    if faltam:
+        A('## Falta escrever\n')
+        for p in faltam:
+            A(f'- `{p}` — {TITULOS[p]}')
+        A('')
+    if explicacoes:
+        A('## Anexo: o que cada arquivo faz\n')
+        camada_de = est.get('camada_de') or {}
+        for pasta in sorted({camada_de.get(c, str(Path(c).parent)) for c in explicacoes}):
+            A(f'### {pasta}\n')
+            for c in sorted(x for x in explicacoes if camada_de.get(x, str(Path(x).parent)) == pasta):
+                e = explicacoes[c]
+                A(f'- `{c}` — {e["faz"]} *Quando:* {e["quando"]} *Cuidado:* {e["cuidado"]}')
+            A('')
     return '\n'.join(L)
 
 
@@ -497,9 +616,7 @@ def _taxa(c: dict):
     diferentes: `externos` fica FORA dos dois lados de propósito, e é a conta mais
     delicada daqui — inflar aquele balde inflaria a taxa.
     """
-    resolvidos = (c['relativos'] + c['sufixo_unico'] + c['base_provada']
-                  + c['config_conferida'])
-    return resolvidos, resolvidos + c['ambiguos'] + c['pendurados'] + c['nao_resolvidos']
+    return mod_resolution.taxa(c)
 
 
 def _dependentes(inv: dict) -> list:
@@ -785,6 +902,27 @@ def _o_que_mudou(inv: dict, anterior: dict | None) -> list:
     return L
 
 
+def _estrutura_guia(A, inv: dict) -> None:
+    est = inv.get('estrutura') or {}
+    if not est.get('aplicacoes'):
+        return
+    A('## Estrutura\n')
+    A('| aplicação | camada | papel | arquivos | usada por | usa |')
+    A('|---|---|---|---|---|---|')
+    for app in est['aplicacoes']:
+        for c in app['camadas']:
+            A(f'| {app["raiz"]} | `{c["nome"]}` | {c["papel"]} | {c["arquivos"]} | '
+              f'{c["usada_por"]} | {", ".join(f"{b} ({n})" for b, n in c["usa"])} |')
+    A('\n| de | para | imports |\n|---|---|---|')
+    for app in est['aplicacoes']:
+        for a, b, n in app['ligacoes']:
+            A(f'| `{a}` | `{b}` | {n} |')
+    A('\n**Padrões detectados**\n')
+    for p in est.get('padroes', []):
+        A(f'- `{p["id"]}` — {p["evidencia"]}')
+    A('')
+
+
 def montar(inv: dict, afirmacoes: list, respostas: list | None = None,
            narrativa: list | None = None, anterior: dict | None = None) -> str:
     respostas = respostas or []
@@ -834,6 +972,7 @@ def montar(inv: dict, afirmacoes: list, respostas: list | None = None,
     _como_rodar(L, inv)
     _escrever(L, afirmacoes, 'como-entrar')
 
+    _estrutura_guia(A, inv)
     A('## O que depende do quê\n')
     # O preâmbulo das cegueiras serve para qualificar uma LISTA. Quando não há lista
     # — a seção inteira virou lacuna —, imprimir as cinco cegueiras, mais a
@@ -901,7 +1040,7 @@ def montar(inv: dict, afirmacoes: list, respostas: list | None = None,
     else:
         A('Reconhecida por **convenção de caminho** — é indício, não prova.  [dedução]\n')
         L.extend(_candidatos_a_percurso(inv))
-        for tipo in ('rota', 'comando', 'job', 'migration'):
+        for tipo in ('rota', 'comando', 'job', 'agendado', 'migration'):
             itens = [i for i in sup if i['tipo'] == tipo]
             if not itens:
                 continue
@@ -992,7 +1131,10 @@ def main() -> int:
         afirmacoes = _ler_interpretacao(base / 'interpretation.toml', caminhos, linhas)
         arquivo = base / 'interpretation.toml'
         dados = tomllib.loads(arquivo.read_text('utf-8')) if arquivo.exists() else {}
-        narrativa = _ler_narrativa(dados, caminhos, inv.get('textos') or {}, linhas)
+        ids = {p['id'] for p in (inv.get('estrutura') or {}).get('padroes', [])}
+        narrativa = _ler_narrativa(dados, caminhos, inv.get('textos') or {}, linhas,
+                                   padroes=ids)
+        explicacoes = _ler_arquivos(dados, caminhos)
     except ValueError as erro:
         print(f'interpretation.toml inválido: {erro}', file=sys.stderr)
         return 2
@@ -1010,7 +1152,7 @@ def main() -> int:
         return 2
     texto_guia = montar(inv, afirmacoes, respostas, narrativa,
                         anterior=changes.ler_anterior(base))
-    texto_leia_me = montar_leia_me(inv, narrativa)
+    texto_leia_me = montar_leia_me(inv, narrativa, explicacoes)
     (base / 'guide.md').write_text(texto_guia, encoding='utf-8')
     (base / 'readme.md').write_text(texto_leia_me, encoding='utf-8')
     print(f'{base / "guide.md"}')

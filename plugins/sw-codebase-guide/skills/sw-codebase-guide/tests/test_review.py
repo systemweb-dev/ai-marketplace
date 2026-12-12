@@ -727,3 +727,26 @@ def test_sem_projeto_o_relatorio_diz_que_nao_conferiu(tmp_path):
     r = rodar(saida)
     # Assert
     assert 'NÃO CONFERIDO' in r.stdout and '--projeto' in r.stdout
+
+
+def test_mapa_ausente_nao_e_cobrado():
+    # Arrange
+    dados = {'afirmacao': [], 'narrativa': [
+        bloco('o-que-e'), bloco('orientacoes'),
+        bloco('percurso', onde='navegador', ordem=1), bloco('percurso', onde='servidor', ordem=2)]}
+    # Act
+    r = review.conferir(inv(), dados)
+    # Assert
+    assert achado(r, 'partes-vazias') is None
+
+
+def test_arquivo_sem_explicacao_vira_aviso():
+    # Arrange
+    dados = completa()
+    dados['arquivo'] = [{'caminho': 'app/pedido.py', 'faz': 'x', 'quando': 'y', 'cuidado': 'z'}]
+    # Act
+    r = review.conferir(inv(arquivos={'app/pedido.py': {}, 'app/fatura.py': {}, 'app/x.py': {}},
+                            estrutura={'explicar': ['app/fatura.py', 'app/pedido.py']}), dados)
+    # Assert — só os centrais (`estrutura.explicar`) são cobrados; `app/x.py` não
+    assert achado(r, 'arquivos-sem-explicacao')['itens'] == ['`app/fatura.py`']
+    assert achado(r, 'arquivos-sem-explicacao')['titulo'].startswith('1 de 2 ')

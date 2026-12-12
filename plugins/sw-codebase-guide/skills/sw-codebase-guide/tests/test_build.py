@@ -831,3 +831,69 @@ def test_anterior_quebrado_nao_derruba_o_emissor(tmp_path):
     # Assert
     assert r.returncode == 0
     assert 'primeira rodada' in (tmp_path / 'guide.md').read_text()
+
+
+import pytest
+import build as mod_build
+
+
+def test_parte_padroes_exige_um_padrao_que_existe():
+    # Arrange
+    dados = {'narrativa': [{'parte': 'padroes', 'texto': 'MVC', 'evidencia': ['a.py'],
+                            'padrao': 'heranca:Inventado'}]}
+    # Act / Assert
+    with pytest.raises(ValueError, match='padrão inexistente'):
+        mod_build._ler_narrativa(dados, {'a.py'}, {}, None, padroes={'heranca:Controller'})
+
+
+def test_arquivo_com_caminho_fora_da_arvore_e_recusado():
+    # Arrange
+    dados = {'arquivo': [{'caminho': 'nao/existe.py', 'faz': 'x', 'quando': 'y', 'cuidado': 'z'}]}
+    # Act / Assert
+    with pytest.raises(ValueError, match='fora da árvore'):
+        mod_build._ler_arquivos(dados, {'a.py'})
+
+
+def test_arquivo_sem_campo_e_recusado():
+    # Arrange
+    dados = {'arquivo': [{'caminho': 'a.py', 'faz': 'x', 'quando': 'y'}]}
+    # Act / Assert
+    with pytest.raises(ValueError, match='cuidado'):
+        mod_build._ler_arquivos(dados, {'a.py'})
+
+
+def test_leia_me_sem_narrativa_lista_o_que_falta_e_traz_os_fatos():
+    # Arrange
+    inv = {'estrutura': {'aplicacoes': [{'raiz': '.', 'camadas': [
+        {'nome': 'app', 'arquivos': 3, 'papel': 'entrada', 'usada_por': 0,
+         'usa': [['lib', 2]], 'quem': [], 'portas': {}},
+        {'nome': 'lib', 'arquivos': 2, 'papel': 'coracao', 'usada_por': 3,
+         'usa': [], 'quem': [['app', 2]], 'portas': {}}],
+        'ligacoes': [['app', 'lib', 2]], 'ciclos': []}],
+        'camada_de': {}, 'fora_de_aplicacao': [], 'lacunas': [],
+        'fichas': [{'caminho': 'lib/x.py', 'camada': 'lib', 'usada_por': 3,
+                    'por_camada': [['app', 3]], 'usa': []}],
+        'padroes': [{'id': 'tipo:model', 'n': 5, 'evidencia': '5 arquivos do tipo model',
+                     'exemplos': ['lib/x.py', 'lib/y.py']}]}}
+    # Act
+    md = mod_build.montar_leia_me(inv, [])
+    # Assert
+    assert 'não escreveu esta parte' not in md
+    assert '## Falta escrever' in md and '`percurso`' in md
+    for titulo in ('## Como está organizado', '## Como as partes se conectam',
+                   '## Padrões do projeto', '## As classes centrais'):
+        assert titulo in md
+    assert '| app | · | 2 |' in md
+
+
+def test_leia_me_lista_arquivo_fora_de_qualquer_aplicacao():
+    # Arrange
+    import build as mod
+    inv = {'estrutura': {'aplicacoes': [{'raiz': 'backend', 'camadas': [], 'ligacoes': [],
+                                         'ciclos': []}],
+                         'camada_de': {}, 'fora_de_aplicacao': ['scripts/deploy.php'],
+                         'lacunas': [], 'fichas': [], 'padroes': [], 'explicar': []}}
+    # Act
+    md = mod.montar_leia_me(inv, [])
+    # Assert
+    assert 'Fora de qualquer aplicação' in md and '`scripts/deploy.php`' in md

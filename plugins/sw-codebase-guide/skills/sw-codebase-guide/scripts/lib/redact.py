@@ -141,3 +141,45 @@ def chaves_de_env(texto: str) -> list:
         if re.fullmatch(r'[A-Za-z_][\w.]*', chave):
             chaves.append(chave)
     return sorted(set(chaves))
+
+
+# Código exibido no painel. `redigir` é para texto: aplicado a código, ele troca a
+# expressão inteira depois do `=` e quebra a linha (`$password = ***>request->...`).
+# Aqui só o VALOR LITERAL entre aspas some, em duas formas:
+#   1. nome de segredo + atribuição + literal: `$x = 'v'`, `'k' => 'v'`, `$cfg['k'] = 'v'`,
+#      `K: str = "v"`, `k: "v"`;
+#   2. constante de segredo como argumento + vírgula + literal: `define('DB_PASSWORD', 'v')`,
+#      `env('DB_PASSWORD', 'v')`, `getenv("API_KEY", "v")`.
+# Literal que não vem logo depois (argumento de chamada, chave de configuração, mensagem
+# de erro) fica: esconder tudo depois do nome apagava metade do código legível. Falso
+# positivo conhecido e aceito: regra de validação (`'password' => 'required|min:8'`).
+_SEGREDO = (r'(?:pass(?:word|wd)?|senha|secret|token|api[_-]?key|private[_-]?key'
+            r'|credential)')
+_LITERAL = r"""(?P<q>['"])(?P<v>(?:\\.|(?!(?P=q))[^\\\n])+)(?P=q)"""
+LITERAL_SECRETO = re.compile(
+    r"""(?P<k>[\w$.-]*""" + _SEGREDO + r"""\w*['"]?\]?\s*(?::\s*[\w\[\]|?, ]+?\s*)?"""
+    r"""(?:=>|(?<![=!<>])=(?!=)|:)\s*)""" + _LITERAL, re.I)
+# a constante é MAIÚSCULA de propósito: `error('password_too_short', 'msg')` não é segredo
+CONSTANTE_SECRETA = re.compile(
+    r"""(?P<k>(?P<a>['"])[A-Z0-9_]*"""
+    r"""(?:PASS(?:WORD|WD)?|SENHA|SECRET|TOKEN|API_?KEY|PRIVATE_?KEY|CREDENTIAL)"""
+    r"""[A-Z0-9_]*(?P=a)\s*,\s*)""" + _LITERAL)
+MASCARA_CODIGO = '••••••'
+
+
+def mascarar_codigo(texto: str) -> tuple[str, int]:
+    n = 0
+
+    def literal(m):
+        nonlocal n
+        n += 1
+        return f"{m['k']}{m['q']}{MASCARA_CODIGO}{m['q']}"
+
+    def forma(m):
+        nonlocal n
+        n += 1
+        return MASCARA_CODIGO
+
+    texto = CONSTANTE_SECRETA.sub(literal, texto)
+    texto = LITERAL_SECRETO.sub(literal, texto)
+    return FORMAS.sub(forma, texto), n

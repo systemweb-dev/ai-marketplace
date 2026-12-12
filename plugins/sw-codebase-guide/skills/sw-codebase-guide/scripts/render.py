@@ -28,11 +28,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import build
-from lib import changes, knowledge, judge, page, questions  # noqa: E402
+from lib import changes, knowledge, judge, page, questions, redact  # noqa: E402
 from lib import scope as mod_scope  # noqa: E402
 
 ASSETS = Path(__file__).resolve().parent.parent / 'assets'
-ESTILOS = ('escuro', 'brutalista')
+ESTILOS = ('claro', 'escuro')
 CHROMIUM = ('google-chrome', 'google-chrome-stable', 'chromium',
             'chromium-browser', 'chrome')
 
@@ -186,40 +186,84 @@ def _abertura(inv: dict, narrativa: list | None = None) -> str:
 </header>'''
 
 
-def construir(inv: dict, afirmacoes: list, narrativa: list, estilo: str,
-              respostas: list | None = None, anterior: dict | None = None) -> str:
+TETO_ARQUIVO = 200_000   # arquivo maior que isto não é embutido: o modal mostra só o aviso
+
+
+def ler_codigo(raiz: Path, caminhos: list) -> dict:
+    """O fonte de cada arquivo, já mascarado. É o render que lê, não o scan: o
+    inventário nunca guarda a raiz nem o conteúdo."""
+    saida = {}
+    for c in caminhos:
+        p = raiz / c
+        try:
+            if p.stat().st_size > TETO_ARQUIVO:
+                continue
+            texto, n = redact.mascarar_codigo(p.read_text('utf-8', 'replace'))
+        except OSError:
+            continue
+        saida[c] = {'texto': texto, 'escondidos': n}
+    return saida
+
+
+def _json_no_html(dado) -> str:
+    return json.dumps(dado, ensure_ascii=False).replace('</', '<\\/')
+
+
+def dados_do_painel(inv: dict, explicacoes: dict) -> dict:
+    est = inv.get('estrutura') or {}
+    return {'camadas': {c['nome']: c for a in est.get('aplicacoes', []) for c in a['camadas']},
+            'ligacoes': [l for a in est.get('aplicacoes', []) for l in a['ligacoes']],
+            'ciclos': [c for a in est.get('aplicacoes', []) for c in a['ciclos']],
+            'aplicacoes': [a['raiz'] for a in est.get('aplicacoes', [])],
+            'por_app': {a['raiz']: {'camadas': [c['nome'] for c in a['camadas']],
+                                    'ligacoes': a['ligacoes']} for a in est.get('aplicacoes', [])},
+            'camada_de': est.get('camada_de') or {},
+            'arestas': [[x['de'], x['para']] for x in (inv.get('imports') or {}).get('arestas', [])],
+            'arquivos': inv.get('arquivos') or {},
+            'superficie': {s['caminho']: s['tipo'] for s in inv.get('superficie') or []},
+            'perigo': {p['caminho']: p for p in (inv.get('julgamento') or {}).get('perigo', [])},
+            # mudanças no ano só existem para os arquivos do perigo; o resto não mostra o número
+            'mudancas': {p['caminho']: p['mudancas']
+                         for p in (inv.get('julgamento') or {}).get('perigo', [])},
+            'explicacoes': explicacoes}
+
+
+def construir(inv, afirmacoes, narrativa, estilo, respostas=None, anterior=None,
+              explicacoes=None, codigo=None, para_impressao=False) -> str:
+    """`para_impressao` monta a versão que vira PDF: sempre clara, com o detalhe técnico
+    aberto (um `<details>` fechado não imprime o conteúdo) e sem o código embutido."""
     titulo = titulo_do_documento(inv, narrativa)
-    corpo = ''.join(filter(None, [
-        # primeiro de todos: quem volta ao documento só precisa deste
+    explicacoes, codigo = explicacoes or {}, codigo or {}
+    if para_impressao:
+        estilo, codigo = 'claro', {}
+    topo = ''.join(filter(None, [
         page.bloco_o_que_mudou(inv, anterior),
         page.bloco_o_que_e(narrativa),
-        page.bloco_retrato(inv),
-        page.bloco_perigo(inv),
-        page.bloco_afirmacoes(afirmacoes, 'o-que-faz', 'O que o sistema faz',
-                                'O que mais o código disse sobre o produto.'),
+        page.bloco_organizacao(inv, narrativa),
+        page.bloco_conexoes(inv),
+        page.bloco_padroes(inv, narrativa),
+        page.bloco_fichas(inv),
         page.bloco_percurso(narrativa),
-        page.bloco_mapa(narrativa),
-        page.bloco_fatia(inv),
         page.bloco_orientacoes(narrativa),
-        page.bloco_onde_mora(inv),
-        page.bloco_superficie(inv),
-        page.bloco_muda_junto(inv),
-        page.bloco_resolucao(inv),
-        page.bloco_risco(inv),
-        page.bloco_sem_alcance(inv),
-        page.bloco_respondido(respostas or []),
         page.bloco_como_rodar(inv),
+        page.bloco_lacunas(afirmacoes, questions.derivar(inv, judge.linguagens_confiaveis(inv))),
+        page.bloco_falta_escrever(narrativa, build.PARTES_OBRIGATORIAS, build.TITULOS),
+    ]))
+    anexo = ''.join(filter(None, [
+        page.bloco_retrato(inv), page.bloco_perigo(inv),
+        page.bloco_afirmacoes(afirmacoes, 'o-que-faz', 'O que o sistema faz',
+                              'O que mais o código disse sobre o produto.'),
+        page.bloco_fatia(inv), page.bloco_onde_mora(inv), page.bloco_superficie(inv),
+        page.bloco_muda_junto(inv), page.bloco_resolucao(inv), page.bloco_risco(inv),
+        page.bloco_sem_alcance(inv), page.bloco_respondido(respostas or []),
         page.bloco_ambiente(inv),
         page.bloco_afirmacoes(afirmacoes, 'como-entrar', 'Como entrar',
-                                'O que você precisa saber antes do primeiro comando.',
-                                classe='n2'),
-        page.bloco_do_que_e_feito(inv),
-        page.bloco_arquivos_maiores(inv),
-        page.bloco_lacunas(
-            afirmacoes,
-            questions.derivar(inv, judge.linguagens_confiaveis(inv))),
+                              'O que você precisa saber antes do primeiro comando.', classe='n2'),
+        page.bloco_do_que_e_feito(inv), page.bloco_arquivos_maiores(inv),
     ]))
-    css = (ASSETS / 'style.css').read_text('utf-8')
+    css = (ASSETS / 'style.css').read_text('utf-8') + (ASSETS / 'painel.css').read_text('utf-8')
+    js = (ASSETS / 'painel.js').read_text('utf-8')
+    sumario = page.sumario(topo)
     return f'''<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -228,10 +272,15 @@ def construir(inv: dict, afirmacoes: list, narrativa: list, estilo: str,
 {_fontes_embutidas()}
 {css}
 </style></head>
-<body class="{estilo}"><article class="doc">
+<body data-tema="{estilo}"><div class="casca">{sumario}<main class="doc">
 {_abertura(inv, narrativa)}
-<div class="grade">{corpo}</div>
-</article></body></html>
+{topo}
+<details class="tecnico cx" id="detalhe"{' open' if para_impressao else ''}><summary>Detalhe técnico</summary><div class="grade">{anexo}</div></details>
+</main><aside class="gaveta cx" hidden aria-live="polite"></aside></div>
+<script type="application/json" id="dados-painel">{_json_no_html(dados_do_painel(inv, explicacoes))}</script>
+<script type="application/json" id="codigo-json">{_json_no_html(codigo)}</script>
+<script>{js}</script>
+</body></html>
 '''
 
 
@@ -241,26 +290,28 @@ def _ler_interpretacao(base: Path) -> tuple:
     inválido, o `build.py` já teria parado e não haveria o que imprimir."""
     arquivo = base / 'interpretation.toml'
     if not arquivo.exists():
-        return [], []
+        return [], [], {}
     try:
         dados = tomllib.loads(arquivo.read_text('utf-8'))
     except tomllib.TOMLDecodeError as erro:
         print(f'interpretation.toml não é TOML válido: {erro}', file=sys.stderr)
-        return [], []
+        return [], [], {}
     narrativa = dados.get('narrativa', [])
     # a MESMA normalização do `build.py`: dois leitores do mesmo arquivo divergiram
     # uma vez, e a limpeza do rótulo do salto chegou só ao markdown
     for b in narrativa:
         if b.get('saltos'):
             b['saltos'] = [build.limpar_salto(s) for s in b['saltos']]
-    return dados.get('afirmacao', []), narrativa
+    return dados.get('afirmacao', []), narrativa, dados
 
 
 def main() -> int:
     p = argparse.ArgumentParser(description='Gera o documento humano em HTML e PDF.')
     p.add_argument('--dir', required=True, help='o diretório com o inventory.json')
-    p.add_argument('--estilo', default='escuro',
-                   help=f'a vestimenta do documento: {" ou ".join(ESTILOS)}')
+    p.add_argument('--estilo', default='claro',
+                   help=f'o tema em que o painel abre: {" ou ".join(ESTILOS)}')
+    p.add_argument('--raiz', default='.',
+                   help='a raiz do projeto, para embutir o código (padrão: diretório atual)')
     p.add_argument('--pdf', action='store_true', help='gerar o PDF também')
     args = p.parse_args()
 
@@ -276,13 +327,21 @@ def main() -> int:
         return 2
 
     inv = json.loads(inventario.read_text('utf-8'))
-    afirmacoes, narrativa = _ler_interpretacao(base)
+    afirmacoes, narrativa, dados_toml = _ler_interpretacao(base)
     respostas = knowledge.envelhecidas(
         knowledge.ler(base),
         {c: {'ultima': d} for c, d in (inv.get('mudanca_por_arquivo') or {}).items()})
     destino = base / 'readme.html'
+    explicacoes = {a['caminho']: {k: a[k] for k in ('faz', 'quando', 'cuidado')}
+                   for a in dados_toml.get('arquivo', [])
+                   if all(a.get(k) for k in ('caminho', 'faz', 'quando', 'cuidado'))}
+    codigo = ler_codigo(Path(args.raiz).resolve(), sorted(inv.get('arquivos') or {}))
+    if inv.get('arquivos') and not codigo:
+        print(f'aviso: nenhum arquivo de código foi lido em {args.raiz} — o painel sai sem '
+              f'o botão "Ver código". Rode da raiz do projeto ou passe --raiz.',
+              file=sys.stderr)
     destino.write_text(construir(inv, afirmacoes, narrativa, args.estilo, respostas,
-                                 anterior=changes.ler_anterior(base)),
+                                 changes.ler_anterior(base), explicacoes, codigo),
                        encoding='utf-8')
     print(destino)
 
@@ -296,13 +355,19 @@ def main() -> int:
         return 0
 
     pdf = base / 'readme.pdf'
+    impressao = base / '.readme-impressao.html'
+    impressao.write_text(construir(inv, afirmacoes, narrativa, 'claro', respostas,
+                                   changes.ler_anterior(base), explicacoes,
+                                   para_impressao=True), encoding='utf-8')
     try:
         subprocess.run([navegador, '--headless', '--disable-gpu', '--no-sandbox',
                         f'--print-to-pdf={pdf}', '--no-pdf-header-footer',
-                        destino.as_uri()], capture_output=True, timeout=180)
+                        impressao.as_uri()], capture_output=True, timeout=180)
     except (subprocess.TimeoutExpired, OSError) as erro:
         print(f'o Chromium não terminou ({erro}): o HTML está pronto', file=sys.stderr)
         return 0
+    finally:
+        impressao.unlink(missing_ok=True)
     if pdf.exists():
         print(pdf)
     return 0

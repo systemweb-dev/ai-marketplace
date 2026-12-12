@@ -67,3 +67,26 @@ def classificar(alvo: str) -> str:
     if alvo.startswith('.'):
         return 'relativo'
     return 'qualificado' if '/' in alvo else 'nome_puro'
+
+
+# Classe do MESMO namespace não precisa de `use`: `Cliente::find()` dentro de
+# `App\Models\Empresa` resolve sozinho. Sem isto, num projeto PHP real o model central
+# aparecia sem ligação com os vizinhos de pasta. O `imports.py` só cria a aresta se o
+# arquivo `<pasta da origem>/<Nome>.php` existir: nome que não casa é descartado.
+IMPLICITO = re.compile(
+    r'(?<![\\\w$])(?:new\s+|extends\s+)([A-Z]\w*)\b(?!\s*\\)'
+    r'|(?<![\\\w$])([A-Z]\w*)::')
+IMPLEMENTS = re.compile(r'\bimplements\s+([\w\s,\\]+?)\s*\{')
+APELIDO = re.compile(r'^\s*use\s+[^;]*?\s+as\s+(\w+)\s*;', re.M | re.I)
+RESERVADOS = frozenset({'self', 'static', 'parent'})
+
+
+def implicitos(texto: str) -> list[str]:
+    """Nomes simples usados sem `use` (`Nome::`, `new Nome`, `extends`, `implements`)."""
+    ja = {alvo.rsplit('/', 1)[-1] for alvo in extrair(texto)}
+    ja |= {m.group(1) for m in APELIDO.finditer(texto)}
+    nomes = {m.group(1) or m.group(2) for m in IMPLICITO.finditer(texto)}
+    for m in IMPLEMENTS.finditer(texto):
+        nomes |= {n.strip() for n in m.group(1).split(',')
+                  if n.strip() and '\\' not in n}
+    return sorted(nomes - ja - RESERVADOS)

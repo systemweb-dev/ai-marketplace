@@ -24,6 +24,8 @@ quem mexe nele hoje, e como sabe que não quebrou nada?"* é pauta de reunião.
    faz o documento parecer formulário.
 """
 
+from lib.resolution import taxa
+
 # Um par que muda junto MUITO e não tem aresta de import entre as duas pontas é
 # o acoplamento que o grafo não vê — rota em string, injeção de dependência,
 # reflexão, template. O piso é alto de propósito: abaixo dele, "mudaram juntos"
@@ -182,9 +184,7 @@ def _resolucao_fraca(inv: dict, confiaveis: set) -> list:
     sobre ela, e quem conhece o projeto resolve em uma frase."""
     achados = []
     for ling, c in sorted(((inv.get('imports') or {}).get('resolucao') or {}).items()):
-        resolvidos = (c['relativos'] + c['sufixo_unico'] + c['base_provada']
-                      + c['config_conferida'])
-        denominador = resolvidos + c['ambiguos'] + c['pendurados'] + c['nao_resolvidos']
+        resolvidos, denominador = taxa(c)
         if not denominador or ling in confiaveis:
             continue
         achados.append({

@@ -289,3 +289,17 @@ def eh_barril(texto: str) -> bool:
     uteis = [l for l in texto.split('\n')
              if l.strip() and not l.strip().startswith(('//', '/*', '*'))]
     return bool(uteis) and all(REEXPORT.match(l) for l in uteis)
+
+
+# A fórmula da taxa de resolução, escrita uma vez. Morava em 4 cópias (judge,
+# build, questions, page), e um balde novo esquecido numa delas faria dois
+# números diferentes para a mesma linguagem no mesmo documento.
+RESOLVIDOS = ('relativos', 'sufixo_unico', 'base_provada', 'config_conferida',
+              'mesmo_namespace')
+NAO_RESOLVIDOS = ('ambiguos', 'pendurados', 'nao_resolvidos')
+
+
+def taxa(c: dict) -> tuple[int, int]:
+    """(resolvidos, denominador). `externos` fica fora dos dois lados."""
+    resolvidos = sum(c.get(k, 0) for k in RESOLVIDOS)
+    return resolvidos, resolvidos + sum(c.get(k, 0) for k in NAO_RESOLVIDOS)

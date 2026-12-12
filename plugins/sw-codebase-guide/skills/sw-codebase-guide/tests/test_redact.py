@@ -171,3 +171,83 @@ def test_esquema_de_autenticacao_com_espaco():
         saida = redigir(linha)
         # Assert
         assert 'ghp_abc123def' not in saida and 'dXNlcjpzZW5oYTEyMw' not in saida, linha
+
+
+from lib.redact import mascarar_codigo
+
+
+def test_literal_ligado_a_nome_de_segredo_e_mascarado():
+    # Arrange
+    texto = "private static $START_TOKEN = 'abc123def';\n$cfg = ['api_key' => \"zzz999\"];\n"
+    # Act
+    saida, n = mascarar_codigo(texto)
+    # Assert
+    assert 'abc123def' not in saida and 'zzz999' not in saida
+    assert "$START_TOKEN = '••••••';" in saida and n == 2
+
+
+def test_expressao_fica_intacta():
+    # Arrange
+    texto = "$password = $this->request->post('password');\nif ($token === null) {}\n"
+    # Act
+    saida, n = mascarar_codigo(texto)
+    # Assert
+    assert saida == texto and n == 0
+
+
+def test_valor_com_forma_de_chave_e_mascarado_mesmo_com_nome_inocente():
+    # Arrange
+    texto = "$x = 'ghp_" + "a" * 36 + "';\n"
+    # Act
+    saida, n = mascarar_codigo(texto)
+    # Assert
+    assert 'ghp_' not in saida and n == 1
+
+
+import pytest as _pytest
+
+
+@_pytest.mark.parametrize('linha, segredo', [
+    ("define('DB_PASSWORD', 'hunterDefine');", 'hunterDefine'),
+    ("$config['password'] = 'hunterArr';", 'hunterArr'),
+    ("$cfg['db_pass'] = 'xyz789';", 'xyz789'),
+    ("'password' => env('DB_PASSWORD', 'fallbackSecret'),", 'fallbackSecret'),
+    ('PASSWORD: str = "pyTypedSecret9"', 'pyTypedSecret9'),
+    ('key = os.getenv("API_KEY", "defaultKey42")', 'defaultKey42'),
+    ("export const apiKey = 'k_live_abc';", 'k_live_abc'),  # noscan: valor fictício
+])
+def test_formas_comuns_de_segredo_no_codigo_sao_mascaradas(linha, segredo):
+    # Act
+    saida, n = mascarar_codigo(linha)
+    # Assert
+    assert segredo not in saida and n >= 1
+
+
+def test_so_o_valor_do_segredo_some_e_a_chave_vizinha_fica():
+    # Arrange
+    linha = "$db = ['password' => 'hunterX', 'host' => 'localhost', 'name' => 'loja'];"
+    # Act
+    saida, n = mascarar_codigo(linha)
+    # Assert
+    assert 'hunterX' not in saida and n == 1
+    assert "'host' => 'localhost'" in saida and "'name' => 'loja'" in saida
+
+
+def test_nome_de_variavel_de_ambiente_fica_visivel():
+    # Arrange
+    linha = "'password' => env('DB_PASSWORD'),"
+    # Act
+    saida, n = mascarar_codigo(linha)
+    # Assert
+    assert saida == linha and n == 0
+
+
+def test_argumento_de_chamada_e_mensagem_de_erro_ficam_legiveis():
+    # Arrange — só valor logo depois do nome some; o resto do código continua lendo
+    texto = ("ResponseApi::error('password_too_short', 'Senha curta', 422);\n"
+             "$token = Jwt::assinar(config('jwt.chave'))->gerar([]);\n"
+             "$token = $this->request->post('email');\n")
+    # Act
+    saida, n = mascarar_codigo(texto)
+    # Assert
+    assert saida == texto and n == 0

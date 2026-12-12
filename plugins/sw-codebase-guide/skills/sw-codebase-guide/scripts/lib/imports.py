@@ -6,11 +6,11 @@ num `vue.config.js` — JavaScript executando, não dado. Então a resolução �
 contra os arquivos que EXISTEM, e a configuração entra só como atalho conferido.
 
 Este módulo orquestra: despacha por extensão, chama o extrator da linguagem e o
-resolvedor, conta os sete baldes e ordena. Quem conhece sintaxe é `lib/languages/`;
+resolvedor, conta os nove baldes e ordena. Quem conhece sintaxe é `lib/languages/`;
 quem conhece o sistema de arquivos é `lib/resolution.py`.
 """
 from collections import defaultdict
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from lib import resolution, stacks as mod_stacks
 from lib.tree import linguagem_de
@@ -35,7 +35,8 @@ POR_EXTENSAO = {ext: nome for nome, mod in MODULOS.items() for ext in mod.EXTENS
 TETO_EXEMPLOS = 5   # com teto e ordem, porque o inventory.json tem que dar diff
 
 VAZIO = {'relativos': 0, 'externos': 0, 'sufixo_unico': 0, 'base_provada': 0,
-         'config_conferida': 0, 'ambiguos': 0, 'pendurados': 0, 'nao_resolvidos': 0}
+         'config_conferida': 0, 'mesmo_namespace': 0, 'ambiguos': 0, 'pendurados': 0,
+         'nao_resolvidos': 0}
 
 
 def _declarados_de(caminho: str, por_manifesto: dict) -> set:
@@ -171,6 +172,7 @@ def grafo(raiz, stacks: list, arvore: list, recorte=None) -> dict:
         vocab = resolution.ler_vocabulario(raiz, modulo.CONFIGS)
         cont = dict(VAZIO)
         resolvidos, pendentes, nao_resolvidos = [], [], []
+        existentes = set(caminhos)
 
         for caminho in arquivos:
             try:
@@ -238,6 +240,16 @@ def grafo(raiz, stacks: list, arvore: list, recorte=None) -> dict:
                     cont['externos'] += 1
                 else:
                     pendentes.append((caminho, prefixo, resto or alvo, achados, sufixo))
+            if hasattr(modulo, 'implicitos'):
+                pasta = PurePosixPath(caminho).parent
+                feitos = set()
+                for nome_classe in modulo.implicitos(texto):
+                    destino = (pasta / f'{nome_classe}.php').as_posix()
+                    if destino in existentes and destino != caminho and destino not in feitos:
+                        cont['mesmo_namespace'] += 1
+                        arestas.append({'de': caminho, 'para': destino,
+                                        'origem': 'mesmo_namespace'})
+                        feitos.add(destino)
 
         provadas = resolution.bases_provadas(resolvidos)
         for caminho, prefixo, resto, achados, sufixo in pendentes:

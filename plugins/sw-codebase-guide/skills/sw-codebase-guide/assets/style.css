@@ -20,7 +20,7 @@ code { font-family: var(--mono); font-size: 0.86em; }
   .abertura { break-after: page; }
 }
 
-.doc { max-width: 1180px; margin: 0 auto; }
+.doc { max-width: 1680px; margin: 0 auto; }
 .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
 .bloco.largo { grid-column: 1 / -1; }
 
@@ -124,118 +124,59 @@ code { font-family: var(--mono); font-size: 0.86em; }
 .leg { font-size: 0.76rem; margin-top: 0.7rem; line-height: 1.5; }
 .aviso { font-size: 0.88rem; margin-top: 0.6rem; }
 
-/* ══════════ MUNDO A — ESCURO PROFISSIONAL ══════════
-   Escala de superfície, nunca preto puro. Confortável em tela e em sessão longa.
-   Custo honesto: no papel gasta tinta e perde contraste. */
-.escuro {
-  --papel: #0a0a0c; --campo: #131316; --tinta: #e8e8ea; --fraco: #8b8d94;
-  --fio: #26262c; --acento: #4ade80; --alerta: #f0a868;
-  --mono: 'JetBrains Mono', ui-monospace, monospace;
+/* ══════════ ESTRUTURA DOS DOIS TEMAS ══════════
+   Era o "mundo escuro"; virou a estrutura comum. A cor vem dos tokens de
+   [data-tema="claro"] e [data-tema="escuro"], no fim do arquivo. */
+body {
   background: var(--papel); color: var(--tinta);
   font-family: Figtree, system-ui, sans-serif; font-size: 15.5px; line-height: 1.6;
   padding: 2.75rem 2.5rem;
 }
-.escuro h1 { font-family: 'Bricolage Grotesque', Figtree, sans-serif;
+h1 { font-family: 'Bricolage Grotesque', Figtree, sans-serif;
   font-size: 2rem; font-weight: 600; letter-spacing: -0.025em; line-height: 1.14;
   margin: 0.6rem 0 0.9rem; max-width: 24ch; }
-.escuro .selo, .escuro .mapa-titulo { color: var(--acento); }
-.escuro .lead { color: #b9bbc1; }
-.escuro .recorte { background: var(--campo); border-left: 2px solid var(--acento); }
-.escuro .numeros b, .escuro .retratos .r b { color: var(--acento); }
-.escuro .numeros span, .escuro .confianca, .escuro .fonte, .escuro .leg { color: var(--fraco); }
-.escuro .mapa { border-top: 1px solid var(--fio); }
-.escuro .mapa li { color: #b9bbc1; }
-.escuro .mapa li b { color: var(--tinta); font-weight: 600; }
-.escuro .mapa li::before { color: var(--acento); }
-.escuro .bloco { background: var(--campo); border: 1px solid var(--fio);
+.selo, .mapa-titulo { color: var(--acento); }
+.lead { color: var(--texto2); }
+.recorte { background: color-mix(in srgb, var(--acento) 7%, var(--campo)); }
+.numeros b, .retratos .r b { color: var(--acento); }
+.numeros span, .confianca, .fonte, .leg { color: var(--fraco); }
+.mapa { border-top: 1px solid var(--fio); }
+.mapa li { color: var(--texto2); }
+.mapa li b { color: var(--tinta); font-weight: 600; }
+.mapa li::before { color: var(--acento); }
+.bloco { background: var(--campo); border: 1px solid var(--fio);
   border-radius: 6px; padding: 1.3rem 1.45rem; }
-.escuro .bloco.n1 { padding: 1.7rem 1.8rem; }
-.escuro .bloco.n3 { background: transparent; border-style: dashed; }
-.escuro h2 { font-size: 0.7rem; font-weight: 600; text-transform: uppercase;
+.bloco.n1 { padding: 1.7rem 1.8rem; }
+.bloco.n3 { background: transparent; border-style: dashed; }
+h2 { font-size: 0.7rem; font-weight: 600; text-transform: uppercase;
   letter-spacing: 0.12em; color: var(--fraco); }
-.escuro .bloco.n1 h2 { font-size: 1.3rem; font-weight: 600; color: var(--tinta);
+.bloco.n1 h2 { font-size: 1.3rem; font-weight: 600; color: var(--tinta);
   text-transform: none; letter-spacing: -0.02em; }
-.escuro .bloco.n2 h2 { font-size: 1.02rem; font-weight: 600; color: #d6d8dd;
+.bloco.n2 h2 { font-size: 1.02rem; font-weight: 600; color: var(--tinta2);
   text-transform: none; letter-spacing: 0; }
-.escuro .sub { color: #9b9da5; }
-.escuro .sub b, .escuro .regras li b { color: var(--tinta); font-weight: 600; }
-.escuro code { color: var(--acento); }
-.escuro .tag { background: #26262c; color: #a9abb2; border-radius: 3px; }
-.escuro .tag[data-n="lacuna"] { background: #3a2a2a; color: #e0a0a0; }
-.escuro .chaves code, .escuro .comando code { background: #1c1c21; border-radius: 3px;
-  color: #c3c5cc; }
-.escuro .servicos em { color: var(--acento); }
-.escuro .mudou li[data-sinal="entrou"]::before { color: var(--acento); }
-.escuro .mudou li[data-sinal="saiu"]::before { color: var(--fraco); }
-.escuro .retratos .r { padding-left: 0.9rem; border-left: 1px solid var(--fio); }
-.escuro .retratos .r > span { color: var(--fraco); }
-.escuro .retratos .r p { color: #c3c5cc; }
-.escuro .retratos .alerta b { color: var(--alerta); }
-.escuro .retratos .alerta { border-left-color: #5a4330; }
-.escuro .regras li { border-left: 1px solid var(--fio); color: #c3c5cc; }
-.escuro .regras li em, .escuro .duplas em { color: var(--alerta); }
-.escuro .aviso { color: var(--alerta); }
-
-/* ══════════ MUNDO B — BRUTALISTA ══════════
-   Borda grossa, sombra dura, saturação alta. Imprime muito bem — é quase tudo
-   contorno e área chapada —, mas não parece documento sério para todo mundo. */
-.brutalista {
-  --papel: #f5f2e8; --campo: #ffffff; --tinta: #0f0f0f; --fraco: #55544f;
-  --acento: #d63a1e; --apoio: #f0c21b; --fio: #0f0f0f; --alerta: #d63a1e;
-  --mono: 'JetBrains Mono', ui-monospace, monospace;
-  background: var(--papel); color: var(--tinta);
-  font-family: Figtree, system-ui, sans-serif; font-size: 15.5px; line-height: 1.5;
-  padding: 2.25rem 2rem;
-}
-.brutalista h1 { font-family: 'Bricolage Grotesque', Figtree, sans-serif;
-  font-size: 2.1rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05;
-  margin: 0.5rem 0 0.8rem; text-transform: uppercase; max-width: 22ch; }
-.brutalista .abertura { background: var(--apoio); border: 2px solid var(--tinta);
-  box-shadow: 5px 5px 0 var(--tinta); padding: 1.75rem 1.9rem; margin-bottom: 1.8rem; }
-.brutalista .recorte { background: var(--campo); border: 2px solid var(--tinta); }
-.brutalista .grade { gap: 1.4rem; }
-.brutalista .bloco { background: var(--campo); border: 2px solid var(--tinta);
-  box-shadow: 5px 5px 0 var(--tinta); padding: 1.25rem 1.4rem; }
-.brutalista .bloco.n1 { border-width: 3px; padding: 1.6rem 1.7rem; }
-.brutalista .bloco.n3 { box-shadow: none; }
-.brutalista h2 { font-family: var(--mono); font-size: 0.72rem; font-weight: 700;
-  text-transform: uppercase; letter-spacing: 0.08em; background: var(--tinta);
-  color: var(--campo); display: inline-block; padding: 0.18rem 0.5rem; margin-bottom: 0.5rem; }
-.brutalista .bloco.n1 h2 { font-family: Figtree, sans-serif; font-size: 1.15rem;
-  font-weight: 800; text-transform: none; letter-spacing: 0; padding: 0.3rem 0.6rem; }
-.brutalista .bloco.n2 h2 { font-family: Figtree, sans-serif; font-size: 0.92rem;
-  font-weight: 700; text-transform: none; letter-spacing: 0; }
-.brutalista .sub { color: #4a4945; }
-.brutalista .mapa { border-top: 2px solid var(--tinta); }
-.brutalista .mapa-titulo { font-family: var(--mono); font-weight: 700; }
-.brutalista .mapa li b { font-weight: 800; }
-.brutalista .numeros { border: 2px solid var(--tinta); display: flex; gap: 0; }
-.brutalista .numeros div { padding: 0.75rem 0.9rem; border-right: 2px solid var(--tinta); flex: 1; }
-.brutalista .numeros div:last-child { border-right: none; }
-.brutalista .numeros b { font-weight: 800; }
-.brutalista .confianca, .brutalista .fonte, .brutalista .leg { color: #4a4945; }
-.brutalista .barras i { height: 12px; border: 2px solid var(--tinta); background: var(--acento); }
-.brutalista .tag { background: var(--tinta); color: var(--papel); }
-.brutalista .tag[data-n="lacuna"] { background: var(--acento); }
-.brutalista .tag[data-n="deducao"] { background: var(--campo); color: var(--tinta);
-  border: 1px solid var(--tinta); }
-.brutalista .chaves code, .brutalista .comando code { border: 1px solid var(--tinta); }
-.brutalista .servicos em { background: var(--apoio); padding: 0 0.22rem; }
-.brutalista .mudou li[data-sinal]::before { font-weight: 800; }
-.brutalista .mudou li[data-sinal="entrou"]::before { color: var(--acento); }
-.brutalista .retratos .r { border: 2px solid var(--tinta); padding: 0.9rem 1rem; }
-.brutalista .retratos .r b { font-weight: 800; }
-.brutalista .retratos .alerta { background: var(--apoio); }
-.brutalista .regras li { border-left: 2px solid var(--acento); }
-.brutalista .regras li b { font-weight: 800; }
-.brutalista .duplas b { font-weight: 700; }
-.brutalista .duplas em { background: var(--acento); color: #fff; padding: 0 0.25rem; }
-.brutalista .aviso { background: var(--apoio); padding: 0.4rem 0.6rem; display: inline-block; }
+.sub { color: var(--fraco); }
+.sub b, .regras li b { color: var(--tinta); font-weight: 600; }
+code { color: var(--acento); }
+.tag { background: var(--fio); color: var(--fraco); border-radius: 3px; }
+.tag[data-n="lacuna"] { background: var(--lacuna-fundo); color: var(--lacuna-tinta); }
+.chaves code, .comando code { background: var(--vazio); border-radius: 3px;
+  color: var(--texto2); }
+.servicos em { color: var(--acento); }
+.mudou li[data-sinal="entrou"]::before { color: var(--acento); }
+.mudou li[data-sinal="saiu"]::before { color: var(--fraco); }
+.retratos .r { padding-left: 0.9rem; border-left: 1px solid var(--fio); }
+.retratos .r > span { color: var(--fraco); }
+.retratos .r p { color: var(--texto2); }
+.retratos .alerta b { color: var(--alerta); }
+.retratos .alerta { border-left-color: var(--alerta-fio); }
+.regras li { border-left: 1px solid var(--fio); color: var(--texto2); }
+.regras li em, .duplas em { color: var(--alerta); }
+.aviso { color: var(--alerta); }
 
 @media (max-width: 820px) {
   .grade { grid-template-columns: 1fr; }
   .retratos { grid-template-columns: 1fr 1fr; }
-  .escuro, .brutalista { padding: 1.5rem 1rem; }
+  body { padding: 1.5rem 1rem; }
   .barras li { grid-template-columns: 7rem 1fr 3rem; }
 }
 
@@ -254,16 +195,11 @@ code { font-family: var(--mono); font-size: 0.86em; }
   letter-spacing: 0.1em; }
 .saltos li { padding-left: 0; padding-top: 1.1rem; }
 
-.escuro .bloco blockquote { background: #1c1c21; border-left: 2px solid var(--acento);
-  color: #d6d8dd; }
-.escuro .bloco blockquote cite { color: var(--fraco); }
-.escuro .saltos li { color: #c3c5cc; border-top: 1px solid var(--fio); }
-.escuro .saltos li::before { color: var(--alerta); }
-
-.brutalista .bloco blockquote { background: var(--apoio); border: 2px solid var(--tinta); }
-.brutalista .saltos li { border-top: 2px solid var(--tinta); }
-.brutalista .saltos li::before { background: var(--acento); color: #fff;
-  padding: 0.1rem 0.3rem; }
+.bloco blockquote { background: color-mix(in srgb, var(--acento) 7%, var(--vazio));
+  color: var(--tinta2); }
+.bloco blockquote cite { color: var(--fraco); }
+.saltos li { color: var(--texto2); border-top: 1px solid var(--fio); }
+.saltos li::before { color: var(--alerta); }
 
 /* ---------- o percurso, em trilha (mockup aprovado em 07/10) ---------- */
 /* O fio vertical é a ordem; a fronteira o INTERROMPE, porque atravessar
@@ -295,22 +231,31 @@ code { font-family: var(--mono); font-size: 0.86em; }
 .pc-f-txt { font-size: 0.85rem; color: var(--fraco); }
 .percurso .saltos { margin-top: 0.7rem; }
 
-.escuro .pc-passo[data-onde="servidor"] .pc-no,
-.escuro .pc-passo[data-onde="banco"] .pc-no { border-color: var(--acento); color: var(--acento); }
-.escuro .pc-passo[data-onde="externo"] .pc-no { border-color: var(--alerta); color: var(--alerta); }
-.escuro .pc-ev { background: #1c1c21; border-left: 1px solid var(--acento); }
-.escuro .pc-fronteira { background: rgba(240, 168, 104, 0.09); border: 1px solid #4a3a2a; }
-
-/* No brutalista `--acento` e `--alerta` são a MESMA tinta: a camada marcada com
-   ela se lia igual ao alerta. Lá a camada marca com o preto do fio, e o
-   vermelho fica reservado para fronteira e lacuna. */
-.brutalista .pc-no { border: 2px solid var(--tinta); border-radius: 0; color: var(--tinta); }
-.brutalista .percurso::before { width: 2px; background: var(--tinta); }
-.brutalista .pc-chip { border: 2px solid var(--tinta); border-radius: 0; color: var(--tinta); }
-.brutalista .pc-ev { background: var(--apoio); color: var(--tinta); }
-.brutalista .pc-fronteira { border: 2px solid var(--tinta); border-radius: 0;
-  background: var(--campo); }
-.brutalista .pc-f-marca { color: var(--acento); }
+.pc-passo[data-onde="servidor"] .pc-no,
+.pc-passo[data-onde="banco"] .pc-no { border-color: var(--acento); color: var(--acento); }
+.pc-passo[data-onde="externo"] .pc-no { border-color: var(--alerta); color: var(--alerta); }
+.pc-ev { background: var(--vazio); border-left: 1px solid var(--acento); }
+.pc-fronteira { background: color-mix(in srgb, var(--alerta) 9%, transparent); border: 1px solid var(--alerta-fio); }
 
 /* o rótulo do compartilhado vinha colado nos números */
 .bloco .numeros + p { margin-top: 0.9rem; }
+
+/* ══════════ OS DOIS TEMAS ══════════
+   O painel abre no tema de `--estilo` (claro por padrão) e o botão troca. O PDF
+   sai sempre no claro: o `@media print` do painel.css força os tokens daqui. */
+[data-tema="claro"] {
+  --papel: #f6f6f3; --campo: #ffffff; --tinta: #17171a; --tinta2: #26272b;
+  --texto2: #3d3f45; --fraco: #5f6168; --fio: #e3e3e5; --vazio: #efefec;
+  --acento: #15803d; --alerta: #b45309; --alerta-fio: #e8cfae;
+  --lacuna-fundo: #f6e3e1; --lacuna-tinta: #9b2c2c;
+  --c-entrada: #2a5f86; --c-meio: #9a9ca3; --c-coracao: #15803d; --c-fora: #c4c5ca;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+[data-tema="escuro"] {
+  --papel: #0a0a0c; --campo: #131316; --tinta: #e8e8ea; --tinta2: #d6d8dd;
+  --texto2: #b9bbc1; --fraco: #8b8d94; --fio: #26262c; --vazio: #1c1c21;
+  --acento: #4ade80; --alerta: #f0a868; --alerta-fio: #5a4330;
+  --lacuna-fundo: #3a2a2a; --lacuna-tinta: #e0a0a0;
+  --c-entrada: #7fb6e0; --c-meio: #6b6d75; --c-coracao: #4ade80; --c-fora: #3a3a41;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}

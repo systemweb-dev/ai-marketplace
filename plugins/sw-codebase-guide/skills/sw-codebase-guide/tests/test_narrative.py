@@ -146,8 +146,10 @@ def test_as_quatro_partes_aparecem_na_ordem(tmp_path):
     # Assert
     assert r.returncode == 0, r.stderr + r.stdout
     doc = (saida / 'readme.md').read_text()
-    ordem = [doc.index(t) for t in ('O que o produto faz', 'O percurso',
-                                    'Onde ficam as coisas', 'Para mexer')]
+    # a ordem do spec v0.17.0: a organização (onde mora o `mapa`) vem antes do
+    # percurso, porque o percurso atravessa as pastas que ela acabou de apresentar
+    ordem = [doc.index(t) for t in ('O que o produto faz', 'Onde ficam as coisas',
+                                    'O percurso', 'Para mexer')]
     assert ordem == sorted(ordem)
     # e o TEXTO de cada bloco cai sob o título certo — a ordem dos títulos é fixa
     # em ORDEM_DAS_PARTES, então sozinha ela não prova nada
@@ -220,8 +222,8 @@ def test_parte_ausente_diz_que_ninguem_escreveu(tmp_path):
     # Assert
     assert r.returncode == 0, r.stderr + r.stdout
     doc = (saida / 'readme.md').read_text()
-    assert 'O que o produto faz' in doc
-    assert 'não escreveu esta parte' in doc
+    assert '## Falta escrever' in doc and '`o-que-e`' in doc
+    assert 'não escreveu esta parte' not in doc
 
 
 def test_ordem_nao_inteira_e_recusada_com_motivo(tmp_path):

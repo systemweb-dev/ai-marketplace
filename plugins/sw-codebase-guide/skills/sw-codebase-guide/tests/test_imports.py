@@ -141,3 +141,23 @@ def test_sufixo_ambiguo_nao_vira_aresta(tmp_path):
     g = grafo(tmp_path, stacks, arvore_de(tmp_path))
     # Assert — aresta errada manda mexer no arquivo errado; a falta o grafo textual cobre
     assert not [a for a in g['arestas'] if a['de'] == 'app.py']
+
+
+def test_php_mesmo_namespace_sem_use_vira_aresta_so_se_o_arquivo_existe(tmp_path):
+    # Arrange
+    (tmp_path / 'composer.json').write_text('{"autoload":{"psr-4":{"App\\\\":"app/"}}}')
+    m = tmp_path / 'app' / 'Models'
+    m.mkdir(parents=True)
+    (m / 'Cliente.php').write_text('<?php\nnamespace App\\Models;\nclass Cliente {}\n')
+    (m / 'Empresa.php').write_text(
+        '<?php\nnamespace App\\Models;\nclass Empresa extends Model {\n'
+        '  function c() { return Cliente::find(1); }\n'
+        '  function d() { return new Cliente(); }\n}\n')
+    stacks = [{'stack': 'php', 'caminho': '.', 'manifesto': 'composer.json'}]
+    # Act
+    g = grafo(tmp_path, stacks, arvore_de(tmp_path))
+    # Assert — Model.php não existe: descartado, fora da taxa; Cliente uma vez só
+    assert [(a['de'], a['para'], a['origem']) for a in g['arestas']] == [
+        ('app/Models/Empresa.php', 'app/Models/Cliente.php', 'mesmo_namespace')]
+    c = g['resolucao']['php']
+    assert c['mesmo_namespace'] == 1 and c['nao_resolvidos'] == 0

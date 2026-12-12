@@ -1,6 +1,8 @@
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parent.parent / 'SKILL.md'
+# o detalhe por chave saiu do SKILL.md na v0.17.0; o numeral e a lista moram aqui
+INVENTARIO = SKILL.parent / 'references' / 'inventario.md'
 
 
 def test_frontmatter_tem_nome_igual_ao_diretorio():
@@ -98,7 +100,7 @@ def test_a_lista_de_secoes_bate_com_o_que_o_varrer_grava():
     import sys
     import tempfile
     raiz = SKILL.parent
-    texto = SKILL.read_text('utf-8')
+    texto = INVENTARIO.read_text('utf-8')
     # Act — varre a própria fixture e compara com o que está escrito
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run([sys.executable, str(raiz / 'scripts' / 'scan.py'),
@@ -107,7 +109,7 @@ def test_a_lista_de_secoes_bate_com_o_que_o_varrer_grava():
         secoes = set(json.loads(Path(tmp, 'inventory.json').read_text()))
     # Assert
     faltando = [s for s in secoes if f'`{s}`' not in texto]
-    assert not faltando, f'seções que o inventário grava e o SKILL.md não cita: {faltando}'
+    assert not faltando, f'seções que o inventário grava e references/inventario.md não cita: {faltando}'
 
 
 NUMERAIS = {'onze': 11, 'doze': 12, 'treze': 13, 'quatorze': 14, 'catorze': 14,
@@ -128,7 +130,7 @@ def test_o_numeral_da_lista_de_chaves_bate_com_o_inventario():
     import sys
     import tempfile
     raiz = SKILL.parent
-    texto = SKILL.read_text('utf-8')
+    texto = INVENTARIO.read_text('utf-8')
     escrito = re.search(r'\*\*(\w+(?: e \w+)?)\*\* chaves de primeiro nível', texto)
     assert escrito, 'a frase das chaves perdeu o numeral em negrito'
     quantas = NUMERAIS.get(escrito.group(1).lower())
@@ -140,7 +142,7 @@ def test_o_numeral_da_lista_de_chaves_bate_com_o_inventario():
                         '--out', tmp], check=True, capture_output=True)
         real = len(json.loads(Path(tmp, 'inventory.json').read_text()))
     # Assert
-    assert quantas == real, (f'o SKILL.md escreve {quantas} chaves de primeiro nível '
+    assert quantas == real, (f'references/inventario.md escreve {quantas} chaves de primeiro nível '
                              f'e o inventário grava {real}')
 
 

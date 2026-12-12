@@ -34,8 +34,13 @@ GEMEOS = {
     # as quatro partes da narrativa: o par que JÁ divergiu
     'bloco_o_que_e': 'readme.md',
     'bloco_percurso': 'readme.md',
-    'bloco_mapa': 'readme.md',
     'bloco_orientacoes': 'readme.md',
+    # a estrutura (v0.17.0): o readme.md traz as mesmas seções em Markdown
+    'bloco_organizacao': 'readme.md',
+    'bloco_conexoes': 'readme.md',
+    'bloco_padroes': 'readme.md',
+    'bloco_fichas': 'readme.md',
+    'bloco_falta_escrever': 'readme.md',
     # medidos: o gêmeo é a seção do relatório técnico
     'bloco_fatia': 'guide.md',
     'bloco_retrato': 'guide.md',
@@ -151,12 +156,16 @@ def test_a_parte_nao_escrita_aparece_nos_dois_ou_em_nenhum(tmp_path):
     md, html = _gerar(tmp_path, so_uma)
     texto = _sem_marcacao(html)
     # Assert
-    for titulo in ('O percurso de uma funcionalidade', 'Onde ficam as coisas',
-                   'Para mexer'):
+    # as obrigatórias que faltam aparecem nos dois, em "Falta escrever"
+    for titulo in ('O percurso de uma funcionalidade', 'Para mexer'):
         assert titulo in md, f'{titulo} sumiu do markdown'
         assert titulo in texto, f'{titulo} sumiu do html'
-    assert md.count('não escreveu esta parte') == 3
-    assert texto.count('não escreveu esta parte') == 3
+    # o `mapa` é opcional desde a v0.17.0: não escrito, some dos DOIS
+    assert 'Onde ficam as coisas' not in md
+    assert 'Onde ficam as coisas' not in texto
+    assert md.count('não escreveu esta parte') == 0
+    assert texto.count('não escreveu esta parte') == 0
+    assert 'Falta escrever' in md and 'Falta escrever' in texto
 
 
 def test_o_texto_de_cada_parte_sai_nos_dois(tmp_path):

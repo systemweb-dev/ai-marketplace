@@ -12,7 +12,8 @@ Faz duas coisas que o `build.py` não faz:
   função que confere. Duas listas divergiriam na primeira regra nova.
 - **cobra o que nenhuma recusa cobre:** evidência que aponta a saída da própria
   skill, linha citada sem conteúdo, seção e parte vazias, percurso que não
-  atravessa camada, arquivo perigoso e centro do grafo sem uma frase.
+  atravessa camada, arquivo perigoso e centro do grafo sem uma frase, e arquivo
+  central (`estrutura.explicar`) sem `[[arquivo]]`.
 """
 import argparse
 import json
@@ -39,7 +40,9 @@ def recusa_do_build(inv: dict, base: Path) -> str | None:
     linhas = inv.get('linhas_por_arquivo') or {}
     try:
         build._ler_interpretacao(base / 'interpretation.toml', caminhos, linhas)
-        build._ler_narrativa(dados, caminhos, inv.get('textos') or {}, linhas)
+        ids = {p['id'] for p in (inv.get('estrutura') or {}).get('padroes', [])}
+        build._ler_narrativa(dados, caminhos, inv.get('textos') or {}, linhas, padroes=ids)
+        build._ler_arquivos(dados, caminhos)
     except ValueError as erro:
         return str(erro)
     return None
