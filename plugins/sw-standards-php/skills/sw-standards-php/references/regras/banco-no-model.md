@@ -10,6 +10,20 @@ pode `find`, `new`, `save`, `insert` e `remove`; o controller não faz nem busca
 relação dentro de laço: traga tudo antes, por um método do model, e monte um mapa por id. Cada model tem os
 próprios métodos: sem trait para filtro repetido.
 
+**Dado de outra tabela: escolha o caminho pelo que a consulta precisa.** Join também é query, então mora no model.
+
+| Situação | Caminho |
+|---|---|
+| Um registro e o dado ligado a ele | relação do model (`belongsTo`, `hasOne`, `hasMany`, `morphOne`, `morphMany`) |
+| Uma lista e o dado ligado a cada item | dois métodos com nome e um mapa por id (relação no laço é N+1) |
+| Filtrar ou ordenar pela outra tabela, ou trazer colunas das duas | join no model, pelo builder `DB::table()` |
+| Soma, agrupamento ou SQL que o builder não monta | `DB::query` no model, com placeholder nomeado e o comentário do motivo |
+
+O `Model::where()` do core não faz join: o join usa `DB::table('<tabela> <alias>')`, na ordem `select` → `innerJoin`
+ou `leftJoin` → `where` → `orderBy` → `limit`, porque o core monta o SQL na ordem das chamadas. **A condição do join
+entra no SQL sem parâmetro:** só coluna com coluna (`i.id_customer = c.id`); valor de fora vai no `where`, que usa
+parâmetro. O resultado é array, e o método declara `array` como retorno.
+
 **Soft delete só quando a tabela precisa.** A coluna é sempre `deleted_at`, todo método de busca do model filtra
 `deleted_at IS NULL` (no builder, `'deleted_at' => 'IS NULL'`), apagar é marcar a data pelo ORM no service (nunca
 `remove()`), sem trait. Tabela que não precisa usa exclusão normal.
@@ -105,6 +119,23 @@ foreach($invoices as $invoice){
 }
 ```
 
+Join quando a consulta depende da outra tabela (aqui, ordenar pelo vencimento só as faturas abertas, com o nome
+do cliente), no model e com o valor no `where`:
+
+```php
+public static function listOpenWithCustomerByCompany(int $idCompany): array
+{
+    $rows = DB::table('invoice i')
+        ->select('i.id, i.amount_in_cents, i.due_date, c.name AS customer_name')
+        ->innerJoin('customer c', ['i.id_customer =' => 'c.id'])
+        ->where(['i.id_company =' => $idCompany, 'AND' => ['i.status =' => EModelInvoiceStatus::OPEN->value]])
+        ->orderBy('i.due_date', 'ASC')
+        ->all();
+
+    return $rows ?: [];
+}
+```
+
 Tabela com soft delete: a busca filtra `deleted_at` e o service apaga marcando a data:
 
 ```php
@@ -144,8 +175,15 @@ trait FilterByCompany
 }
 ```
 
-SQL concatenado fora do model, `where` no service, escrita sem ORM, duas queries por volta do laço e filtro
-genérico num trait.
+```php
+// no model: variável na condição do join, que entra no SQL sem parâmetro
+DB::table('invoice i')
+    ->innerJoin('customer c', ['i.id_customer =' => 'c.id', 'AND' => ['c.id_company =' => $idCompany]])
+    ->all();
+```
+
+SQL concatenado fora do model, `where` no service, escrita sem ORM, duas queries por volta do laço, filtro
+genérico num trait e variável na condição do join.
 
 ## Como reconhecer
 - Fora de `app/LogicApp/Models/`: `DB::query(`, `DB::table(`, `DB::select(`, `::where(`, `::orderBy(`,
@@ -156,6 +194,8 @@ genérico num trait.
 - `DB::query` com variável concatenada ou interpolada no SQL, com `?` ou sem o comentário do motivo.
 - Método de model sem tipo de retorno ou com nome que não diz o que devolve (`get`, `buscar`, `filter`).
 - `trait` em `Models/` com `where`.
+- Em `->innerJoin(`, `->leftJoin(` ou `->rightJoin(`: variável (`$`) na condição; o valor vai no `where`.
+- Método de model com join que declara retorno de model (`?self`, `Collection`): o join devolve array.
 - Dentro de `foreach`/`while`/`map`: chamada a método de model, `::where(`, `::find(`, `DB::`, ou relação
   (`->customer()`, `->hasMany(`, `->belongsTo(`).
 - Tabela com `deleted_at` e método de busca do model sem o filtro `'deleted_at' => 'IS NULL'` (ou com

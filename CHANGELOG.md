@@ -8,6 +8,9 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
 ## [Não publicado]
 
 ### Alterado
+- `sw-standards-php` 0.4.1: a regra `banco-no-model` diz quando usar relação, mapa por id, join ou `DB::query`,
+  traz o exemplo de join no model (`DB::table()->innerJoin()`, com a ordem das chamadas) e acusa variável na
+  condição do join, que o core põe no SQL sem parâmetro.
 - `sw-plan` 0.8.0: o código das tasks passa pela lista de 9 sinais de código inflado
   (`references/codigo-inflado.md`) no self-review, no juiz e no revisor do plano.
 - `sw-refactor` 0.2.0: a lista de código inflado é regra fixa, fora do voto de 80%. Só uma regra escrita do
