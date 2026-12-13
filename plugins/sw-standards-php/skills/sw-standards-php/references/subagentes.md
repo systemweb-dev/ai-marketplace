@@ -11,7 +11,7 @@ O estilo não tem subagente: ele sai do `bash $SKILL/scripts/formatar.sh --confe
 | Família | Regras (`references/regras/`) | Onde olhar |
 |---|---|---|
 | Arquitetura | `validacao-no-middleware`, `controller-fino`, `banco-no-model`, `services-e-integracoes`, `transacao-e-fila`, `dto`, `webhooks`, `email-ia-e-arquivos`, `sse` | `app/`, `middleware/`, `app/LogicApp/Dto/`, `app/LogicApp/Ai/`, `jobs/TemplateEmail/`, middlewares de webhook |
-| Código | `dados-no-topo-e-sem-cadeia`, `ruido-defensivo`, `guard-clause-sem-else`, `nomes-e-enums`, `tipos-e-comentarios`, `datas-dinheiro-pacotes` | cada arquivo PHP fora de `vendor/` |
+| Código | `dados-no-topo-e-sem-cadeia`, `ruido-defensivo`, `guard-clause-sem-else`, `nomes-e-enums`, `tipos-e-comentarios`, `datas-dinheiro-pacotes`, `codigo-minimo` | cada arquivo PHP fora de `vendor/` |
 | Erro e segurança | `erro-e-resposta`, `seguranca-e-config` | `app/`, `middleware/`, `config/`, `tests/` |
 | Rotas, jobs e infra | `rotas`, `jobs-e-scheduler`, `infra`, `api-listagem-e-resposta`, `projeto-e-config` | `app/*/Rotas.php`, `config/Middleware.php`, `jobs/`, `scheduler/`, `database/`, `config/`, `bin/`, `scripts/`, `AGENTS.md` |
 | Testes | `testes` | `tests/`, `phpunit.xml` |
@@ -94,6 +94,7 @@ Leia estas regras:
 - <SKILL>/references/regras/nomes-e-enums.md
 - <SKILL>/references/regras/tipos-e-comentarios.md
 - <SKILL>/references/regras/datas-dinheiro-pacotes.md
+- <SKILL>/references/regras/codigo-minimo.md
 
 Onde olhar: cada arquivo .php do projeto fora de vendor/, e o composer.json (pacotes). Liste os arquivos com
 find <RAIZ> -name '*.php' -not -path '*/vendor/*' -not -path '*/node_modules/*' -not -path '*/tools/*' e

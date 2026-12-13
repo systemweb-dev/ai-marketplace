@@ -1,5 +1,5 @@
 from app.errors import DomainError
-from app.services import customers, orders, stock, taxes
+from app.services import catalogs, customers, orders, stock, taxes
 
 
 def _responder(busca, item_id):
@@ -29,3 +29,7 @@ def payment_endpoint(item_id):
     if item_id <= 0:
         return 400, {"errorMessage": "invalid id"}
     return 200, {"id": item_id}
+
+
+def catalog_endpoint(item_id):
+    return _responder(catalogs.load_catalog, item_id)

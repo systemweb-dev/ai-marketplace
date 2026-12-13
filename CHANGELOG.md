@@ -8,6 +8,12 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
 ## [Não publicado]
 
 ### Alterado
+- `sw-plan` 0.8.0: o código das tasks passa pela lista de 9 sinais de código inflado
+  (`references/codigo-inflado.md`) no self-review, no juiz e no revisor do plano.
+- `sw-refactor` 0.2.0: a lista de código inflado é regra fixa, fora do voto de 80%. Só uma regra escrita do
+  projeto ou o idiomático do framework liberam um sinal. Os achados saem numa parte própria do relatório.
+- `sw-standards-php` 0.4.0: regra nova `codigo-minimo` (26 regras), com as exceções da casa, usada ao escrever PHP
+  e na família Código da auditoria.
 - `sw-standards-php` 0.3.0: a formatação mora na skill. O `scripts/formatar.sh` roda o php-cs-fixer de um cache
   da máquina (`~/.cache/sw-standards-php/`) com a config da skill, e o projeto deixa de receber
   `.php-cs-fixer.dist.php`, `tools/php-cs-fixer/` e o fixer no `require-dev`. Projetos que já têm a formatação da

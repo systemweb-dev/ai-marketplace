@@ -52,12 +52,13 @@ teste verde antes e depois, ou sem o usuário aceitar seguir sem prova.
    por quê e pergunte (**Disparar N / Dividir em rodadas por módulo**).
 4. **Descoberta:** despache os subagentes em paralelo com
    [`references/subagente-descoberta.md`](references/subagente-descoberta.md).
-5. **Verificação:** para cada exemplo devolvido, confira com `sed -n '<linha>p' <arquivo>` que a
-   linha mostra o que a variante descreve. Exemplo que não confere derruba a variante. Subagente
+5. **Verificação:** para cada exemplo devolvido, e para cada item de `inflado`, confira com
+   `sed -n '<linha>p' <arquivo>` que a linha mostra o que a variante ou o sinal descreve. Exemplo que não confere derruba a variante. Subagente
    sem resposta deixa as dimensões dele como "não medida" no relatório.
 6. **Decisão por dimensão** (ver a seção).
 7. **Relatório de desvios** no chat, por padrão: `arquivo:linha`, o que está e o que seria. Itens
-   "muda contrato" separados e marcados. Pergunte o que entra (multiSelect, um item por padrão;
+   "muda contrato" separados e marcados. A parte **Código inflado** vem separada, com o número do sinal em cada
+   item. Pergunte o que entra (multiSelect, um item por padrão;
    **Other** para escolher arquivo a arquivo).
 8. **Etapas,** uma por padrão (ou por módulo, se o padrão tocar mais de 10 arquivos). Arquivos com
    teste e sem teste do mesmo padrão vão em etapas separadas, para que a falha de um não desfaça o
@@ -80,7 +81,8 @@ teste verde antes e depois, ou sem o usuário aceitar seguir sem prova.
       rodada;
    7. apague o cache que os testes criaram e que não existia antes (`__pycache__/`, `.pytest_cache/`).
 9. **Fechamento:**
-   1. nova descoberta só nas dimensões tratadas, no escopo: os itens aprovados devem dar zero;
+   1. nova descoberta só nas dimensões tratadas, no escopo (a lista de código inflado conta como uma dimensão do
+      grupo "e"): os itens aprovados devem dar zero;
       pulados e recusados vão para pendentes;
    2. ofereça a `sw-code-review` no diff da rodada e a `sw-git-commit` com uma etapa por commit;
    3. mostre o que será gravado (ver "Arquivos gravados") e pergunte (**Gravar / Não gravar**);
@@ -102,6 +104,12 @@ documentação oficial da versão do manifesto e cite a fonte; sem web, marque "
 
 **Limites de complexidade:** função > 40 linhas e aninhamento > 3, ou o percentil 80 do projeto
 quando for maior. Se 80% das funções têm até 60 linhas, o limite vira 60.
+
+**Código inflado:** os 9 sinais de [`references/codigo-inflado.md`](references/codigo-inflado.md) são regra fixa,
+como os limites de complexidade: não entram no voto de 80%. Projeto em que a IA espalhou fábricas não faz da fábrica
+o padrão. Libera um sinal: regra escrita do projeto, ou o idiomático do framework anotado em
+`references/idiomatico.md` (sinal 1). O que foi liberado vai para `Released inflated code` do `state.md`, com o motivo ("regra escrita" ou
+"idiomático do framework"), e não volta no próximo relatório; o `patterns.md` não muda.
 
 ## Ponto de restauração
 
@@ -166,6 +174,7 @@ Só no fechamento, com o "Gravar". Nomes e cabeçalhos em inglês; texto no idio
 - Touched files: <lista>
 - Patterns applied: <lista>
 - Pending deviations: <padrão: arquivo:linha — motivo (pulado | recusado | contrato)>
+- Released inflated code: <sinal N: arquivo:linha — regra escrita | idiomático do framework> (não é pendência)
 - Unproven steps: <etapa — motivo>
 ```
 

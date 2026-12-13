@@ -9,6 +9,7 @@ Tabela gerada por `scripts/dossie.py indice` — não edite à mão.
 | [sw-study-buddy: painel do tema](2026-12-12-sw-study-buddy-painel-do-tema/spec.md) | ⚪ concluído | 2026-12-12 | plano 7/8 |
 | [sw-standards-php: formatação dentro da skill](2026-12-12-sw-standards-php-formatacao-dentro-da-skill/spec.md) | ⚪ concluído | 2026-12-12 | plano 7/7 |
 | [sw-codebase-guide: estrutura e conexões](2026-12-12-sw-codebase-guide-estrutura-e-conexoes/spec.md) | ⚪ concluído | 2026-12-12 | plano 11/12 |
+| [Código mínimo: lista de código de IA inflado em plan, refactor e standards-php](2026-12-12-codigo-minimo-lista-de-codigo-de-ia-inflado-em-plan-refactor-e-standards-php/spec.md) | ⚪ concluído | 2026-12-12 | plano 7/7 |
 | [sw-screencast: pronúncia genérica e voz mais solta](2026-12-10-sw-screencast-pronuncia-generica-e-voz-mais-solta/spec.md) | ⚪ concluído | 2026-12-10 | plano 8/9 |
 | [sw-screencast: estilos de fala](2026-12-10-sw-screencast-estilos-de-fala/spec.md) | ⚪ concluído | 2026-12-10 | plano 8/8 |
 | [sw-screencast storyboard, ritmo e falas com consequência](2026-12-05-sw-screencast-storyboard-ritmo-e-falas-com-consequencia/spec.md) | ⚪ concluído | 2026-12-05 | plano 11/11 |

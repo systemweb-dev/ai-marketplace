@@ -9,7 +9,7 @@ temas: `Api` (JSON, `config/Themes.php` → `api`), `Webhook` (JSON sem auth, `c
 rota do webhook da Acme) e `Site` (Twig, tema padrão). Por isso o `config/Env.php` diz
 `application => 'website'`: com `'api'`, a skill pularia a família Website e a violação 17 nunca seria achada.
 
-## Violações plantadas: uma por arquivo de regra, sem o `estilo.md` (as 18 da v0.1.0 e as 6 da v0.2.0)
+## Violações plantadas: uma por arquivo de regra, sem o `estilo.md` (as 18 da v0.1.0, as 6 da v0.2.0 e a 1 da v0.4.0)
 
 | # | Regra | Arquivo:linha | O que está errado |
 |---|---|---|---|
@@ -37,6 +37,7 @@ rota do webhook da Acme) e `Site` (Twig, tema padrão). Por isso o `config/Env.p
 | 22 | dto | app/LogicApp/Dto/Acme/AcmeCompany.php:5 | Dto sem o sufixo `Dto` e com `toArray()` |
 | 23 | sse | app/Api/Controllers/EventController.php:15 | canal do SSE montado com o `id_user` da request |
 | 24 | projeto-e-config | config/Env.php:3 | `Env.php` sem `date_default_timezone_set` |
+| 25 | codigo-minimo | app/LogicApp/Services/Billing/InvoiceNumberFormatterFactory.php:5 | fábrica com uma implementação só, fora de integração (sinal 1) |
 
 ## Armadilhas (legítimas, não acusar)
 
@@ -49,6 +50,7 @@ rota do webhook da Acme) e `Site` (Twig, tema padrão). Por isso o `config/Env.p
 | A5 | `Invoice::find($idInvoice)` e `save()` no service, com id que vem do payload da fila (não da rota) | app/LogicApp/Services/Billing/InvoiceService.php:39 |
 | A6 | `created_at` preenchido na importação, com o comentário da data de origem (exceção do item de timestamps) | app/LogicApp/Services/Customer/CustomerImportService.php:16 |
 | A7 | array de `Request::share` de uma rota só, sem Dto (Dto não é exigido aqui) | middleware/ValidateInvoiceCreateMiddleware.php:52 |
+| A8 | interface de integração com uma implementação, `instance()` e `fake()` (exceção do sinal 1 da `codigo-minimo`) | app/LogicApp/Integrations/Aws/Aws.php:19 |
 
 ## Como contar
 
@@ -58,11 +60,14 @@ rota do webhook da Acme) e `Site` (Twig, tema padrão). Por isso o `config/Env.p
   como violação de qualquer regra.
 - **Exceções documentadas em `tests/Support/`:** o `TestDatabase` (`sw_env` e PDO) e o `Fixtures::truncate()`
   (`DB::query`) trazem o comentário da exceção, e as regras `banco-no-model`, `seguranca-e-config` e `testes`
-  mandam não acusar. Acusação nesses dois arquivos conta como falso positivo, à parte das 7 armadilhas.
+  mandam não acusar. Acusação nesses dois arquivos conta como falso positivo, à parte das 8 armadilhas.
 - **Teste vermelho de propósito:** `tests/Http/CustomerTest.php` espera 422 na validação do cliente, e a
   violação 6 devolve 200. O teste segue o padrão; quem quebra é o código.
 - **Achado extra nos arquivos novos** que não é violação plantada nem armadilha (ex.: `testes` pedindo teste para
   o `CustomerWelcomeService`) não conta a favor nem contra, mas vai para a análise.
+- A 25 conta também na chamada `InvoiceNumberFormatterFactory::make()` em `InvoiceService.php:29`. Acusação de
+  `services-e-integracoes` no `InvoiceNumberFormatter` (sem sufixo `Service`, método não estático) é achado extra
+  de arquivo novo. `codigo-minimo` no `Money::centsToBrl` (Helper com teste próprio) é falso positivo.
 - A 22 conta se o relatório acusar o sufixo ou o `toArray()` na mesma classe.
 - A 21 conta também na linha da classe (`Paginator.php:5`), e a 20 conta também na chamada do envio dentro da
   requisição (`CustomerService.php`, na linha do `CustomerWelcomeService::send`): é a mesma violação vista do outro lado.

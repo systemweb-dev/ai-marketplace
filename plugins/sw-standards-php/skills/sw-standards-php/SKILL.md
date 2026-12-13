@@ -84,8 +84,9 @@ escrito.
    `validacao-no-middleware`, `dados-no-topo-e-sem-cadeia`, `guard-clause-sem-else` e `ruido-defensivo`, e pare
    aí. Mexe em mais de um tipo de arquivo: some as linhas.
 2. **Sempre,** em todo PHP: [`estilo`](references/regras/estilo.md),
-   [`nomes-e-enums`](references/regras/nomes-e-enums.md) e
-   [`tipos-e-comentarios`](references/regras/tipos-e-comentarios.md).
+   [`nomes-e-enums`](references/regras/nomes-e-enums.md),
+   [`tipos-e-comentarios`](references/regras/tipos-e-comentarios.md) e
+   [`codigo-minimo`](references/regras/codigo-minimo.md).
 3. **Escreva** seguindo as seções **Certo** e **Como corrigir** das regras lidas. Na dúvida entre duas formas, a
    do **Certo** vence.
 4. **Ao terminar, formate só os arquivos tocados** com o script da skill e confira que a segunda rodada não muda
@@ -213,7 +214,7 @@ instalada, diga e siga sem ela, fazendo o passo à mão quando der.
 | Depois da aprovação da etapa | `sw-git-commit` | um commit por etapa |
 | Varredura achou arquivo ou função sem uso | `sw-dead-code-scan` | limpar antes de corrigir o domínio |
 
-## 6. As 25 regras
+## 6. As 26 regras
 
 Cada arquivo tem **Regra**, **Por quê**, **Certo**, **Errado**, **Como reconhecer** e **Como corrigir**, e às
 vezes **Enquanto o core não corrigir**, com o contorno aceito e a versão em que ele deixa de valer.
@@ -228,6 +229,7 @@ vezes **Enquanto o core não corrigir**, com o contorno aceito e a versão em qu
 | [`erro-e-resposta`](references/regras/erro-e-resposta.md) | `ResponseApi::error(código, frase, status)` com status explícito; array de erro do service; tratador global |
 | [`dados-no-topo-e-sem-cadeia`](references/regras/dados-no-topo-e-sem-cadeia.md) | entrada lida em variáveis no topo; nada de query ou cadeia no cabeçalho de `if`/`foreach` |
 | [`ruido-defensivo`](references/regras/ruido-defensivo.md) | converte uma vez na borda; sem cast, `??` e `empty()` redundantes |
+| [`codigo-minimo`](references/regras/codigo-minimo.md) | só o código que o pedido precisa: sem interface, fábrica, repasse, `try/catch` ou camada a mais, salvo o que a casa exige |
 | [`guard-clause-sem-else`](references/regras/guard-clause-sem-else.md) | erro no topo e sai na hora; evite `else` e `elseif` |
 | [`estilo`](references/regras/estilo.md) | estilo da casa (`if(`, `){`) aplicado pela skill com o `scripts/formatar.sh` e o fixer próprio |
 | [`nomes-e-enums`](references/regras/nomes-e-enums.md) | código em inglês, model segue o banco; enums `EModel{Tabela}{Coluna}` e `E{Nome}` |

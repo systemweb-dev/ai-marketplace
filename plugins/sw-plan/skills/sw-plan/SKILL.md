@@ -266,6 +266,7 @@ nunca escreva:
 - Código completo em todo step que mexe em código
 - Comando exato, com a saída esperada
 - DRY, YAGNI, TDD
+- Código mínimo: nada dos 9 sinais de [`references/codigo-inflado.md`](references/codigo-inflado.md)
 
 ## Self-review
 
@@ -294,6 +295,12 @@ começa pelo fácil e o risco está na task 8, reordene.
 **5. Consistência de tipos:** os tipos, assinaturas e nomes usados nas tasks finais batem com
 os definidos nas primeiras? `clearLayers()` na Task 3 e `clearFullLayers()` na Task 7 é bug.
 
+**6. Código mínimo:** passe o código de cada task pela lista de
+[`references/codigo-inflado.md`](references/codigo-inflado.md): interface ou fábrica de uma implementação, método
+que só repassa, parâmetro opcional que ninguém passa, constante de um uso, `try/catch` que só relança, checagem que a
+borda já faz, helper de um uso, arquivo para poucas linhas, camada que o projeto não tem. Achou, encolha na hora,
+salvo a exceção do sinal. Este item é a garantia sempre ativa; o juiz e o revisor do plano são opcionais.
+
 Achou problema, conserte na hora. Não precisa re-revisar: conserte e siga. Requisito do spec
 sem task, crie a task.
 
@@ -305,7 +312,7 @@ quando o plano nasceu de um spec grande).
 
 Se sim, despache com a `Agent` (`general-purpose`) usando o template
 [`plan-document-reviewer-prompt.md`](plan-document-reviewer-prompt.md), passando o caminho do
-`plan.md` e o do `spec.md`. Ele é **consultivo**: devolve status, problemas e recomendações,
+`plan.md`, o do `spec.md` e o caminho absoluto de `<skill-dir>/references/codigo-inflado.md`. Ele é **consultivo**: devolve status, problemas e recomendações,
 não edita nada. Corrija o que fizer sentido (ou explique por que não) e leve o que ele apontou
 para o gate do usuário.
 
@@ -359,11 +366,13 @@ vez, governa a sessão):
 - **Juiz no fim** — um revisor do resultado completo ao terminar tudo, antes do resumo final.
 
 **O que o juiz checa** (é **consultivo** — não edita, não aprova no lugar do usuário; passe a ele
-o material implementado + a task/plano relevante):
+o material implementado + a task/plano relevante + o caminho absoluto de
+`<skill-dir>/references/codigo-inflado.md`, porque o subagente roda na pasta do projeto):
 - O código implementa **exatamente** a task/batch do plano (sem scope creep, sem refactor fora)?
 - Os testes **da área** rodam **verdes** e são de **qualidade** (AAA, sem teste falso/tautológico)?
   O juiz não roda a suíte inteira: ela roda uma vez no fim, depois das correções.
 - Algum bug óbvio, regressão, ou ponta solta (referência órfã)?
+- Código além do necessário pelos 9 sinais da lista de código inflado (com a exceção de cada um)?
 
 Ele retorna **ok** ou **problemas + recomendações**. Com problemas: corrija o que fizer sentido
 (ou explique por que não) e **só então** apresente o gate humano, listando o que o juiz apontou.

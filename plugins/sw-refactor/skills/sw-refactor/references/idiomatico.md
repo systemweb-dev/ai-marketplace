@@ -15,3 +15,15 @@ web, use esta tabela e diga "não conferido".
 
 Linguagem fora da tabela: proponha só depois de conferir a documentação oficial; sem web, não
 proponha idiomático e deixe a dimensão sem padrão.
+
+## Interface com uma implementação (sinal 1 de `codigo-inflado.md`)
+
+Onde o framework usa injeção de dependência por interface, uma interface por service com uma implementação é o
+idiomático e não é código inflado. Confira na documentação da versão do manifesto antes de liberar.
+
+| Framework | Interface por service |
+|---|---|
+| Spring (Java/Kotlin) | idiomático quando o projeto injeta por interface |
+| ASP.NET Core (C#) | idiomático: o container registra a interface |
+| Symfony (PHP) | aceito: autowiring por interface |
+| Laravel, Django, Rails, Express, Go | não é o idiomático: a classe direta basta |

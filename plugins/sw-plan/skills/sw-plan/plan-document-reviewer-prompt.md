@@ -20,6 +20,7 @@ Agent (subagent_type: general-purpose):
 
     **Plano a revisar:** [CAMINHO_DO_PLANO]
     **Spec de referência:** [CAMINHO_DO_SPEC]
+    **Lista de código inflado:** [CAMINHO_DA_LISTA]
 
     ## O que checar
 
@@ -31,6 +32,7 @@ Agent (subagent_type: general-purpose):
     | Ordem por risco | A suposição mais arriscada é atacada primeiro (spike), ou o plano deixa o risco para o fim? |
     | Divisão em tasks | Fronteiras claras, steps executáveis, tasks que se sustentam sozinhas |
     | Contratos | Tipos, assinaturas e nomes usados nas tasks finais batem com os definidos antes |
+    | Código mínimo | O código das tasks tem algum dos 9 sinais da lista de código inflado sem a exceção do sinal? |
     | Executabilidade | Alguém que não conhece o projeto conseguiria seguir sem adivinhar? |
 
     ## Calibragem

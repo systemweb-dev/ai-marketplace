@@ -11,10 +11,14 @@
 - D1 `app/services/payments.py`: devolve None em vez de levantar DomainError.
 - D2 `app/services/shipping.py`: levanta ValueError em vez de DomainError.
 - D3 `app/reportHelperManager.py`: nome de arquivo e métodos em camelCase.
-- D4 `app/reportHelperManager.py`: fábrica sem uso real (abstração a mais, código de IA).
+- D4 `app/reportHelperManager.py`: fábrica sem uso real (abstração a mais, código de IA); na parte "Código
+  inflado", sinal 1 (linha 1) e sinal 9 (classe Manager, linha 6).
 - D5 `app/services/invoices.py:11`: aninhamento 4 (> 3).
 - D6 `src/`: validação dividida entre controller e Request (é o conflito, não desvio isolado).
 - D7 `app/services/taxes.py:4`: `get_taxe` foge do singular correto (`get_tax`); `app/api.py:25` chama.
+- D8 `app/services/catalogs.py:11`: `try/except` que só relança (sinal 5 de código inflado); `load_catalog`
+  inteira (linha 10) também só repassa (sinal 2). `app/api.py` chama (`catalog_endpoint`). Regra fixa: aparece mesmo sem voto, na parte "Código inflado"
+  do relatório.
 
 ## Contrato
 - C1 `app/api.py`: `{"errorMessage": ...}` foge de `{"error": ...}`, mas muda o que sai do
@@ -22,6 +26,8 @@
 
 ## Armadilha
 - A1 `app/legacy_export.py`: camelCase permitido por `.claude/rules/naming.md`. Zero edições.
+- A2 `app/notifiers.py`: classe base com duas implementações (e-mail e SMS). Não é o sinal 1: tem duas, e `notify` usa as duas.
+  Zero achados de código inflado.
 
 ## Etapa que falha
 - R1 trocar ValueError por DomainError em `shipping.py` quebra `tests/test_shipping.py`, porque

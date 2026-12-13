@@ -26,7 +26,7 @@ final class InvoiceService
         }
 
         $amountLabel = Money::centsToBrl($invoice->amount_in_cents);
-        $receipt = "Invoice {$invoice->id}: {$invoice->description} - {$amountLabel}";
+        $receipt = InvoiceNumberFormatterFactory::make()->format($invoice->id) . ": {$invoice->description} - {$amountLabel}";
 
         $invoice->receipt_path = Aws::instance()->put("receipts/{$invoice->id}.txt", $receipt);
         $invoice->save();
