@@ -21,7 +21,7 @@
   const diasAtras = iso => { const [y, m, d] = iso.split('-').map(Number), [Y, M, DD] = HOJE.split('-').map(Number); return Math.round((new Date(Y, M - 1, DD) - new Date(y, m - 1, d)) / 864e5); };
 
   // ---------- estado só de interface (os números vêm de D) ----------
-  const S = { vista: 'painel', topico: D.atual || 1, idx: 0, virada: false, filtro: 'todos', busca: '', glo: '' };
+  const S = { vista: 'painel', topico: D.atual || 1, idx: 0, virada: false, filtro: 'todos', busca: '', glo: '', mat: '', matTipo: 'todos' };
   const st = t => t.estado;
   const atual = () => TODOS.find(t => t.s === D.atual);
   const feitosM = m => m.topicos.filter(t => feitos.has(t.s)).length;
@@ -185,6 +185,17 @@
       : `<div class="vw-vazio"><b>${termos.length ? '0' : 'A-Z'}</b><span>${termos.length ? `Nenhum termo com "${esc(S.glo)}".` : 'Os termos entram quando você conclui um tópico.'}</span></div>`}`;
   }
 
+  function pMaterial() {
+    const itens = D.material, tipos = [...new Set(itens.map(x => x.tipo))];
+    const q = S.mat.trim().toLowerCase();
+    const vis = itens.filter(x => (S.matTipo === 'todos' || x.tipo === S.matTipo) && (!q || x.titulo.toLowerCase().includes(q)));
+    const chip = (id, rot) => `<button class="chip-f ${S.matTipo === id ? 'on' : ''}" data-mat-tipo="${esc(id)}">${esc(rot)}</button>`;
+    return `<header class="pg-h"><span class="eyebrow">Material</span><h1>${itens.length} ficha${itens.length === 1 ? '' : 's'}</h1><p>Explicações, práticas, flashcards, resumos, mapas e provas deste tema, da mais nova para a mais antiga.</p></header>
+    ${itens.length ? `<div class="filtros">${chip('todos', 'Todas')}${tipos.map(t => chip(t, itens.find(x => x.tipo === t).rotulo)).join('')}<label class="busca">${LUPA}<input type="search" data-mat placeholder="Buscar ficha" aria-label="Buscar ficha" value="${esc(S.mat)}"></label></div>` : ''}
+    ${vis.length ? `<ul class="mat">${vis.map(x => `<li><a href="${esc(x.href)}"><span class="mat-tipo">${esc(x.rotulo)}</span><b>${esc(x.titulo)}</b><time>${esc(dataCurta(x.data))}</time></a></li>`).join('')}</ul>`
+      : `<div class="vw-vazio"><b>0</b><span>${itens.length ? `Nenhuma ficha com "${esc(S.mat)}".` : 'As fichas entram aqui quando você pede uma explicação, uma prática ou uma prova.'}</span></div>`}`;
+  }
+
   function pTopico() {
     const t = TODOS.find(x => x.s === S.topico) || TODOS[0];
     if (!t) return '<div class="vw-vazio"><b>0</b><span>Sem tópicos.</span></div>';
@@ -204,42 +215,20 @@
   }
 
   // ---------- casca ----------
-  const ICO = {
-    painel: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
-    trilha: '<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H17a3.5 3.5 0 0 0 0-7H7a3.5 3.5 0 0 1 0-7h8.5"/>',
-    revisoes: '<path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/>',
-    provas: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="m9 12 2 2 4-4"/><path d="M9 3v2h6V3"/>',
-    diario: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M8 8h7M8 12h5"/>',
-    glossario: '<path d="M4 20 9 4h2l5 16"/><path d="M6.5 13h7"/><path d="M17 8h4M19 6v4"/>',
-    fogo: '<path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/>',
-    tema: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
-  };
-  const ico = k => `<svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
-  const ABAS = [['painel', 'Painel'], ['trilha', 'Trilha'], ['revisoes', 'Revisões'], ['provas', 'Provas'], ['diario', 'Diário'], ['glossario', 'Glossário']];
   const APP = document.getElementById('app');
-  const sub = [D.tema.nivel, D.tema.base && 'base ' + D.tema.base].filter(Boolean).map(esc).join(' · ');
-  APP.innerHTML = `<nav class="b-nav" aria-label="Seções do tema">
-      <div class="b-marca"><span class="logo">sb</span><div><b>${esc(TEMA)}</b>${sub ? `<small>${sub}</small>` : ''}</div></div>
-      <div class="b-abas">${ABAS.map(([k, r]) => `<button class="b-aba" data-ir="${k}">${ico(k)}${r}${k === 'trilha' ? '<em data-conta="trilha"></em>' : k === 'revisoes' ? '<em class="warn" data-conta="rev"></em>' : ''}</button>`).join('')}</div>
-      <button class="b-fogo" data-ir="diario">${ico('fogo')}<span data-conta="streak"></span></button>
-      <button class="b-fogo b-tema" data-tema>${ico('tema')}<span data-conta="tema"></span></button>
-    </nav>
-    ${['painel', 'trilha', 'revisoes', 'provas', 'diario', 'glossario', 'topico'].map(p => `<main class="pane pg" data-pane="${p}" hidden></main>`).join('')}
+  APP.innerHTML = `${['painel', 'trilha', 'revisoes', 'provas', 'diario', 'glossario', 'material', 'topico'].map(p => `<main class="pane pg" data-pane="${p}" hidden></main>`).join('')}
     <div class="modal-slot"></div><div class="toast" role="status" aria-live="polite"></div>`;
 
-  const PAG = { painel: pPainel, trilha: pTrilha, revisoes: pRevisoes, provas: pProvas, diario: pDiario, glossario: pGlossario, topico: pTopico };
+  const PAG = { painel: pPainel, trilha: pTrilha, revisoes: pRevisoes, provas: pProvas, diario: pDiario, glossario: pGlossario, material: pMaterial, topico: pTopico };
   const q = s => APP.querySelector(s);
   function render(foco) {
     APP.querySelectorAll('.pane').forEach(p => { p.hidden = p.dataset.pane !== S.vista; if (p.hidden) p.innerHTML = ''; });
     const p = q(`.pane[data-pane="${S.vista}"]`); p.innerHTML = PAG[S.vista]();
-    APP.querySelectorAll('nav [data-ir]').forEach(b => b.setAttribute('aria-current', b.classList.contains('b-aba') && (b.dataset.ir === S.vista || (S.vista === 'topico' && b.dataset.ir === 'trilha')) ? 'page' : 'false'));
-    q('[data-conta="trilha"]').textContent = `${feitos.size}/${TOTAL}`;
-    const r = q('[data-conta="rev"]'); r.textContent = VENCIDAS.length || ''; r.hidden = !VENCIDAS.length;
-    q('[data-conta="streak"]').textContent = `streak ${D.streak.count} dia${D.streak.count === 1 ? '' : 's'}`;
-    q('[data-conta="tema"]').textContent = document.documentElement.dataset.theme === 'dark' ? 'Tema claro' : 'Tema escuro';
+    const aba = S.vista === 'topico' ? 'trilha' : S.vista;
+    document.querySelectorAll('.casca [data-ir]').forEach(b => b.setAttribute('aria-current', b.dataset.ir === aba ? 'page' : 'false'));
     if (foco) { const i = p.querySelector(foco); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   }
-  function ir(v) { S.vista = v; q('.modal-slot').innerHTML = ''; render(); window.scrollTo({ top: 0 }); }
+  function ir(v) { S.vista = v; history.replaceState(null, '', '#' + v); q('.modal-slot').innerHTML = ''; render(); window.scrollTo({ top: 0 }); }
   function aviso(txt) {
     const el = q('.toast'); el.textContent = txt; el.classList.add('on');
     clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2800);
@@ -263,6 +252,7 @@
   APP.addEventListener('input', ev => {
     if (ev.target.matches('[data-busca]')) { S.busca = ev.target.value; render('[data-busca]'); }
     if (ev.target.matches('[data-glo]')) { S.glo = ev.target.value; render('[data-glo]'); }
+    if (ev.target.matches('[data-mat]')) { S.mat = ev.target.value; render('[data-mat]'); }
   });
   APP.addEventListener('click', ev => {
     const el = s => ev.target.closest(s);
@@ -273,14 +263,9 @@
       if (x.hasAttribute('data-avancar')) { S.idx += 1; S.virada = false; setTimeout(render, 0); }
       return;
     }
-    if (el('[data-tema]')) {
-      const d = document.documentElement, escuro = d.dataset.theme !== 'dark';
-      if (escuro) d.dataset.theme = 'dark'; else delete d.dataset.theme;
-      try { localStorage.setItem('sb-theme', escuro ? 'dark' : 'light'); } catch (e) { /* sem localStorage */ }
-      render(); return;
-    }
+    if ((x = el('[data-mat-tipo]'))) { S.matTipo = x.dataset.matTipo; render(); return; }
     if (el('[data-virar]')) { S.virada = !S.virada; render(); return; }
-    if ((x = el('[data-filtro]'))) { S.filtro = x.dataset.filtro; S.vista = 'trilha'; render(); return; }
+    if ((x = el('[data-filtro]'))) { S.filtro = x.dataset.filtro; ir('trilha'); return; }
     if (el('[data-limpar]')) { S.busca = ''; S.filtro = 'todos'; render(); return; }
     if ((x = el('[data-prova]'))) { q('.modal-slot').innerHTML = modalProva(+x.dataset.prova); return; }
     if ((x = el('[data-topico]'))) { S.topico = +x.dataset.topico; ir('topico'); return; }
@@ -297,6 +282,14 @@
     if ((ev.key === 'Enter' || ev.key === ' ') && ev.target instanceof Element && ev.target.matches('[role="button"]')) { ev.preventDefault(); ev.target.click(); }
   });
 
+  // o menu da casca mora fora do #app: no painel ele troca a vista por dentro e grava o hash
+  document.addEventListener('click', ev => {
+    const a = ev.target.closest('.casca a[data-ir]');
+    if (a && Object.hasOwn(PAG, a.dataset.ir)) { ev.preventDefault(); ir(a.dataset.ir); }
+  });
+  addEventListener('hashchange', () => { const v = location.hash.slice(1); if (Object.hasOwn(PAG, v) && v !== 'topico' && v !== S.vista) ir(v); });
+  const inicial = location.hash.slice(1);
+  if (Object.hasOwn(PAG, inicial) && inicial !== 'topico') S.vista = inicial;
   render();
 
   // servido pela sessão (http), a página se recarrega quando o build reescreve o arquivo, como a apostila

@@ -181,18 +181,19 @@ sozinho entre sessões.
 
 ### Página de estudo (apostila viva) — só no modo Aprender
 
-No modo Aprender, cada tópico vira uma **página HTML própria** (modelo de site de documentação) — `topico-<seq>.html` — em vez de um arquivo único que cresce sem parar. Uma sidebar compartilhada navega entre os tópicos, com botões anterior/próximo. A página é o **material de leitura**; o vai-e-volta (você responde, eu corrijo) continua **no chat**, porque HTML não escuta resposta. Não use isso no modo Explicar (dúvida rápida) — lá o chat basta.
+No modo Aprender, cada tópico vira uma **página HTML própria** (modelo de site de documentação) — `topico-<seq>.html` — em vez de um arquivo único que cresce sem parar. A barra lateral (a mesma do painel) mostra os tópicos do módulo atual, com botões anterior/próximo. A página é o **material de leitura**; o vai-e-volta (você responde, eu corrijo) continua **no chat**, porque HTML não escuta resposta. Não use isso no modo Explicar (dúvida rápida) — lá o chat basta.
 
 A engrenagem já existe na skill, não reinvente:
 
 Hierarquia: **Tema → Módulo (fase) → Tópico (item de estudo)**. O tópico é a unidade de conteúdo — cada um vira uma página/section. Veja o vocabulário completo em `references/blocos.md`.
 
-> A identidade visual (cores, fontes, light/dark, blocos) é compartilhada pelos três modos via `scripts/theme.py` — fonte canônica usada tanto pela apostila (`build_study_page.py`) quanto pelas fichas (`build_ficha.py`). Mudou um estilo? Mude no `theme.py` e os três acompanham.
+> A identidade visual (cores, fontes, light/dark, blocos) é compartilhada pelos três modos via `scripts/theme.py` — fonte canônica usada tanto pela apostila (`build_study_page.py`) quanto pelas fichas (`build_ficha.py`). Mudou um estilo? Mude no `theme.py` e os três acompanham. A **barra lateral** de todas as páginas (painel, tópico e fichas) é uma só, a de `scripts/casca.py` + `casca.css`: menu Painel, Trilha, Revisões, Provas, Diário, Glossário e **Material** (as fichas do tema), mais a parte de cada página (a trilha do módulo no tópico, o índice na ficha).
 
 - **Conteúdo por tópico:** escreva cada tópico como um fragmento HTML em `~/.claude/study-buddy/<tema>/topicos/NN.html`, onde `NN` é o número global do tópico na ordem da trilha (`01`, `02`, …). É só o miolo — o eyebrow (nome do módulo), o título e a meta do tópico são injetados a partir do `meta.json`. Use os blocos de `references/blocos.md` (callout, conceito-chave, comparação, codeblock com arquivo, exercício, quiz). Dentro do tópico, `<h3>` são apenas subseções de leitura.
-- **Metadados:** mantenha `~/.claude/study-buddy/<tema>/meta.json` com `title`, `level`, `started`, opcional `known`, `depth`, `accent` (cor do tema, ex.: `#2f6bf0`) e a lista `modules` — cada módulo com `n`, `title` (nome da fase) e `topics`, e cada tópico com `title` e `status` (`done`/`current`/`pending`). A numeração global dos tópicos (que casa com os arquivos `topicos/NN.html`) segue a ordem em que aparecem. Daqui sai a sidebar, o agrupamento por módulo e o progresso.
+- **Metadados:** mantenha `~/.claude/study-buddy/<tema>/meta.json` com `title`, `level`, `started`, opcional `known`, `depth`, `accent` (cor do tema, ex.: `#2f6bf0`) e a lista `modules` — cada módulo com `n`, `title` (nome da fase) e `topics`, e cada tópico com `title` e `status` (`done`/`current`/`pending`). A numeração global dos tópicos (que casa com os arquivos `topicos/NN.html`) segue a ordem em que aparecem. Daqui saem a barra lateral, o agrupamento por módulo e o progresso.
 - **Gerar/atualizar as páginas:** rode `python3 ~/.claude/skills/sw-study-buddy/scripts/build_study_page.py --dir ~/.claude/study-buddy/<tema>` toda vez que escrever um tópico novo ou mudar um status. Isso gera uma `topico-<seq>.html` por tópico com conteúdo **mais** a `estudo.html`, o **painel do tema**: continuar de onde parou, trilha com filtros e busca, revisões em cartões, provas por módulo, diário com os dias de estudo e glossário. O painel lê só o `meta.json`, o `glossario.json` e os subtítulos dos tópicos; não grava nada.
-- **Servir com live-reload:** uma vez por sessão, suba `python3 -m http.server 8787 --bind 127.0.0.1` dentro do diretório do tema (em background) e passe `http://127.0.0.1:8787/estudo.html` — é o painel, com o tópico atual em destaque. Cada página recarrega sozinha a cada rebuild; navegar entre tópicos preserva tema e estado da sidebar (localStorage).
+- **Páginas antigas:** depois de atualizar a skill, rode `python3 ~/.claude/skills/sw-study-buddy/scripts/regerar.py --dir ~/.claude/study-buddy/<tema>` uma vez: ele refaz tópicos e painel e reescreve cada ficha no mesmo arquivo, com a data, o nome e a cor originais (conteúdo do `.src.html` quando existe). Ficha sem `.src.html` e sem miolo reconhecível, ou glossário sem `glossario.json`, é listada e fica como está.
+- **Servir com live-reload:** uma vez por sessão, suba `python3 -m http.server 8787 --bind 127.0.0.1` dentro do diretório do tema (em background) e passe `http://127.0.0.1:8787/estudo.html` — é o painel, com o tópico atual em destaque. Cada página recarrega sozinha a cada rebuild; o tema claro/escuro escolhido vale para todas as páginas (localStorage).
 
 O `meta.json` é a fonte de verdade da trilha: ao concluir um tópico, atualize seu `status` para `done` e regenere a página.
 
@@ -246,7 +247,7 @@ Para uma dúvida específica. **A explicação é um documento vivo na ficha —
 
 1. **Calibre pelo nível.** Infira pela pergunta (ou um `AskUserQuestion` rápido se ambíguo).
 2. **Monte a explicação NO fragmento, em seções `<h3>`.** Escreva a explicação como um fragmento HTML estruturado em seções (`<h3>Título da seção</h3>`), usando os blocos de `references/blocos.md` (conceito-chave, codeblock, comparação, callout). Cada `<h3>` vira um item do **índice lateral** (que aparece automaticamente quando há 2+ seções). Guarde esse fragmento num arquivo estável que vai **crescer**: `<dir>/explicacoes/<slug>.src.html`.
-3. **Gere/atualize a ficha:** `python3 ~/.claude/skills/sw-study-buddy/scripts/build_ficha.py --kind explicar --title "<a pergunta>" --content <dir>/explicacoes/<slug>.src.html --dir <dir> [--tema "<tema>"] [--accent "<cor>"]`. Sirva e passe a URL na primeira vez. Mesma identidade visual + CTAs no rodapé.
+3. **Gere/atualize a ficha:** `python3 ~/.claude/skills/sw-study-buddy/scripts/build_ficha.py --kind explicar --title "<a pergunta>" --content <dir>/explicacoes/<slug>.src.html --dir <dir> [--tema "<tema>"] [--accent "<cor>"]`. Sirva e passe a URL na primeira vez. Mesma identidade visual + CTAs no rodapé. Com `--dir` de um tema, a ficha usa a cor e o nome do `meta.json` (o `--tema`/`--accent` só valem para dúvida avulsa) e entra no **Material** do painel na hora.
 4. **A CADA pedido seguinte, ATUALIZE O HTML — não despeje no chat.** Quando a pessoa pedir um exemplo, *"e o caso X?"*, *"aprofunda Y"*, *"mostra em Vue"* etc., **adicione/edite uma seção `<h3>` (com o exemplo/código) no fragmento `.src.html` e rode o `build_ficha.py` de novo**. O conteúdo e os exemplos entram **na página**, o índice lateral cresce sozinho, e o live-reload mostra na hora. No chat você só dá o toque ("adicionei a seção X na ficha 👇") e conduz a interação — a substância mora na ficha. (Só fica no chat se a pessoa pedir explicitamente "responde aqui mesmo".)
 5. **Feche com um `AskUserQuestion` de próximo passo — NUNCA com pergunta em texto solto.** Opções típicas: **Mais um exemplo** / **Outra seção/caso** / **Praticar isto** / **Outra dúvida** / **Tá claro, encerrar**.
 6. **Checagem de entendimento = quiz, não pergunta solta.** Recall com resposta definida vira `AskUserQuestion` (alternativas + "Other"). Só fica no chat o genuinamente aberto (escrever código, "explique com suas palavras").
@@ -275,7 +276,7 @@ Em todos: ajuste a dificuldade conforme a pessoa acerta ou erra, e registre os p
 
 Quando o acompanhamento está ativo, o diretório `~/.claude/study-buddy/<tema>/` guarda tudo: o `meta.json` (a trilha — módulos, tópicos e status), os `topicos/NN.html` (conteúdo) e o `progresso.md` (diário). Mantê-los simples e legíveis é de propósito: a pessoa vai querer abrir, editar e versionar no git.
 
-A **trilha vive no `meta.json`** (não há `trilha.md` separado): cada módulo é uma fase com seus tópicos, e o `status` de cada tópico (`done`/`current`/`pending`) é o estado de progresso. Ao concluir um tópico, atualize o `status` e regenere a página. O `meta.json` também carrega os campos de retenção — `reviews`, `fracos`, `exams`, `streak`, `xp` e `log` (uma linha por dia de estudo) — que **só o `review.py` escreve** (alimentam o painel e os chips da sidebar); e o `<dir>/glossario.json` (termos do tema, vira a ficha de glossário).
+A **trilha vive no `meta.json`** (não há `trilha.md` separado): cada módulo é uma fase com seus tópicos, e o `status` de cada tópico (`done`/`current`/`pending`) é o estado de progresso. Ao concluir um tópico, atualize o `status` e regenere a página. O `meta.json` também carrega os campos de retenção — `reviews`, `fracos`, `exams`, `streak`, `xp` e `log` (uma linha por dia de estudo) — que **só o `review.py` escreve** (alimentam o painel e o rodapé da barra lateral); e o `<dir>/glossario.json` (termos do tema, vira a ficha de glossário).
 
 **`progresso.md`** — o diário de bordo, do mais recente para o mais antigo:
 
@@ -303,10 +304,10 @@ Com acompanhamento ativo, nada que foi aprendido some:
   primeiro acerto de verdade.
 - **Prova por módulo** — nota + errados → fracos + ficha `--kind exame`.
 - **Flashcards** — ficha `--kind flashcards` (pergunta no flip) pra estudar sozinho entre sessões.
-- **Glossário** — `glossario.json` acumula termos; ficha `--kind glossario` com link na sidebar.
+- **Glossário** — `glossario.json` acumula termos; ficha `--kind glossario`, que aparece no Material do painel.
 - **Mapa do módulo** — SVG dos conceitos e conexões (`--kind mapa`), a revisão visual do módulo.
 - **Streak + XP** — atividade em dia mantém a corrente; XP por tópico (10), revisão (5), prova
-  (10), prática (5). Tudo aparece como chips na sidebar.
+  (10), prática (5). Tudo aparece no painel (`estudo.html`) e no rodapé da barra lateral.
 - **Resumo de sessão** — ao fechar uma sessão com acompanhamento (2+ tópicos ou prática),
   gere a ficha `build_ficha.py --kind resumo`: o que fixou hoje, os pontos fracos e o próximo
   passo. Metaprendizagem em 30 segundos.

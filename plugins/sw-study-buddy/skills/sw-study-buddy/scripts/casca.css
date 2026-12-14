@@ -1,0 +1,62 @@
+  .c-app { display: grid; grid-template-columns: 284px minmax(0, 1fr); min-height: 100vh;
+    background: radial-gradient(900px 480px at 92% -10%, var(--accent-wash), transparent 56%), linear-gradient(180deg, var(--bg), var(--bg2)); }
+  .c-miolo { min-width: 0; width: 100%; max-width: none; }
+  .casca { position: sticky; top: 16px; align-self: start; display: flex; flex-direction: column; gap: 14px; margin: 16px 0 16px 16px;
+    padding: 18px 12px; max-height: calc(100vh - 32px); overflow: auto; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 22px; box-shadow: 0 10px 30px rgba(var(--shadow), .07); font-family: var(--display); color: var(--ink); }
+  .casca .ico { flex: none; }
+  .casca .c-marca { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 8px 6px; }
+  .casca .c-marca div { min-width: 0; }
+  .casca .c-marca b { display: block; font: 700 15px/1.25 var(--display); overflow-wrap: anywhere; }
+  .casca .c-marca small { display: block; font: 500 12px/1.4 var(--display); color: var(--muted); }
+  .casca .c-logo { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; flex: none;
+    background: var(--accent-base); color: #fff; font: 800 13px var(--display); }
+  .casca .c-menu { display: grid; gap: 2px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .casca .c-m { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; font: 600 15px var(--display);
+    color: var(--ink-soft); text-decoration: none; }
+  .casca .c-m:hover { background: var(--tint); color: var(--ink); }
+  .casca .c-m em { margin-left: auto; font: 600 11px var(--display); font-style: normal; color: var(--muted); }
+  .casca .c-m .c-venc { color: #fff; background: var(--warn); border-radius: 99px; padding: 1px 7px; }
+  .casca .c-m[aria-current="page"] { background: var(--accent-base); color: #fff; box-shadow: 0 8px 18px color-mix(in oklab, var(--accent-base), transparent 70%); }
+  .casca .c-m[aria-current="page"] em:not(.c-venc) { color: rgba(255, 255, 255, .85); }
+  .casca .c-parte { margin: 0 0 8px; padding: 0 12px; font: 700 11px/1.5 var(--display); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+  .casca .c-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .casca .c-ix { display: block; padding: 7px 12px; border-radius: 10px; color: var(--ink-soft); text-decoration: none; font-size: 14px; line-height: 1.4; }
+  .casca .c-ix:hover { background: var(--tint); color: var(--ink); }
+  .casca .c-ix.active { color: var(--accent-dk); background: var(--accent-wash); font-weight: 700; }
+  .casca .c-tr { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; padding: 8px 12px; border-radius: 10px;
+    color: var(--ink-soft); text-decoration: none; font-size: 14px; line-height: 1.4; }
+  .casca .c-tr i { font: 700 12px/1.6 var(--display); font-style: normal; color: var(--muted); }
+  .casca a.c-tr:hover { background: var(--tint); }
+  .casca .c-tr.done i { color: var(--done); }
+  .casca .c-tr.atual { background: var(--accent-wash); color: var(--ink); font-weight: 700; }
+  .casca .c-tr.atual i { color: var(--accent-dk); }
+  .casca .c-pe { margin-top: auto; display: grid; gap: 10px; padding: 12px 8px 0; border-top: 1px solid var(--line); }
+  .casca.enxuta .c-pe { border-top: 0; padding-top: 0; }
+  .casca .c-fogo { display: inline-flex; align-items: center; gap: 8px; font: 600 13px var(--display); color: var(--ink-soft); }
+  .casca .c-fogo .ico { color: var(--warn); }
+  .casca .c-tema { display: flex; align-items: center; gap: 8px; width: 100%; border: 1px solid var(--line); background: var(--surface);
+    border-radius: 12px; padding: 9px 12px; cursor: pointer; font: 600 13px var(--display); color: var(--ink-soft); text-align: left; }
+  .casca .c-tema:hover { border-color: var(--accent); color: var(--ink); }
+  .casca .c-l-claro, html[data-theme="dark"] .casca .c-l-escuro { display: none; }
+  html[data-theme="dark"] .casca .c-l-claro { display: inline; }
+  .casca a:focus-visible, .casca button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* botões de copiar pro chat (tópico e fichas) */
+  .cta { margin: 48px 0 0; padding: 22px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
+  .cta .lbl { font: 600 12px/1.4 var(--display); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+  .cta .row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .cta button { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 44px; padding: 11px 18px; border-radius: 11px;
+    cursor: pointer; font: 700 15px var(--display); color: var(--ink); background: var(--surface); border: 1px solid var(--line); transition: border-color .15s, background .15s; }
+  .cta button:hover { border-color: var(--accent); }
+  .cta button:first-child { background: var(--accent-base); border-color: transparent; color: #fff; }
+  .cta button:first-child:hover { background: var(--accent-dk); }
+  .cta button small { font: 500 11px var(--display); opacity: .75; }
+  .cta button .copied { opacity: 1; font-weight: 700; }
+
+  @media (max-width: 860px) {
+    .c-app { grid-template-columns: minmax(0, 1fr); }
+    .casca { position: static; max-height: none; margin: 12px; }
+    .casca .c-menu { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
+  }
+  @media (prefers-reduced-motion: reduce) { .casca *, .cta * { transition: none !important; } }

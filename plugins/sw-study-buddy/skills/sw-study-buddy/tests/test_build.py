@@ -1,3 +1,5 @@
+import json
+
 import build_study_page
 
 
@@ -8,3 +10,48 @@ def test_estudo_html_e_o_painel_mesmo_sem_conteudo(tema):
     pagina = (tema / "estudo.html").read_text(encoding="utf-8")
     assert 'id="dados"' in pagina
     assert "location.replace" not in pagina
+
+
+def _dois_topicos(tema):
+    (tema / "topicos").mkdir()
+    (tema / "topicos" / "01.html").write_text("<h3>Dono</h3><p>texto</p>", encoding="utf-8")
+    (tema / "topicos" / "02.html").write_text("<p>outro</p>", encoding="utf-8")
+
+
+def test_topico_usa_a_casca_com_trilha_ativa_e_o_modulo_na_lateral(tema):
+    # Arrange
+    _dois_topicos(tema)
+    # Act
+    build_study_page.build(str(tema))
+    # Assert
+    p = (tema / "topico-2.html").read_text(encoding="utf-8")
+    assert '<aside class="casca">' in p
+    assert 'data-ir="trilha" aria-current="page"' in p and 'href="estudo.html#painel"' in p
+    assert 'class="c-tr done" href="topico-1.html"' in p and 'class="c-tr current atual" href="topico-2.html"' in p
+    assert "Módulo 01: Fundamentos" in p and "Módulo 02" not in p
+    assert "copiar pro chat" in p and "reader__bar" not in p
+
+
+def test_topico_usa_a_cor_do_tema(tema):
+    # Arrange
+    meta = json.loads((tema / "meta.json").read_text(encoding="utf-8"))
+    meta["accent"] = "#6d5ce7"
+    (tema / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    _dois_topicos(tema)
+    # Act
+    build_study_page.build(str(tema))
+    # Assert
+    assert "accent-base:#6d5ce7;" in (tema / "topico-1.html").read_text(encoding="utf-8")
+
+
+def test_topico_com_cor_invalida_no_meta_usa_a_cor_padrao(tema):
+    # Arrange
+    meta = json.loads((tema / "meta.json").read_text(encoding="utf-8"))
+    meta["accent"] = "red;}</style><script>"
+    (tema / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    _dois_topicos(tema)
+    # Act
+    build_study_page.build(str(tema))
+    # Assert
+    page = (tema / "topico-1.html").read_text(encoding="utf-8")
+    assert "accent-base:#2f6bf0;" in page and "<script>;" not in page

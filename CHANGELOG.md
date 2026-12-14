@@ -8,6 +8,12 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
 ## [Não publicado]
 
 ### Alterado
+- `sw-study-buddy` 0.4.0: todas as páginas usam a mesma barra lateral do painel (`scripts/casca.py`): menu
+  Painel, Trilha, Revisões, Provas, Diário, Glossário e o novo **Material**, que lista as fichas do tema por tipo e
+  data, com busca. O tópico mostra a trilha do módulo na barra; a ficha usa a cor e o nome do tema e ganha layout por
+  tipo (flashcards em grade, prova com nota, glossário com busca). A dúvida sem tema tem uma casca enxuta. O painel
+  abre na vista do endereço (`estudo.html#material`) e o novo `scripts/regerar.py` passa as páginas antigas para o
+  layout novo, mantendo data, nome e cor.
 - `sw-standards-php` 0.4.1: a regra `banco-no-model` diz quando usar relação, mapa por id, join ou `DB::query`,
   traz o exemplo de join no model (`DB::table()->innerJoin()`, com a ordem das chamadas) e acusa variável na
   condição do join, que o core põe no SQL sem parâmetro.

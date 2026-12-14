@@ -4,9 +4,9 @@
 → **Tópico** (cada item de estudo da trilha, ex.: "Setup + primeiro programa"). O **tópico é a unidade
 de conteúdo** — cada um tem seu fragmento e vira uma página/section. Os tópicos são numerados
 globalmente na ordem (1..N); o fragmento de cada tópico é `topicos/<seq>.html` (ex.: `topicos/01.html`).
-A sidebar mostra os módulos como cabeçalhos de grupo e os tópicos como itens numerados sob eles.
+Na página do tópico, a barra lateral mostra o módulo atual como cabeçalho e os tópicos dele numerados; a Trilha do painel mostra todos os módulos.
 
-Uso de `<h3>` por modo: na **apostila** (Aprender) são subseções de leitura dentro do tópico (não entram na sidebar). Nas **fichas** (Explicar) cada `<h3>` é uma **seção da explicação** e vira um item do **índice lateral** (que aparece quando há 2+ seções) — por isso, no modo Explicar, estruture a explicação em `<h3>`.
+Uso de `<h3>` por modo: na **apostila** (Aprender) são subseções de leitura dentro do tópico (não entram na barra lateral). Nas **fichas** (Explicar) cada `<h3>` é uma **seção da explicação** e vira um item do **índice lateral** (que aparece quando há 2+ seções) — por isso, no modo Explicar, estruture a explicação em `<h3>`.
 
 Estes são os "componentes" do template. Use-os ao escrever cada `topicos/NN.html`
 (que contém só o **miolo** do tópico — o cabeçalho com eyebrow do módulo, título e meta é
@@ -153,7 +153,7 @@ Errados também entram em `fracos` via `review.py --action exam --missed …`.
 
 ### Glossário (ficha `--kind glossario`, em `glossario/`)
 Não tem fragmento: o script lê `<dir>/glossario.json` e gera a página (nome fixo
-`glossario.html`, link na sidebar da apostila):
+`glossario.html`, que aparece no Material do painel):
 ```json
 [
   {"termo": "goroutine", "def": "Thread leve gerenciada pelo runtime Go; começa com ~2KB e escala.", "topico": 4},
@@ -170,9 +170,9 @@ light/dark automaticamente:
 <svg viewBox="0 0 760 360" xmlns="http://www.w3.org/2000/svg">
   <line x1="120" y1="80" x2="360" y2="80" stroke="var(--line)" stroke-width="2"/>
   <rect x="40" y="50" width="160" height="60" rx="12" fill="var(--tint)" stroke="var(--accent)"/>
-  <text x="120" y="85" text-anchor="middle" fill="var(--ink)" font-family="Hanken Grotesk" font-size="15" font-weight="600">Pacotes</text>
+  <text x="120" y="85" text-anchor="middle" fill="var(--ink)" font-family="Plus Jakarta Sans" font-size="15" font-weight="600">Pacotes</text>
   <rect x="360" y="50" width="180" height="60" rx="12" fill="var(--accent-wash)" stroke="var(--accent)"/>
-  <text x="450" y="85" text-anchor="middle" fill="var(--accent-dk)" font-family="Hanken Grotesk" font-size="15" font-weight="700">Goroutines</text>
+  <text x="450" y="85" text-anchor="middle" fill="var(--accent-dk)" font-family="Plus Jakarta Sans" font-size="15" font-weight="700">Goroutines</text>
 </svg>
 ```
 Regras: nós do centro pra fora (base → avançado), arestas finas `var(--line)`, nó

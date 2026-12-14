@@ -89,11 +89,11 @@ comparações, falsos amigos. Gere ao fechar o módulo (junto da prova, via
 `glossario.json` no diretório do tema: `[{termo, def, topico}]`. Anote termos novos ao
 terminar tópicos (1–3 por tópico no máximo — só o que a pessoa vai precisar de novo).
 Ficha: `build_ficha.py --kind glossario --title "Glossário — <tema>" --dir <dir> --tema "<tema>"`
-(gera `glossario/glossario.html`; link automático na sidebar da apostila).
+(gera `glossario/glossario.html`, que aparece no Material do painel).
 
 ## Streak e XP
 
 - **Streak:** dias consecutivos com atividade (tópico, revisão, prova, prática) somam;
   pular um dia zera (`best` fica salvo). O `streak_bump` é idempotente no mesmo dia.
 - **XP por tipo:** tópico concluído 10 · revisão acertada 5 · prova 10 · sessão de prática 5.
-- Aparecem como chips na sidebar e no painel (`estudo.html`), lidos do `meta.json` no build.
+- Aparecem no painel (`estudo.html`) e no rodapé da barra lateral, lidos do `meta.json` no build.

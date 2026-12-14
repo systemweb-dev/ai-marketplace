@@ -1,7 +1,8 @@
 # tests/test_painel.py
 import json
+import os
 import re
-from datetime import date
+from datetime import date, datetime
 
 import painel
 
@@ -110,7 +111,7 @@ def test_js_e_css_do_painel_estao_na_pagina(tema):
     pagina = painel.render(painel.dados(str(tema), HOJE), "#2f6bf0")
     # Assert
     assert "getElementById('dados')" in pagina
-    assert ".b-grade" in pagina and ".b-nav" in pagina
+    assert ".b-grade" in pagina and ".c-app" in pagina and ".casca" in pagina
     assert "'Plus Jakarta Sans'" in pagina
 
 
@@ -182,3 +183,47 @@ def test_js_calcula_hoje_e_vencidas_ao_abrir_e_recarrega_no_build():
     assert "HOJE = D.hoje" not in js and "new Date()" in js
     assert "r.vencida = !!r.due && r.due <= HOJE" in js
     assert "Last-Modified" in js
+
+
+def test_painel_vem_com_a_casca_e_painel_ativo(tema):
+    # Act
+    pagina = painel.render(painel.dados(str(tema), HOJE), "#2f6bf0")
+    # Assert
+    assert '<aside class="casca">' in pagina and 'class="c-app"' in pagina
+    assert 'data-ir="painel" aria-current="page"' in pagina
+    assert 'class="b-nav"' not in pagina
+
+
+def test_material_lista_fichas_da_mais_nova_e_ignora_src(tema):
+    # Arrange
+    (tema / "explicacoes").mkdir()
+    (tema / "explicacoes" / "x.html").write_text(
+        '<meta name="sb-ficha" content="{&quot;titulo&quot;: &quot;O que é X?&quot;, &quot;criado&quot;: &quot;2026-03-04&quot;}"><h1>outro</h1>',
+        encoding="utf-8")
+    (tema / "explicacoes" / "x.src.html").write_text("<h3>fonte</h3>", encoding="utf-8")
+    (tema / "praticas").mkdir()
+    antiga = tema / "praticas" / "y.html"
+    antiga.write_text("<h1>Treino &amp; prova</h1>", encoding="utf-8")
+    ts = datetime(2026, 3, 1, 12).timestamp()
+    os.utime(antiga, (ts, ts))
+    # Act
+    m = painel.dados(str(tema), HOJE)["material"]
+    # Assert
+    assert [(x["tipo"], x["rotulo"], x["titulo"], x["data"], x["href"]) for x in m] == [
+        ("explicar", "Explicação", "O que é X?", "2026-03-04", "explicacoes/x.html"),
+        ("praticar", "Prática", "Treino & prova", "2026-03-01", "praticas/y.html")]
+
+
+def test_tema_sem_fichas_tem_material_vazio(tema):
+    # Act / Assert
+    assert painel.dados(str(tema), HOJE)["material"] == []
+
+
+def test_js_navega_pelo_hash_e_tem_a_vista_material():
+    # Arrange
+    # Estrutural: o comportamento da navegação pelo hash é conferido no navegador (Task 7, Step 5).
+    js = open(os.path.join(os.path.dirname(painel.__file__), "painel", "painel.js"), encoding="utf-8").read()
+    # Act / Assert
+    assert "location.hash" in js and "history.replaceState" in js and "hashchange" in js
+    assert "material: pMaterial" in js
+    assert "b-nav" not in js and "data-tema" not in js

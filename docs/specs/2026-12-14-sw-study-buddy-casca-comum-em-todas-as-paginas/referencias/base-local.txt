@@ -1,0 +1,7 @@
+Diferença entre a cópia local de trabalho (b/) e a publicada (a/) em 2026-12-14, antes deste trabalho:
+scripts/theme.py: 195 linhas mudadas
+scripts/build_ficha.py: 145 linhas mudadas
+scripts/build_study_page.py: 82 linhas mudadas
+references/blocos.md: 4 linhas mudadas
+build_ficha.py local: barra lateral <aside class="side"> com marca, link de volta, botão de tema e índice
+theme.py local: fonte Plus Jakarta Sans, --code, --warn, .logo, reset de button e :focus-visible
