@@ -45,6 +45,11 @@ REGRAS = {
         "severidade": "falha",
         "dica": "borda lateral acima de 1px é o enfeite padrão de card e aviso; "
                 "use fundo tingido, ícone ou peso"},
+    "moldura-de-enfeite": {
+        "severidade": "aviso",
+        "dica": "borda de 2px ou mais em volta de um bloco (o anel no plano em destaque, a caixa "
+                "amarela no card principal, o tracejado de enfeite) é traço de IA; borda separa, "
+                "não destaca: destaque com fundo, tamanho ou posição"},
     "sombra-dura": {
         "severidade": "aviso",
         "dica": "sombra sem desfoque é fantasia neobrutalista; dê desfoque, ou declare a exceção "
@@ -239,12 +244,20 @@ _PROPRIEDADES_DE_COR = {"color", "background", "background-color", "border", "bo
                         "border-top", "border-bottom", "border-left", "border-right", "outline",
                         "outline-color", "fill", "stroke", "caret-color", "text-decoration-color",
                         "column-rule", "column-rule-color"}
+# moldura = traço nos quatro lados; botão, campo e anel de foco têm borda por função, não enfeite
+_MOLDURAS = {"border", "outline", "border-width", "outline-width"}
+_NAO_E_MOLDURA = re.compile(r"btn|button|input|select|textarea|:focus|\[role=.?tab", re.I)
 _LATERAIS = {"border-left", "border-right", "border-inline-start", "border-inline-end"}
 
 
 def _regras_de_css(css, linha_base, achar):
     def linha_de(posicao):
         return linha_base + css.count("\n", 0, posicao)
+
+    def seletor_de(posicao):
+        abre = css.rfind("{", 0, posicao)
+        antes = max(css.rfind("}", 0, abre), css.rfind("{", 0, abre))
+        return css[antes + 1:abre] if abre != -1 else ""
 
     def trecho(posicao):
         inicio = css.rfind("\n", 0, posicao) + 1
@@ -271,6 +284,12 @@ def _regras_de_css(css, linha_base, achar):
             if len(larguras) == 4 and larguras[0] == 0 and larguras[2] == 0 \
                     and max(larguras[1], larguras[3]) > 1:
                 achar("borda-lateral-colorida", *onde)
+
+        if propriedade in _MOLDURAS and not _NAO_E_MOLDURA.search(seletor_de(m.start())):
+            larguras = _medidas(valor)
+            sem_traco = re.search(r"\b(?:none|hidden|transparent)\b", valor, re.I)
+            if larguras and max(larguras) >= 2 and not sem_traco:
+                achar("moldura-de-enfeite", *onde)
 
         if propriedade == "box-shadow":
             for camada in _camadas(valor):

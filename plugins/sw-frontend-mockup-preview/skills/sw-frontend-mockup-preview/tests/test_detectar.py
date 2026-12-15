@@ -104,6 +104,19 @@ class RegrasDeCss(unittest.TestCase):
         self.assertNotIn("borda-lateral-colorida", regras(mockup(
             '<div class="mock">x</div>', ".mock { border-left: 1px solid #ddd; }")))
 
+    def test_moldura_de_enfeite(self):
+        self.acusa("moldura-de-enfeite", ".mock .plano.destaque { outline: 4px solid #f5c518; }")
+        self.acusa("moldura-de-enfeite", ".mock .espera { border: 3px solid var(--amarelo); }")
+        self.acusa("moldura-de-enfeite", ".mock .vaga { border: 2px dashed #b8c2d6; }")
+
+    def test_borda_fina_botao_campo_e_foco_nao_sao_moldura(self):
+        achados = regras(mockup('<div class="mock">x</div>',
+                                ".mock .card { border: 1px solid #e3e3e3; }"
+                                " .mock .btn.contorno { border: 2px solid currentColor; }"
+                                " .mock input { border: 1.5px solid #9db0a5; }"
+                                " .mock a:focus-visible { outline: 2px solid #1f5fd6; }"))
+        self.assertNotIn("moldura-de-enfeite", achados)
+
     def test_sombra_dura(self):
         self.acusa("sombra-dura", ".mock .card { box-shadow: 4px 4px 0 #111; }")
 

@@ -8,6 +8,18 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
 ## [Não publicado]
 
 ### Alterado
+- sw-frontend-mockup-preview: perguntas para quem não é designer (o que incomoda, com que cara, quanto mudar, quem usa e onde, misturar variações) no lugar de adivinhar "deixa mais lindo"; fluxos (login, cadastro) mostram cada estado como uma tela, com **Ir para a tela** no painel para pular direto ao erro, ao sucesso e aos outros. Os botões de opção do painel não quebram mais o nome em duas linhas. Painel redesenhado ("inspetor"): abas com ícone e contador, telas do fluxo em miniaturas, ajustes em linhas e o Seguir com esta fixo no rodapé.
+- sw-frontend-mockup-preview: o detector avisa moldura de enfeite (borda de 2px ou mais em volta de bloco, anel no card em destaque, tracejado decorativo), e a SKILL.md proíbe borda de enfeite no bloco anti-IA.
+- `sw-frontend-mockup-preview` 0.9.0: o mockup sai pronto para ser julgado. A skill não manda mais "não
+  caprichar": lista as ações de cada tela e dá destino a cada uma (tela, gaveta, modal ou aba, 1 nível; além disso,
+  toast "próxima tela"), com um roteador por atributos no harness (`data-ir`, `data-abre`, `data-fecha`,
+  `mkToast`); a gaveta e o modal abrem na parte visível da tela, mesmo rolada. O passo 5b virou o passe de
+  polimento obrigatório: o novo `scripts/checar.py` clica em tudo em 390, 1280 e 1920 px no Chrome headless, sem
+  janela, explorando o que cada clique abre (outras telas, gavetas, modais, linhas filtradas), e acusa clique morto,
+  link de enfeite (`javascript:void(0)`, `href` vazio) e conteúdo passando da tela, em qualquer tela (saída 0/2/1,
+  com o total de cliques testados). Na largura total o mockup vai de borda a borda, sem padding da moldura. O
+  preview abre na largura total com o painel fechado, e Comparar, Largura livre, Comentar e Detector foram para o
+  menu ⋯. A SKILL.md caiu para menos de 300 linhas; o detalhe foi para `references/`.
 - `sw-study-buddy` 0.4.0: todas as páginas usam a mesma barra lateral do painel (`scripts/casca.py`): menu
   Painel, Trilha, Revisões, Provas, Diário, Glossário e o novo **Material**, que lista as fichas do tema por tipo e
   data, com busca. O tópico mostra a trilha do módulo na barra; a ficha usa a cor e o nome do tema e ganha layout por

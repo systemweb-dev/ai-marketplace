@@ -67,6 +67,10 @@ um juiz: pega o padrão escrito do jeito comum, e nenhum detector estático pega
 - Borda colorida à esquerda ou direita acima de 1px em card, item de lista, aviso
   `[detector]` (px, rem, ordem livre, `border-width` de quatro valores, `border-l-4`; borda
   transparente não conta).
+- Moldura de enfeite `[detector: aviso]`: borda ou contorno de 2px ou mais em volta de um bloco, como o anel
+  colorido no plano "mais usado", a caixa amarela em volta do card principal, o tracejado que só decora, ou
+  borda e sombra no mesmo card. Borda separa o que o fundo não separa; destaque vem de fundo, tamanho ou
+  posição. Botão, campo e anel de foco ficam fora: neles a borda tem função.
 - Sombra dura sem desfoque (`4px 4px 0`) fora de um mundo que escolheu ser neobrutalista
   `[detector: aviso]`.
 - Halo colorido sem deslocamento (`0 0 24px #7c3aed`) como brilho decorativo

@@ -137,30 +137,10 @@ ai-marketplace/
 
 ## Setup opcional por máquina
 
-A skill **`sw-frontend-mockup-preview`** pode conferir o render por screenshot
-(Playwright). Para isso rodar **sem pedir permissão a cada ação** (e não travar),
-pré-autorize as ferramentas de **leitura** do Playwright no `~/.claude/settings.json`
-**desta máquina**:
-
-```json
-{
-  "permissions": {
-    "allow": [
-      "mcp__plugin_playwright_playwright__browser_navigate",
-      "mcp__plugin_playwright_playwright__browser_take_screenshot",
-      "mcp__plugin_playwright_playwright__browser_snapshot",
-      "mcp__plugin_playwright_playwright__browser_console_messages",
-      "mcp__plugin_playwright_playwright__browser_resize",
-      "mcp__plugin_playwright_playwright__browser_wait_for",
-      "mcp__plugin_playwright_playwright__browser_close"
-    ]
-  }
-}
-```
-
-Só conveniência. As ferramentas que **executam código/enviam arquivo**
-(`browser_evaluate`, `browser_run_code_unsafe`, `browser_file_upload`) ficam **de fora
-de propósito** — continuam pedindo confirmação.
+A skill **`sw-frontend-mockup-preview`** faz o passe de polimento (`scripts/checar.py` e as fotos)
+no **Chrome ou Chromium headless** da máquina: nada de janela abrindo e nenhuma ferramenta do
+Playwright para autorizar. Basta ter `google-chrome`, `chromium` ou `chromium-browser` no `PATH`.
+Sem nenhum deles, o `checar.py` avisa e sai 1, e a skill diz que o passe ficou sem prova automática.
 
 ---
 

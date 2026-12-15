@@ -45,6 +45,13 @@ TRES = [secao(1, "<h2>Título um</h2><p>corpo um</p>", ativa=True, knobs=[KNOB])
         secao(2, "<h2>Título dois</h2><p>corpo dois</p>"),
         secao(3, "<h2>Título três</h2><p>corpo três</p>")]
 
+ROTAS = secao(1, """
+  <nav><button data-ir="lista">Lista</button><button data-ir="detalhe">Detalhe</button>
+       <button data-ir="relatorio">Relatório</button><button data-abre="filtros">Filtros</button></nav>
+  <div data-tela="lista"><p>lista</p></div>
+  <div data-tela="detalhe" hidden><p>detalhe</p></div>
+  <aside data-gaveta="filtros" hidden><p>filtros</p><button data-fecha>Fechar</button></aside>""", ativa=True)
+
 
 def com_sonda(html, corpo_js, espera=600):
     sonda = ("<script>setTimeout(async () => { let r; try { r = await (async () => {"
@@ -164,10 +171,11 @@ class Tela(unittest.TestCase):
 
     def test_largura_total_nao_tem_margem_nem_moldura(self):
         js = """const f = getComputedStyle(frame), w = getComputedStyle(stage.parentElement);
-                return [f.borderTopWidth, f.borderTopLeftRadius, w.paddingLeft];"""
+                return [f.borderTopWidth, f.borderTopLeftRadius, w.paddingLeft, f.paddingLeft];"""
 
-        self.assertEqual(self.sondar(pagina(*TRES), js, "?vw=full"), ["0px", "0px", "0px"])
-        self.assertNotEqual(self.sondar(pagina(*TRES), js, "?vw=desktop"), ["0px", "0px", "0px"])
+        self.assertEqual(self.sondar(pagina(*TRES), js, "?vw=full"), ["0px", "0px", "0px", "0px"])
+        self.assertEqual(self.sondar(pagina(*TRES), js, "?vw=full&limpo=1"), ["0px", "0px", "0px", "0px"])
+        self.assertNotEqual(self.sondar(pagina(*TRES), js, "?vw=desktop"), ["0px", "0px", "0px", "0px"])
 
     def test_largura_livre_pela_url_e_desliga_ao_escolher_uma_fixa(self):
         r = self.sondar(pagina(*TRES), """
@@ -303,6 +311,146 @@ class Tela(unittest.TestCase):
             escolher: document.querySelector('#hz-escolha button').disabled};""")
 
         self.assertEqual(r, {"comentar": True, "escolher": True})
+
+    def test_roteador_data_ir_troca_a_tela_da_variacao(self):
+        r = self.sondar(pagina(ROTAS), """
+            document.querySelector('[data-ir="detalhe"]').click();
+            const aberta = n => !document.querySelector('[data-tela="' + n + '"]').hidden;
+            return {lista: aberta('lista'), detalhe: aberta('detalhe'),
+                    atual: document.querySelector('[data-ir="detalhe"]').getAttribute('aria-current'),
+                    antiga: document.querySelector('[data-ir="lista"]').getAttribute('aria-current')};""")
+
+        self.assertEqual(r, {"lista": False, "detalhe": True, "atual": "page", "antiga": None})
+
+    def test_roteador_destino_que_nao_existe_vira_toast_de_proxima_tela(self):
+        r = self.sondar(pagina(ROTAS), """
+            document.querySelector('[data-ir="relatorio"]').click();
+            return {texto: $('mk-toast').textContent, visivel: !$('mk-toast').hidden, conta: toastConta};""")
+
+        self.assertEqual(r, {"texto": "próxima tela: Relatório", "visivel": True, "conta": 1})
+
+    def test_roteador_data_abre_abre_a_gaveta_e_esc_fecha(self):
+        r = self.sondar(pagina(ROTAS), """
+            const g = document.querySelector('[data-gaveta="filtros"]');
+            document.querySelector('[data-abre="filtros"]').click();
+            const aberta = !g.hidden && !!document.querySelector('.mk-fundo');
+            document.body.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+            return {aberta, fechada: g.hidden && !document.querySelector('.mk-fundo')};""")
+
+        self.assertEqual(r, {"aberta": True, "fechada": True})
+
+    def test_roteador_fundo_e_data_fecha_fecham_a_gaveta(self):
+        r = self.sondar(pagina(ROTAS), """
+            const g = document.querySelector('[data-gaveta="filtros"]');
+            const abrir = () => document.querySelector('[data-abre="filtros"]').click();
+            abrir(); document.querySelector('.mk-fundo').click(); const peloFundo = g.hidden;
+            abrir(); g.querySelector('[data-fecha]').click(); const peloBotao = g.hidden;
+            return {peloFundo, peloBotao, fundos: document.querySelectorAll('.mk-fundo').length};""")
+
+        self.assertEqual(r, {"peloFundo": True, "peloBotao": True, "fundos": 0})
+
+    def test_roteador_hidden_vence_o_display_do_mockup(self):
+        html = pagina(secao(1, """<style>.g { display: flex } .t { display: grid }</style>
+          <div class="t" data-tela="a"><p>a</p></div><div class="t" data-tela="b" hidden><p>b</p></div>
+          <aside class="g" data-gaveta="x" hidden><p>x</p></aside><div class="g" data-modal="y" hidden><p>y</p></div>""",
+                                ativa=True))
+        r = self.sondar(html, """
+            const d = s => getComputedStyle(document.querySelector(s)).display;
+            return [d('[data-tela="b"]'), d('[data-gaveta="x"]'), d('[data-modal="y"]'), d('[data-tela="a"]')];""")
+
+        self.assertEqual(r, ["none", "none", "none", "grid"])
+
+    def test_painel_pula_direto_para_cada_estado_do_fluxo(self):
+        html = pagina(secao(1, """<button data-ir="login">Entrar</button>
+          <div data-tela="login" data-nome="Login"><p>login</p></div>
+          <div data-tela="erro" data-nome="Senha errada" hidden><p>erro</p></div>
+          <div data-tela="ok" data-nome="Entrou" hidden><p>ok</p></div>""", ativa=True))
+        r = self.sondar(html, """
+            const botoes = [...document.querySelectorAll('#hz-knobs [data-ir-tela]')];
+            const nome = b => b.querySelector('.hz-tela-nome').textContent;
+            const rotulos = botoes.map(nome);
+            botoes.find(b => nome(b) === 'Senha errada').click();
+            const visiveis = [...document.querySelectorAll('[data-tela]')].filter(t => !t.hidden).map(t => t.dataset.tela);
+            const marcado = botoes.filter(b => b.classList.contains('is-active')).map(nome);
+            return {rotulos, visiveis, marcado};""")
+
+        self.assertEqual(r, {"rotulos": ["Login", "Senha errada", "Entrou"], "visiveis": ["erro"], "marcado": ["Senha errada"]})
+
+    def test_opcoes_do_painel_nao_quebram_o_texto_em_duas_linhas(self):
+        telas = "".join(f'<div data-tela="t{i}" data-nome="{n}"{"" if i == 0 else " hidden"}><p>{n}</p></div>'
+                        for i, n in enumerate(["Entrar", "Senha errada", "Conta bloqueada", "Esqueci a senha",
+                                               "Link enviado", "Senha nova", "Entrou"]))
+        knob = {"id": "marca", "tipo": "steps", "opcoes": ["discreta", "bem grande no fundo"], "padrao": "discreta"}
+        r = self.sondar(pagina(secao(1, telas, ativa=True, knobs=[knob])), """
+            setPainel(true);
+            const alto = b => b.getBoundingClientRect().height;
+            const quebrados = lista => { const linha = Math.min(...lista.map(alto)); return lista.filter(b => alto(b) > linha + 1).map(b => b.textContent); };
+            const botoes = [...document.querySelectorAll('#hz-knobs .hz-seg button')];
+            const nomes = [...document.querySelectorAll('#hz-knobs .hz-tela-nome')];
+            return {quantos: botoes.length + nomes.length, quebrados: [...quebrados(botoes), ...quebrados(nomes)]};""")
+
+        self.assertEqual(r, {"quantos": 9, "quebrados": []})
+
+    def test_miniatura_da_tela_herda_o_tom_de_erro_ou_sucesso(self):
+        html = pagina(secao(1, """<div data-tela="a"><p>a</p></div><div data-tela="b" data-tom="erro" hidden></div>
+          <div data-tela="c" data-tom="ok" hidden></div>""", ativa=True))
+        r = self.sondar(html, "return [...document.querySelectorAll('#hz-knobs [data-ir-tela]')].map(b => b.dataset.tom || '');")
+
+        self.assertEqual(r, ["", "erro", "ok"])
+
+    def test_variacao_com_uma_tela_so_nao_ganha_seletor(self):
+        r = self.sondar(pagina(*TRES), "return document.querySelectorAll('#hz-knobs [data-ir-tela]').length;")
+
+        self.assertEqual(r, 0)
+
+    def test_gaveta_e_modal_abrem_na_area_visivel_mesmo_com_a_tela_rolada(self):
+        html = pagina(secao(1, """<div style="height: 3000px">alto</div>
+          <button data-abre="g">Gaveta</button><button data-abre="m">Modal</button>
+          <aside data-gaveta="g" hidden><p>g</p></aside><div data-modal="m" hidden><p>m</p></div>""", ativa=True))
+        r = self.sondar(html, """
+            stage.parentElement.scrollTop = 1e6; window.scrollTo(0, 1e6);
+            const dentro = s => { const t = document.querySelector(s).getBoundingClientRect().top;
+                                  return t >= 0 && t < innerHeight; };
+            document.querySelector('[data-abre="g"]').click(); const g = dentro('[data-gaveta="g"]');
+            document.querySelector('[data-abre="m"]').click(); const m = dentro('[data-modal="m"]');
+            return {g, m};""")
+
+        self.assertEqual(r, {"g": True, "m": True})
+
+    def test_erro_do_detector_tambem_marca_o_ponto_do_menu(self):
+        r = self.sondar(pagina(*TRES), """
+            mostrarDetector({achados: [{severidade: 'falha', regra: 'r', linha: 1, trecho: 'zz', dica: 'd'}], variacoes: 3});
+            mostrarDetector({erro: 'o servidor caiu'});
+            return [$('hz-ponto-mais').dataset.estado, $('hz-ponto-detector').dataset.estado];""")
+
+        self.assertEqual(r, ["erro", "erro"])
+
+    def test_abre_em_largura_total_com_o_painel_fechado(self):
+        r = self.sondar(pagina(*TRES), "return {vw: stage.dataset.vw, painel: document.body.dataset.painel, url: location.search};")
+
+        self.assertEqual(r, {"vw": "full", "painel": "fechado", "url": ""})
+
+    def test_desligar_a_largura_livre_volta_para_total(self):
+        r = self.sondar(pagina(*TRES), """
+            livreSw.checked = false;
+            livreSw.dispatchEvent(new Event('change'));
+            return {vw: stage.dataset.vw, url: location.search};""", "?vw=livre&w=700")
+
+        self.assertEqual(r, {"vw": "full", "url": ""})
+
+    def test_menu_mais_guarda_os_quatro_controles_e_repete_o_detector(self):
+        r = self.sondar(pagina(*TRES), """
+            const menu = $('hz-menu');
+            const dentro = ['hz-comparar', 'hz-livre', 'hz-comentar', 'hz-detector-selo'].map(id => menu.contains($(id)));
+            const fechado = menu.hidden;
+            $('hz-mais').click();
+            const aberto = !menu.hidden;
+            document.body.click();
+            mostrarDetector({achados: [], variacoes: 3});
+            return {dentro, fechado, aberto, fechaFora: menu.hidden, ponto: $('hz-ponto-mais').dataset.estado};""")
+
+        self.assertEqual(r, {"dentro": [True, True, True, True], "fechado": True, "aberto": True,
+                             "fechaFora": True, "ponto": "limpo"})
 
 
 @unittest.skipUnless(CHROME, "sem Chrome na máquina")

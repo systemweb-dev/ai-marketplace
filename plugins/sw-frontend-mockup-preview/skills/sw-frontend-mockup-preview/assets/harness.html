@@ -40,7 +40,8 @@
   shared. Params: ?vw=mobile|tablet|desktop|full|livre (&w=<px> with livre), ?theme=light|dark,
   ?v=<n> (1-based variation), ?font=<Google Font> (body), ?font-titulo=<Google Font>,
   ?k=<id>:<valor>,... (knobs of the ACTIVE variation), ?comparar=1, ?painel=0, ?limpo=1
-  (hide all chrome, canvas only). Used for fast no-click screenshots.
+  (hide all chrome, canvas only). Used for fast no-click screenshots. ?checar=1 (o passe de
+  polimento: scripts/checar.py clica em tudo e mede a largura).
 -->
 <html lang="pt-BR">
 <head>
@@ -96,6 +97,7 @@
     --hz-bg: #eceff3; --hz-surface: #ffffff; --hz-line: #dde2e8; --hz-ink: #111827;
     --hz-soft: #5b6472; --hz-muted: #8a93a1; --hz-chip: #f1f3f6; --hz-hover: #e6e9ee;
     --hz-ok: #15803d; --hz-warn: #b45309; --hz-bad: #b91c1c; --hz-azul: #2563eb;
+    --hz-painel: #f6f6f3; --hz-ambar: #f0a30a; --hz-ambar-leve: #fff4d6;
     font: 500 13px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--hz-ink);
     background: var(--hz-bg);
     display: grid; grid-template-rows: auto 1fr; height: 100vh; overflow: hidden;
@@ -154,7 +156,7 @@
 
   /* Largura total = o design sozinho, de borda a borda: sem margem, moldura nem cantos. */
   .hz-stage-wrap:has(> .hz-stage[data-vw="full"]:not([data-comparar])) { padding: 0; }
-  .hz-stage[data-vw="full"]:not([data-comparar]) .hz-frame { border: 0; border-radius: 0; min-height: calc(100vh - 46px); }
+  .hz-stage[data-vw="full"]:not([data-comparar]) .hz-frame { border: 0; border-radius: 0; padding: 0; min-height: calc(100vh - 46px); }
   .hz-frame {
     background: var(--bg-primary); color: var(--text-primary);
     font-family: var(--font-sans);
@@ -232,63 +234,84 @@
   .hz-balao textarea { font: inherit; min-height: 76px; resize: vertical; padding: 0.5rem; border: 1px solid var(--hz-line); border-radius: 6px; }
   .hz-balao div { display: flex; justify-content: flex-end; gap: 0.4rem; }
 
-  /* ---- painel lateral: topo fixo com a variação, abas embaixo, uma seção por vez ---- */
+  /* ---- painel lateral ("inspetor"): a variação no topo, abas com ícone e contador, o conteúdo
+     da aba, e o Seguir com esta fixo no rodapé ---- */
   .hz-panel {
-    background: var(--hz-surface); border-left: 1px solid var(--hz-line); overflow: auto;
+    background: var(--hz-painel); border-left: 1px solid var(--hz-line); overflow: auto;
     display: flex; flex-direction: column; min-height: 0;
   }
-  .hz-panel-topo { padding: 1rem 1rem 0.9rem; }
+  .hz-panel-topo { padding: 1.1rem 1.1rem 0.9rem; }
   .hz-caption { color: var(--hz-soft); line-height: 1.5; }
-  .hz-caption b { display: block; color: var(--hz-ink); font-size: 14px; margin-bottom: 0.2rem; }
+  .hz-caption small { display: block; color: var(--hz-muted); font-weight: 600; }
+  .hz-caption b { display: block; color: var(--hz-ink); font-size: 17px; font-weight: 800; line-height: 1.25; margin: 0.2rem 0 0.3rem; }
   .hz-dica { color: var(--hz-muted); margin-top: 0.4rem; }
   .hz-dica[hidden] { display: none; }
-  .hz-escolha { margin-top: 0.8rem; }
-  .hz-escolha:empty { display: none; }
-  .hz-primario { background: var(--hz-ink); color: #fff; width: 100%; height: 34px; }
-  .hz-primario:hover { background: #1f2937; color: #fff; }
+  .hz-panel-pe { position: sticky; bottom: 0; margin-top: auto; padding: 0.9rem 1.1rem 1.1rem;
+                 background: linear-gradient(transparent, var(--hz-painel) 35%); }
+  .hz-escolha:empty, .hz-panel-pe:has(.hz-escolha:empty):has(.hz-escolha-estado:empty) { display: none; }
+  .hz-primario { background: var(--hz-ambar); color: var(--hz-ink); width: 100%; height: 44px; border-radius: 12px; font-size: 14px; font-weight: 800; }
+  .hz-primario:hover { background: #e09600; color: var(--hz-ink); }
   .hz-primario:disabled { opacity: .45; cursor: not-allowed; }
   .hz-escolha-estado { color: var(--hz-ok); font-weight: 600; margin-top: 0.5rem; }
   .hz-escolha-estado:empty { display: none; }
 
   .hz-abas {
-    position: sticky; top: 0; z-index: 1; display: flex; gap: 0.1rem; padding: 0 0.6rem;
-    background: var(--hz-surface); border-top: 1px solid var(--hz-line); border-bottom: 1px solid var(--hz-line);
+    position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px;
+    margin: 0 1.1rem; padding: 3px; border-radius: 12px; background: var(--hz-line);
   }
   .hz-aba {
-    flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem;
-    height: 38px; border: 0; background: none; font: inherit; font-weight: 600; color: var(--hz-muted);
-    cursor: pointer; box-shadow: inset 0 -2px 0 transparent; white-space: nowrap;
+    display: grid; justify-items: center; gap: 2px; padding: 0.45rem 0.1rem 0.4rem; border: 0; border-radius: 9px;
+    background: none; font: inherit; font-size: 11.5px; font-weight: 700; color: var(--hz-soft); cursor: pointer; white-space: nowrap;
   }
+  .hz-aba .hz-ico { width: 18px; height: 18px; }
+  .hz-aba span { display: inline-flex; align-items: center; gap: 0.25rem; }
   .hz-aba:hover { color: var(--hz-ink); }
-  .hz-aba[aria-selected="true"] { color: var(--hz-ink); box-shadow: inset 0 -2px 0 var(--hz-ink); }
+  .hz-aba[aria-selected="true"] { background: var(--hz-surface); color: var(--hz-ink); box-shadow: 0 1px 3px rgb(17 24 39 / .1); }
   .hz-aba:focus-visible { outline: 2px solid var(--hz-azul); outline-offset: -2px; }
-  .hz-conta { min-width: 17px; height: 17px; padding: 0 0.3rem; border-radius: 99px; background: var(--hz-chip);
-              color: var(--hz-soft); font-size: 11px; line-height: 17px; text-align: center; }
+  .hz-conta { font: 600 10.5px/1 ui-monospace, SFMono-Regular, monospace; color: var(--hz-muted); }
   .hz-conta:empty { display: none; }
   .hz-ponto { width: 7px; height: 7px; border-radius: 99px; background: var(--hz-muted); }
   .hz-ponto[data-estado="limpo"] { background: var(--hz-ok); }
   .hz-ponto[data-estado="aviso"] { background: var(--hz-warn); }
   .hz-ponto[data-estado="falha"] { background: var(--hz-bad); }
-  .hz-pane { padding: 1rem; display: grid; align-content: start; gap: 0.9rem; }
+  .hz-pane { padding: 1.1rem; display: grid; align-content: start; gap: 0.9rem; }
   .hz-pane[hidden] { display: none; }
+  .hz-titulo { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--hz-muted); }
 
   .hz-link { border: 0; background: none; font: inherit; font-weight: 600; color: var(--hz-soft); cursor: pointer; padding: 0; }
   .hz-link:hover { color: var(--hz-ink); text-decoration: underline; }
   .hz-link[hidden] { display: none; }
-  .hz-restaurar { justify-self: end; }
+  .hz-restaurar { justify-self: start; }
   .hz-vazio { color: var(--hz-muted); }
   .hz-vazio[hidden] { display: none; }
 
-  .hz-knobs { display: grid; gap: 0.9rem; }
+  .hz-knobs { display: grid; }
   .hz-knobs[hidden] { display: none; }
-  .hz-knob { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.35rem 0.5rem; color: var(--hz-soft); }
+  .hz-knob { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.45rem 0.5rem; padding: 0.8rem 0;
+             box-shadow: 0 -1px 0 var(--hz-line); color: var(--hz-soft); font-size: 13.5px; }
   .hz-knob > span:first-child { color: var(--hz-ink); font-weight: 600; }
-  .hz-knob input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--hz-ink); }
-  .hz-knob output { font-variant-numeric: tabular-nums; color: var(--hz-ink); grid-row: 1; grid-column: 2; }
-  .hz-knob .hz-seg { grid-column: 1 / -1; }
-  .hz-knob .hz-seg button { flex: 1; font: inherit; font-weight: 600; border: 0; background: transparent; padding: 0.35rem 0.5rem; border-radius: 6px; cursor: pointer; color: var(--hz-soft); }
+  .hz-knob input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--hz-ambar); }
+  .hz-knob output { font: 500 12px ui-monospace, SFMono-Regular, monospace; color: var(--hz-soft); grid-row: 1; grid-column: 2; }
+  .hz-knob .hz-seg { grid-column: 1 / -1; flex-wrap: wrap; background: var(--hz-line); padding: 3px; border-radius: 9px; }
+  .hz-knob .hz-seg button { flex: 1 1 auto; white-space: nowrap; font: inherit; font-weight: 600; border: 0; background: transparent; padding: 0.4rem 0.6rem; border-radius: 7px; cursor: pointer; color: var(--hz-soft); }
   .hz-knob .hz-seg button.is-active { background: var(--hz-surface); color: var(--hz-ink); box-shadow: 0 1px 2px rgb(17 24 39 / .14); }
-  .hz-knob input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--hz-ink); }
+  .hz-knob input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--hz-ambar); }
+  .hz-telas-bloco { display: grid; gap: 0.6rem; padding-bottom: 1rem; }
+  .hz-telas { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 0.5rem; }
+  .hz-tela { border: 0; background: none; padding: 0; text-align: left; font: inherit; cursor: pointer; color: var(--hz-ink); min-width: 0; }
+  .hz-tela figure { aspect-ratio: 16 / 9; background: var(--hz-surface); border-radius: 9px; display: grid; place-items: center;
+                    box-shadow: 0 0 0 1px var(--hz-line); }
+  .hz-tela figure span { width: 58%; display: grid; gap: 4px; }
+  .hz-tela figure i { display: block; height: 4px; border-radius: 2px; background: var(--hz-line); }
+  .hz-tela figure i:first-child { width: 70%; height: 6px; background: var(--hz-muted); }
+  .hz-tela figure i:last-child { height: 8px; background: var(--hz-ink); opacity: .55; }
+  .hz-tela[data-tom="erro"] figure i:first-child { background: var(--hz-bad); }
+  .hz-tela[data-tom="ok"] figure i:first-child { background: var(--hz-ok); }
+  .hz-tela:hover figure { box-shadow: 0 0 0 1px var(--hz-muted); }
+  .hz-tela.is-active figure { box-shadow: 0 0 0 1px var(--hz-ambar), 0 0 0 4px var(--hz-ambar-leve); }
+  .hz-tela-rotulo { display: flex; gap: 0.3rem; margin-top: 0.35rem; font-size: 12.5px; font-weight: 700; }
+  .hz-tela-rotulo em { font: 500 10.5px/1.6 ui-monospace, SFMono-Regular, monospace; font-style: normal; color: var(--hz-muted); }
+  .hz-tela-nome { overflow-wrap: anywhere; }
   .hz-knobs .hz-nota { color: var(--hz-warn); }
 
   .hz-direcao { display: grid; gap: 0.6rem; }
@@ -315,6 +338,16 @@
   .hz-lista .hz-li-texto { color: var(--hz-soft); }
   .hz-resumo { color: var(--hz-soft); margin-bottom: 0.6rem; }
 
+  .hz-mais { position: relative; }
+  .hz-mais > .hz-btn { position: relative; }
+  .hz-mais > .hz-btn .hz-ponto { position: absolute; top: 5px; right: 5px; }
+  .hz-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 50; min-width: 210px; display: grid; gap: 2px;
+    padding: 6px; background: var(--hz-surface); border: 1px solid var(--hz-line); border-radius: 10px;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.16); }
+  .hz-menu[hidden] { display: none; }
+  .hz-menu .hz-btn, .hz-menu .hz-switch { justify-content: flex-start; width: 100%; padding: 0.45rem 0.55rem; }
+  .hz-menu .hz-label-longa { display: inline; }
+
   body[data-limpo] .hz-toolbar, body[data-limpo] .hz-panel, body[data-limpo] .hz-pinos,
   body[data-limpo] .hz-alca, body[data-limpo] .hz-medida { display: none !important; }
   body[data-limpo] { grid-template-rows: 1fr; }
@@ -333,6 +366,17 @@
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
 
+  /* roteador do mockup: o harness só posiciona; fundo, raio e sombra da gaveta e do modal são do mockup */
+  section.variation { position: relative; }
+  .mk-fundo { position: absolute; inset: 0; z-index: 40; background: rgb(0 0 0 / 0.35); }
+  [data-gaveta] { position: absolute; top: var(--mk-topo, 0); right: 0; height: var(--mk-alto, 100%); z-index: 41; width: min(420px, 100%); overflow: hidden auto; }
+  [data-modal] { position: absolute; top: calc(var(--mk-topo, 0px) + 4rem); left: 50%; z-index: 41; width: min(560px, calc(100% - 2rem)); transform: translateX(-50%); }
+  /* o roteador esconde com hidden; um display do mockup (.gaveta{display:flex}) não pode desfazer isso */
+  section.variation :is([data-tela], [data-gaveta], [data-modal])[hidden] { display: none !important; }
+  #mk-toast { position: fixed; left: 50%; bottom: 1.25rem; z-index: 80; transform: translateX(-50%);
+    padding: 0.55rem 0.9rem; border-radius: 10px; background: var(--hz-ink); color: #fff;
+    font: 600 13px/1.3 system-ui, -apple-system, 'Segoe UI', sans-serif; box-shadow: 0 8px 24px rgb(0 0 0 / 0.2); }
+  #mk-toast[hidden] { display: none; }
   /* harness:fim */
 
   /* ============================================================
@@ -355,34 +399,43 @@
   <symbol id="hz-i-comparar" viewBox="0 0 24 24"><rect x="3" y="4" width="7.5" height="16" rx="1.5"/><rect x="13.5" y="4" width="7.5" height="16" rx="1.5"/></symbol>
   <symbol id="hz-i-painel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
   <symbol id="hz-i-comentar" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M8.5 8.5h7M8.5 11.5h4"/></symbol>
+  <symbol id="hz-i-ajustes" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="hz-i-direcao" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="9" cy="10" r="1.3"/><circle cx="14.5" cy="9" r="1.3"/><circle cx="15.5" cy="14" r="1.3"/></symbol>
+  <symbol id="hz-i-notas" viewBox="0 0 24 24"><path d="M5 5h14v10l-4 4H5z"/><path d="M15 19v-4h4M8 9h8M8 12.5h5"/></symbol>
+  <symbol id="hz-i-detector" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5M8.5 11l1.8 1.8 3.2-3.6"/></symbol>
+  <symbol id="hz-i-mais" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="19" cy="12" r="1.7" fill="currentColor"/></symbol>
 </svg>
 
 <div class="hz-toolbar">
   <div class="hz-group hz-group--tabs" id="hz-tabs"><!-- variation tabs injected here when >1 --></div>
 
-  <button class="hz-btn" id="hz-comparar" title="Comparar as variações lado a lado · C" aria-pressed="false">
-    <svg class="hz-ico"><use href="#hz-i-comparar"/></svg><span class="hz-label-longa">Comparar</span></button>
-  <span class="hz-sep"></span>
   <div class="hz-seg" role="group" aria-label="Largura da tela">
     <button class="hz-btn" data-vw="mobile"  title="Mobile (390px) · 1"><svg class="hz-ico"><use href="#hz-i-mobile"/></svg></button>
     <button class="hz-btn" data-vw="tablet"  title="Tablet (768px) · 2"><svg class="hz-ico"><use href="#hz-i-tablet"/></svg></button>
-    <button class="hz-btn is-active" data-vw="desktop" title="Desktop (1280px) · 3"><svg class="hz-ico"><use href="#hz-i-desktop"/></svg></button>
-    <button class="hz-btn" data-vw="full" title="Largura total, sem moldura · 4"><svg class="hz-ico"><use href="#hz-i-full"/></svg></button>
+    <button class="hz-btn" data-vw="desktop" title="Desktop (1280px) · 3"><svg class="hz-ico"><use href="#hz-i-desktop"/></svg></button>
+    <button class="hz-btn is-active" data-vw="full" title="Largura total, sem moldura · 4"><svg class="hz-ico"><use href="#hz-i-full"/></svg></button>
   </div>
-  <label class="hz-switch" title="Largura livre: arraste a borda do canvas · L">
-    <input type="checkbox" role="switch" id="hz-livre"><i></i><span class="hz-label-longa">Livre</span></label>
-  <span class="hz-sep"></span>
-  <button class="hz-btn" id="hz-comentar" title="Comentar: clique num elemento e escreva o ajuste · K" aria-pressed="false">
-    <svg class="hz-ico"><use href="#hz-i-comentar"/></svg><span class="hz-label-longa">Comentar</span></button>
   <button class="hz-btn" id="hz-theme" title="Alternar tema do canvas · T"><svg class="hz-ico"><use href="#hz-i-sol"/></svg></button>
   <span class="hz-sep"></span>
-  <button class="hz-btn hz-selo" id="hz-detector-selo" data-estado="carregando" title="Detector anti-slop"><i></i><span>Detector</span></button>
-  <button class="hz-btn" id="hz-painel-botao" title="Mostrar ou esconder o painel · P" aria-pressed="true"><svg class="hz-ico"><use href="#hz-i-painel"/></svg></button>
+  <div class="hz-mais">
+    <button class="hz-btn" id="hz-mais" title="Mais: comparar, largura livre, comentar, detector" aria-haspopup="menu" aria-expanded="false">
+      <svg class="hz-ico"><use href="#hz-i-mais"/></svg><i class="hz-ponto" id="hz-ponto-mais"></i></button>
+    <div class="hz-menu" id="hz-menu" hidden>
+      <button class="hz-btn" id="hz-comparar" title="Comparar as variações lado a lado · C" aria-pressed="false">
+        <svg class="hz-ico"><use href="#hz-i-comparar"/></svg><span class="hz-label-longa">Comparar</span></button>
+      <label class="hz-switch" title="Largura livre: arraste a borda do canvas · L">
+        <input type="checkbox" role="switch" id="hz-livre"><i></i><span class="hz-label-longa">Largura livre</span></label>
+      <button class="hz-btn" id="hz-comentar" title="Comentar: clique num elemento e escreva o ajuste · K" aria-pressed="false">
+        <svg class="hz-ico"><use href="#hz-i-comentar"/></svg><span class="hz-label-longa">Comentar</span></button>
+      <button class="hz-btn hz-selo" id="hz-detector-selo" data-estado="carregando" title="Detector anti-slop"><i></i><span>Detector</span></button>
+    </div>
+  </div>
+  <button class="hz-btn" id="hz-painel-botao" title="Mostrar ou esconder o painel · P" aria-pressed="false"><svg class="hz-ico"><use href="#hz-i-painel"/></svg></button>
 </div>
 
 <div class="hz-main">
   <div class="hz-stage-wrap">
-    <div class="hz-stage" data-vw="desktop">
+    <div class="hz-stage" data-vw="full">
       <span class="hz-medida" id="hz-medida"></span>
       <div class="hz-frame" data-theme="light">
 
@@ -426,14 +479,12 @@
     <div class="hz-panel-topo">
       <div class="hz-caption" id="hz-caption"></div>
       <p class="hz-dica" id="hz-dica-comparar" hidden>Clique numa coluna para ajustar aquela variação.</p>
-      <div class="hz-escolha" id="hz-escolha"></div>
-      <p class="hz-escolha-estado" id="hz-escolha-estado"></p>
     </div>
     <div class="hz-abas" role="tablist" aria-label="Seções do painel">
-      <button class="hz-aba" role="tab" id="hz-aba-ajustes" data-aba="ajustes" aria-controls="hz-pane-ajustes">Ajustes<span class="hz-conta" id="hz-conta-ajustes"></span></button>
-      <button class="hz-aba" role="tab" id="hz-aba-direcao" data-aba="direcao" aria-controls="hz-pane-direcao">Direção</button>
-      <button class="hz-aba" role="tab" id="hz-aba-comentarios" data-aba="comentarios" aria-controls="hz-pane-comentarios">Notas<span class="hz-conta" id="hz-conta-comentarios"></span></button>
-      <button class="hz-aba" role="tab" id="hz-aba-detector" data-aba="detector" aria-controls="hz-pane-detector">Detector<i class="hz-ponto" id="hz-ponto-detector"></i></button>
+      <button class="hz-aba" role="tab" id="hz-aba-ajustes" data-aba="ajustes" aria-controls="hz-pane-ajustes"><svg class="hz-ico"><use href="#hz-i-ajustes"/></svg><span>Ajustes<span class="hz-conta" id="hz-conta-ajustes"></span></span></button>
+      <button class="hz-aba" role="tab" id="hz-aba-direcao" data-aba="direcao" aria-controls="hz-pane-direcao"><svg class="hz-ico"><use href="#hz-i-direcao"/></svg><span>Direção</span></button>
+      <button class="hz-aba" role="tab" id="hz-aba-comentarios" data-aba="comentarios" aria-controls="hz-pane-comentarios"><svg class="hz-ico"><use href="#hz-i-notas"/></svg><span>Notas<span class="hz-conta" id="hz-conta-comentarios"></span></span></button>
+      <button class="hz-aba" role="tab" id="hz-aba-detector" data-aba="detector" aria-controls="hz-pane-detector"><svg class="hz-ico"><use href="#hz-i-detector"/></svg><span>Detector<i class="hz-ponto" id="hz-ponto-detector"></i></span></button>
     </div>
     <section class="hz-pane" role="tabpanel" id="hz-pane-ajustes" aria-labelledby="hz-aba-ajustes">
       <p class="hz-vazio" id="hz-knobs-vazio">Esta variação não declara knobs.</p>
@@ -459,6 +510,10 @@
       <p class="hz-resumo" id="hz-det-resumo">Consultando…</p>
       <ul class="hz-lista" id="hz-det-lista"></ul>
     </section>
+    <div class="hz-panel-pe">
+      <div class="hz-escolha" id="hz-escolha"></div>
+      <p class="hz-escolha-estado" id="hz-escolha-estado"></p>
+    </div>
   </aside>
 </div>
 
@@ -469,6 +524,7 @@
        <button class="hz-btn is-on" id="hz-balao-salvar" type="button">Salvar</button></div>
 </div>
 
+<div id="mk-toast" role="status" hidden></div>
 <script>
   // ---- harness behavior: tabs · compare · width · theme · fonts · knobs · direction ·
   //      comments · choice · detector · panel · URL state · keys ----
@@ -499,6 +555,7 @@
 
   function showCaption(section) {
     caption.replaceChildren();
+    if (variations.length > 1) caption.appendChild(el('small', '', 'Variação ' + (variations.indexOf(section) + 1) + ' de ' + variations.length));
     const t = section.dataset.title || '';
     const d = section.dataset.desc || '';
     if (t) caption.appendChild(el('b', '', t));
@@ -631,13 +688,43 @@
     return rotulo;
   }
 
+  // Variação com 2+ telas (um fluxo: login, senha errada, entrou...) ganha "Ir para a tela":
+  // a pessoa vê cada estado sem precisar provocá-lo. O rótulo é o data-nome da tela.
+  function seletorDeTelas(section) {
+    const telas = [...section.querySelectorAll('[data-tela]')];
+    if (telas.length < 2) return null;
+    const bloco = el('div', 'hz-telas-bloco');
+    bloco.appendChild(el('span', 'hz-titulo', 'Telas do fluxo'));
+    const grade = el('div', 'hz-telas');
+    telas.forEach((t, i) => {
+      const b = el('button', 'hz-tela');
+      b.type = 'button';
+      b.dataset.irTela = t.dataset.tela;
+      if (t.dataset.tom) b.dataset.tom = t.dataset.tom;
+      b._sec = section;
+      b.classList.toggle('is-active', !t.hidden);
+      const fig = el('figure'), traco = el('span');
+      for (let k = 0; k < 4; k++) traco.appendChild(el('i'));
+      fig.appendChild(traco);
+      const rotulo = el('span', 'hz-tela-rotulo');
+      rotulo.append(el('em', '', String(i + 1).padStart(2, '0')), el('span', 'hz-tela-nome', t.dataset.nome || t.dataset.tela));
+      b.append(fig, rotulo);
+      b.addEventListener('click', () => mostrarTela(section, t.dataset.tela));
+      grade.appendChild(b);
+    });
+    bloco.appendChild(grade);
+    return bloco;
+  }
+
   // Desenha os knobs de uma ou de várias variações (no modo comparar, agrupados por título).
   function desenharKnobs(secoes) {
     knobsWrap.replaceChildren();
     let algum = false;
     secoes.forEach(section => {
       const { lista, notas } = lerKnobs(section);
-      if (!lista.length && !notas.length) return;
+      const telas = seletorDeTelas(section);
+      if (!lista.length && !notas.length && !telas) return;
+      if (telas) knobsWrap.appendChild(telas);
       lista.forEach(k => knobsWrap.appendChild(controle(section, k)));
       notas.forEach(n => knobsWrap.appendChild(el('span', 'hz-nota', n)));
       algum = true;
@@ -773,7 +860,7 @@
   }
   livreSw.addEventListener('change', () => {
     if (livreSw.checked) setLivre(stage.getBoundingClientRect().width || larguraLivre);
-    else setVw('desktop');
+    else setVw('full');
   });
 
   // A alça segue o ponteiro: o canvas é centralizado, então cada px arrastado vale dois de largura.
@@ -1120,6 +1207,11 @@
     depoisDeMudar();
   }
   painelBtn.addEventListener('click', () => setPainel(document.body.dataset.painel === 'fechado'));
+  const maisBtn = $('hz-mais'), menu = $('hz-menu');
+  function setMenu(aberto) { menu.hidden = !aberto; maisBtn.setAttribute('aria-expanded', String(aberto)); }
+  maisBtn.addEventListener('click', e => { e.stopPropagation(); setMenu(menu.hidden); });
+  menu.addEventListener('click', e => { if (e.target.closest('button')) setMenu(false); });
+  document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('#hz-menu')) setMenu(false); });
 
   // ---- detector: o servidor de preview (serve.py) responde /__detector ----
   // Cada achado aponta o elemento: a linha do index.html vira uma regra CSS (seletor) ou uma
@@ -1172,12 +1264,13 @@
   function mostrarDetector(r) {
     detLista.replaceChildren();
     if (r.erro) {
-      selo.dataset.estado = 'erro'; selo.querySelector('span').textContent = 'Detector: erro';
+      selo.dataset.estado = $('hz-ponto-detector').dataset.estado = $('hz-ponto-mais').dataset.estado = 'erro';
+      selo.querySelector('span').textContent = 'Detector: erro';
       detResumo.textContent = r.erro; return;
     }
     const falhas = r.achados.filter(a => a.severidade === 'falha').length;
     const avisos = r.achados.length - falhas;
-    selo.dataset.estado = $('hz-ponto-detector').dataset.estado = falhas ? 'falha' : (avisos ? 'aviso' : 'limpo');
+    selo.dataset.estado = $('hz-ponto-detector').dataset.estado = $('hz-ponto-mais').dataset.estado = falhas ? 'falha' : (avisos ? 'aviso' : 'limpo');
     selo.querySelector('span').textContent = falhas || avisos
       ? [falhas && falhas + (falhas > 1 ? ' falhas' : ' falha'), avisos && avisos + (avisos > 1 ? ' avisos' : ' aviso')].filter(Boolean).join(' · ')
       : 'Limpo';
@@ -1202,7 +1295,7 @@
   if (servido) {
     Promise.all([api('/__detector'), fetch(location.pathname, { cache: 'no-store' }).then(r => r.text()).catch(() => '')])
       .then(([r, html]) => { fonteHtml = html; mostrarDetector(r); })
-      .catch(() => { selo.dataset.estado = 'erro'; detResumo.textContent = 'O servidor não respondeu ao detector.'; });
+      .catch(() => mostrarDetector({erro: 'O servidor não respondeu ao detector.'}));
   } else {
     detResumo.textContent = 'Aberto como arquivo: sirva com scripts/serve.py para ver o detector aqui, ou rode scripts/detectar.py no terminal.';
   }
@@ -1226,7 +1319,7 @@
   function salvarEstado() {
     if (!pronto) return;
     const q = new URLSearchParams();
-    if (stage.dataset.vw !== 'desktop') q.set('vw', stage.dataset.vw);
+    if (stage.dataset.vw !== 'full') q.set('vw', stage.dataset.vw);
     if (stage.dataset.vw === 'livre') q.set('w', String(larguraLivre));
     if (frame.dataset.theme === 'dark') q.set('theme', 'dark');
     if (comparando()) q.set('comparar', '1');
@@ -1245,8 +1338,170 @@
     try { history.replaceState(null, '', location.pathname + (texto ? '?' + texto : '')); } catch (e) {}
   }
 
+  // ---- roteador do mockup: data-ir troca a tela da variação, data-abre abre gaveta ou modal (1 nível).
+  // Destino que não existe vira o toast "próxima tela: …"; o fundo, Esc e [data-fecha] fecham.
+  let toastConta = 0, toastTimer = 0;
+  function mkToast(texto) {
+    const t = $('mk-toast');
+    toastConta++;
+    t.textContent = texto;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
+  }
+  function fecharSobreposto(sec) {
+    sec.querySelectorAll('[data-gaveta]:not([hidden]), [data-modal]:not([hidden])').forEach(x => { x.hidden = true; });
+    sec.querySelectorAll('.mk-fundo').forEach(x => x.remove());
+  }
+  function mostrarTela(sec, nome) {
+    const alvo = sec.querySelector('[data-tela="' + CSS.escape(nome) + '"]');
+    if (!alvo) return;
+    fecharSobreposto(sec);
+    sec.querySelectorAll('[data-tela]').forEach(t => { t.hidden = t !== alvo; });
+    sec.querySelectorAll('[data-ir]').forEach(b => {
+      if (b.dataset.ir === nome) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
+    knobsWrap.querySelectorAll('[data-ir-tela]').forEach(b => {
+      if (b._sec === sec) b.classList.toggle('is-active', b.dataset.irTela === nome);
+    });
+  }
+  document.addEventListener('click', e => {
+    const sec = e.target.closest('section.variation');
+    if (!sec || document.body.hasAttribute('data-comentando')) return;
+    if (e.target.closest('.mk-fundo, [data-fecha]')) { fecharSobreposto(sec); return; }
+    const ir = e.target.closest('[data-ir]');
+    const abre = e.target.closest('[data-abre]');
+    const botao = ir || abre;
+    if (!botao) return;
+    const nome = CSS.escape(ir ? ir.dataset.ir : abre.dataset.abre);
+    const alvo = sec.querySelector(ir ? '[data-tela="' + nome + '"]' : '[data-gaveta="' + nome + '"], [data-modal="' + nome + '"]');
+    if (!alvo) { mkToast('próxima tela: ' + (botao.textContent.trim() || nome)); return; }
+    if (ir) mostrarTela(sec, ir.dataset.ir);
+    else {
+      fecharSobreposto(sec);
+      // a variação pode estar rolada: o sobreposto abre na faixa dela que está na tela
+      const r = sec.getBoundingClientRect(), w = stage.parentElement.getBoundingClientRect();
+      const topo = Math.max(r.top, w.top, 0), fim = Math.min(r.bottom, w.bottom, innerHeight);
+      sec.style.setProperty('--mk-topo', (topo - r.top) + 'px');
+      sec.style.setProperty('--mk-alto', Math.max(fim - topo, 0) + 'px');
+      const fundo = document.createElement('div');
+      fundo.className = 'mk-fundo';
+      alvo.before(fundo);
+      alvo.hidden = false;
+    }
+  });
+
+  // ---- modo de checagem (?checar=1): clica em tudo de cada variação e mede a largura. O
+  // scripts/checar.py lê o resultado em body[data-checagem]. Fora desse modo, nada disto roda.
+  async function checarVariacoes() {
+    const CLICAVEIS = 'a, button, [role=button], [role=tab], [data-ir], [data-abre], summary, input[type=checkbox], input[type=radio]';
+    const espera = ms => new Promise(r => setTimeout(r, ms));
+    const visivel = el => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+    const ignorado = el => el.disabled || el.closest('[data-checar="ignorar"]');
+    // já ativo (aba selecionada, tela atual, rádio marcado): clicar não mudaria nada; fica para quando deixar de ser
+    const jaAtivo = el => el.getAttribute('aria-selected') === 'true' || el.getAttribute('aria-pressed') === 'true'
+      || el.hasAttribute('aria-current') || (el.type === 'radio' && el.checked);
+    const desc = (el, sec) => ({
+      texto: (el.textContent || el.getAttribute('aria-label') || el.value || '').trim().replace(/\s+/g, ' ').slice(0, 40),
+      seletor: seletorDe(el, sec)});
+    // o que sairia da página conta como vivo e não derruba o laço
+    let interceptados = 0;
+    window.alert = window.confirm = window.prompt = () => { interceptados++; return true; };
+    window.open = () => { interceptados++; return null; };
+    document.addEventListener('submit', e => { e.preventDefault(); interceptados++; }, true);
+    document.addEventListener('click', e => {
+      const a = e.target.closest('a[href]');
+      if (!a) return;
+      const href = a.getAttribute('href').trim();
+      if (href.startsWith('#') && a.target !== '_blank') return;   // âncora: a mudança do hash conta no estado
+      e.preventDefault();
+      // vivo é o link com destino real; javascript:void(0) e href vazio são enfeite e ficam mortos
+      if (a.target === '_blank' || (href && !/^javascript:/i.test(href))) interceptados++;
+    }, true);
+    document.body.dataset.limpo = '1';
+    setVw(p.get('vw') === 'mobile' ? 'mobile' : 'full');   // mede contra a janela; em 390 px, contra a moldura mobile
+    const resultado = [];
+    for (let i = 0; i < variations.length; i++) {
+      activate(i);
+      await espera(50);
+      const sec = variations[i], f = frame.getBoundingClientRect();
+      // largura: estouro = passa da moldura sem rolagem própria; cobertura = faixa ocupada por texto e controles
+      const estouros = [];
+      const medirEstouros = () => { for (const el of sec.querySelectorAll('*')) {
+        if (!visivel(el)) continue;
+        const r = el.getBoundingClientRect();
+        if (r.right <= f.right + 1 || r.left >= f.right || estouros.some(x => x.el.contains(el))) continue;
+        let rola = false;
+        for (let pai = el.parentElement; pai && pai !== sec.parentElement && !rola; pai = pai.parentElement) {
+          rola = /auto|scroll/.test(getComputedStyle(pai).overflowX);
+        }
+        if (!rola) estouros.push({el, ate: Math.round(r.right - f.left)});
+      } };
+      medirEstouros();   // e de novo a cada clique que muda algo (tela, gaveta, modal)
+      let esq = Infinity, dir = -Infinity;
+      const marca = r => { if (r.width > 0 && r.height > 0) { esq = Math.min(esq, r.left); dir = Math.max(dir, r.right); } };
+      const textos = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT);
+      for (let t = textos.nextNode(); t; t = textos.nextNode()) {
+        if (!t.data.trim()) continue;
+        const faixa = document.createRange();
+        faixa.selectNodeContents(t);
+        Array.from(faixa.getClientRects()).forEach(marca);
+      }
+      sec.querySelectorAll('img, svg, video, canvas, input, select, textarea, button').forEach(el => { if (visivel(el)) marca(el.getBoundingClientRect()); });
+      const cobertura = dir > esq ? Math.round((Math.min(dir, f.right) - Math.max(esq, f.left)) / f.width * 100) / 100 : 1;
+      // cliques: rodadas até não sobrar clicável novo visível; o estado não volta ao inicial
+      let mudou = 0;
+      const obs = new MutationObserver(r => { mudou += r.length; });
+      obs.observe(sec, {attributes: true, childList: true, subtree: true, characterData: true});
+      const estado = () => Array.from(sec.querySelectorAll('input, select, textarea, details, dialog'),
+        c => c.checked + '|' + c.value + '|' + c.open).join() + location.hash + '|' + toastConta + '|' + interceptados;
+      const testados = new Set(), ativos = new Set(), mortos = [];
+      // O clique que revela clicável novo (gaveta, modal, tela, linha que um filtro tinha escondido) encerra a
+      // rodada, e a seguinte começa pelo revelado: ele é explorado antes que outro clique o esconda. Dentro de
+      // cada grupo vêm o resto, as abas (mudam o que aparece), fechar e por fim trocar de tela. Depois do revelado,
+      // o que está numa gaveta ou modal aberto vem antes da página embaixo, como faria quem está usando.
+      const trocaTela = el => el.hasAttribute('data-ir') && sec.querySelector('[data-tela="' + CSS.escape(el.dataset.ir) + '"]');
+      const tipo = el => trocaTela(el) ? 3 : el.hasAttribute('data-fecha') ? 2 : el.getAttribute('role') === 'tab' ? 1 : 0;
+      const sobreposto = el => el.closest('[data-gaveta]:not([hidden]), [data-modal]:not([hidden])');
+      const peso = el => (revelados.has(el) ? 0 : sobreposto(el) ? 4 : 8) + tipo(el);
+      const pendentes = () => Array.from(sec.querySelectorAll(CLICAVEIS))
+        .filter(el => !testados.has(el) && !ignorado(el) && visivel(el) && !(jaAtivo(el) && ativos.add(el)));
+      let revelados = new Set();
+      for (let rodada = 0; rodada < 400; rodada++) {
+        const novos = pendentes().sort((a, b) => peso(a) - peso(b));
+        if (!novos.length) break;
+        revelados = new Set();
+        for (const el of novos) {
+          if (!visivel(el) || jaAtivo(el)) continue;   // um clique anterior escondeu ou ativou: fica para depois
+          testados.add(el);
+          // todo [data-fecha] do mesmo sobreposto faz o mesmo pelo roteador: um clique vale pelos irmãos
+          const caixa = el.hasAttribute('data-fecha') && el.closest('[data-gaveta], [data-modal]');
+          if (caixa) caixa.querySelectorAll('[data-fecha]').forEach(x => testados.add(x));
+          const antes = estado();
+          mudou = 0;
+          el.click();
+          await espera(80);
+          mudou += obs.takeRecords().length;
+          if (!mudou && estado() === antes) mortos.push(desc(el, sec));
+          else medirEstouros();
+          revelados = new Set(pendentes().filter(x => !novos.includes(x)));
+          if (revelados.size) break;
+        }
+      }
+      obs.disconnect();
+      resultado.push({
+        n: i + 1, titulo: sec.dataset.title || '', mortos, cobertura, cliques: testados.size,
+        naoAlcancados: Array.from(sec.querySelectorAll(CLICAVEIS)).filter(el => !testados.has(el) && !ativos.has(el) && !ignorado(el)).map(el => desc(el, sec)),
+        estouros: estouros.map(x => ({seletor: seletorDe(x.el, sec), ate: x.ate, largura: Math.round(f.width)}))});
+    }
+    document.body.dataset.checagem = JSON.stringify({largura: innerWidth, variacoes: resultado});
+  }
+
   // ---- atalhos ----
   document.addEventListener('keydown', e => {
+    const sobreposto = e.key === 'Escape' && document.querySelector('section.variation [data-gaveta]:not([hidden]), section.variation [data-modal]:not([hidden])');
+    if (sobreposto) { fecharSobreposto(sobreposto.closest('section.variation')); return; }
     if (e.key === 'Escape' && document.body.hasAttribute('data-comentando') && balao.hidden) { setComentando(false); return; }
     if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input, select, textarea, [contenteditable]')) return;
     const tecla = e.key.toLowerCase();
@@ -1273,7 +1528,7 @@
   if (!Number.isNaN(vi) && variations[vi - 1]) activate(vi - 1);
   let painelSalvo = null;
   try { painelSalvo = localStorage.getItem('hz-painel'); } catch (e) {}
-  setPainel(p.get('painel') === '0' ? false : p.get('painel') === '1' ? true : painelSalvo !== '0');
+  setPainel(p.get('painel') === '0' ? false : p.get('painel') === '1' ? true : painelSalvo === '1');
   // ?limpo=1 esconde a casca (barra e painel): screenshot só do design.
   if (p.has('limpo')) document.body.dataset.limpo = '1';
   // ?k=acento:0.8,densidade:compacta — ajusta os knobs da variação ativa, sem clique
@@ -1299,6 +1554,7 @@
   if (p.get('font-titulo')) aplicarFonte('titulo', p.get('font-titulo'));
   carregarComentarios();
   depoisDeMudar();
+  if (p.has('checar')) checarVariacoes();
 </script>
 </body>
 </html>
