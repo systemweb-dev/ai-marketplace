@@ -8,6 +8,8 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
 ## [Não publicado]
 
 ### Alterado
+- sw-refactor 0.3.0: não grava mais arquivo no projeto (`docs/sw-refactor/patterns.md`, `state.md` e a seção no `AGENTS.md`/`CLAUDE.md` saíram). Cada rodada redescobre o padrão no código; pendências, inflado liberado e etapas sem prova ficam no resumo final do chat.
+- sw-code-review 0.1.5: deixa de procurar `docs/sw-refactor/patterns.md` entre as regras do projeto.
 - sw-frontend-mockup-preview: perguntas para quem não é designer (o que incomoda, com que cara, quanto mudar, quem usa e onde, misturar variações) no lugar de adivinhar "deixa mais lindo"; fluxos (login, cadastro) mostram cada estado como uma tela, com **Ir para a tela** no painel para pular direto ao erro, ao sucesso e aos outros. Os botões de opção do painel não quebram mais o nome em duas linhas. Painel redesenhado ("inspetor"): abas com ícone e contador, telas do fluxo em miniaturas, ajustes em linhas e o Seguir com esta fixo no rodapé.
 - sw-frontend-mockup-preview: o detector avisa moldura de enfeite (borda de 2px ou mais em volta de bloco, anel no card em destaque, tracejado decorativo), e a SKILL.md proíbe borda de enfeite no bloco anti-IA.
 - `sw-frontend-mockup-preview` 0.9.0: o mockup sai pronto para ser julgado. A skill não manda mais "não

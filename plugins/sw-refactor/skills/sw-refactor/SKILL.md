@@ -5,8 +5,8 @@ description: >
   coisa (nomes, erros, validação, camadas, resposta, config, complexidade), aponta o que está
   fora do padrão e alinha em etapas, com testes verdes antes e depois. Quando o projeto não tem
   padrão, propõe o idiomático da linguagem e da versão do framework em uso. Agnóstica de
-  linguagem. A primeira rodada passa pelo projeto inteiro; as seguintes partem do registro em
-  docs/sw-refactor/. Use quando o usuário quiser padronizar ou refatorar além de um diff —
+  linguagem. Não grava arquivo no projeto: cada rodada redescobre o padrão no código.
+  Use quando o usuário quiser padronizar ou refatorar além de um diff —
   "refatora seguindo o padrão do projeto", "padroniza o código", "o que está fora do padrão?",
   "deixa tudo do mesmo jeito", "esse código da IA não segue o projeto", "moderniza esse legado",
   "simplifica esse módulo", "tem três jeitos de fazer a mesma coisa aqui". NÃO use para revisar
@@ -34,17 +34,14 @@ teste verde antes e depois, ou sem o usuário aceitar seguir sem prova.
 
 ## Fluxo
 
-1. **Entrada.** Leia `docs/sw-refactor/state.md` do projeto.
-   - Não existe: primeira rodada, escopo = projeto inteiro.
-   - Existe: pergunte o escopo (**Projeto inteiro / Um diretório / Arquivos citados**) e mostre o
-     que mudou desde o commit registrado (`git diff --stat <commit>..HEAD`). Commit que não existe
-     mais: trate como primeira rodada e mantenha os padrões de `patterns.md`. Se o `state.md`
-     marca "refatoração não commitada", os arquivos tocados listados nele não contam como mudança.
+1. **Entrada.** Escopo = o diretório ou os arquivos que o pedido cita; sem citação, o projeto
+   inteiro. Nada de rodadas anteriores é lido: o padrão aplicado antes já é maioria no código e a
+   descoberta o encontra de novo.
    - `git status --porcelain` não vazio (ignorando artefato de build e cache, como `__pycache__/`,
      `node_modules/`, `vendor/`, `*.pyc`): avise e pergunte (**Seguir / Parar**). Arquivo já
      alterado pelo usuário só entra numa etapa com pergunta.
 2. **Fontes, por autoridade:** regra escrita (`.claude/rules/`, `CONTRIBUTING*`, `STYLE*`,
-   `.editorconfig`, `AGENTS.md`, `CLAUDE.md`, `docs/sw-refactor/patterns.md`) > configuração de
+   `.editorconfig`, `AGENTS.md`, `CLAUDE.md`) > configuração de
    linter e formatter > o que o código faz.
 3. **Mapa rápido:** linguagens, frameworks e versões pelos manifestos e lockfiles; camadas pelas
    pastas; regras escritas lidas. Decida a divisão dos subagentes: um por grupo; projeto grande
@@ -69,7 +66,7 @@ teste verde antes e depois, ou sem o usuário aceitar seguir sem prova.
       método que a etapa muda; só importar o arquivo não conta. Falharam **antes** de mexer: não comece;
       mostre a falha e pergunte (**Pular / Seguir sem prova / Parar**);
    3. nenhum teste cobre: pergunte (**Pular / Seguir sem prova / Caracterizar com a
-      sw-auto-test**). "Seguir sem prova" vai para o `state.md`;
+      sw-auto-test**). "Seguir sem prova" entra no resumo final;
    4. aplique: a ferramenta de [`references/refatoracoes-seguras.md`](references/refatoracoes-seguras.md)
       quando já estiver instalada; senão, edite. Projeto grande pode usar um subagente por etapa,
       com o padrão, os desvios da etapa e estas regras; confira o diff que ele produziu;
@@ -84,9 +81,10 @@ teste verde antes e depois, ou sem o usuário aceitar seguir sem prova.
    1. nova descoberta só nas dimensões tratadas, no escopo (a lista de código inflado conta como uma dimensão do
       grupo "e"): os itens aprovados devem dar zero;
       pulados e recusados vão para pendentes;
-   2. ofereça a `sw-code-review` no diff da rodada e a `sw-git-commit` com uma etapa por commit;
-   3. mostre o que será gravado (ver "Arquivos gravados") e pergunte (**Gravar / Não gravar**);
-   4. só se o usuário escolheu **Gravar**: pergunte se adiciona a seção ao `AGENTS.md` e ao `CLAUDE.md`.
+   2. resumo final no chat: padrões aplicados, arquivos tocados, desvios pendentes (pulado, recusado
+      ou contrato, com `arquivo:linha`), código inflado liberado com o motivo e etapas sem prova.
+      Nada disso vira arquivo: a próxima rodada redescobre no código;
+   3. ofereça a `sw-code-review` no diff da rodada e a `sw-git-commit` com uma etapa por commit.
 
 ## Decisão por dimensão
 
@@ -108,8 +106,8 @@ quando for maior. Se 80% das funções têm até 60 linhas, o limite vira 60.
 **Código inflado:** os 9 sinais de [`references/codigo-inflado.md`](references/codigo-inflado.md) são regra fixa,
 como os limites de complexidade: não entram no voto de 80%. Projeto em que a IA espalhou fábricas não faz da fábrica
 o padrão. Libera um sinal: regra escrita do projeto, ou o idiomático do framework anotado em
-`references/idiomatico.md` (sinal 1). O que foi liberado vai para `Released inflated code` do `state.md`, com o motivo ("regra escrita" ou
-"idiomático do framework"), e não volta no próximo relatório; o `patterns.md` não muda.
+`references/idiomatico.md` (sinal 1). O que foi liberado sai do relatório e entra no resumo final com o motivo
+("regra escrita" ou "idiomático do framework").
 
 ## Ponto de restauração
 
@@ -148,52 +146,13 @@ dentro do projeto não é contrato, mesmo sendo público: o renome alcança todo
 mesma etapa. Só entra com pergunta própria (**Aplicar / Deixar como está**), mesmo que o padrão
 já tenha sido aprovado.
 
-## Arquivos gravados
-
-Só no fechamento, com o "Gravar". Nomes e cabeçalhos em inglês; texto no idioma do projeto.
-
-`docs/sw-refactor/patterns.md`, um bloco por padrão:
-
-```markdown
-## Error handling — services
-- Rule: services raise DomainError; the API layer maps it to HTTP.
-- Decided by: owner (2026-11-03)
-- Evidence: 4 of 6 services
-- Correct: app/services/orders.py:6
-- Wrong: app/services/shipping.py:3
-```
-
-`docs/sw-refactor/state.md`:
-
-```markdown
-# sw-refactor state
-- Last run: 2026-11-03
-- Base commit: <hash>
-- Final commit: <hash | refatoração não commitada>
-- Scope: <projeto | diretório | arquivos>
-- Touched files: <lista>
-- Patterns applied: <lista>
-- Pending deviations: <padrão: arquivo:linha — motivo (pulado | recusado | contrato)>
-- Released inflated code: <sinal N: arquivo:linha — regra escrita | idiomático do framework> (não é pendência)
-- Unproven steps: <etapa — motivo>
-```
-
-Seção para `AGENTS.md` e `CLAUDE.md` (arquivo inexistente: pergunte se cria cada um):
-
-```markdown
-## Code patterns
-Follow docs/sw-refactor/patterns.md. Pending deviations: docs/sw-refactor/state.md.
-```
-
-O relatório de desvios não vira arquivo.
-
 ## Outras skills
 
 Sempre oferta por `AskUserQuestion`, nunca automática. Não instalada: diga e siga.
 
 | Momento | Skill | Pedido |
 |---|---|---|
-| 1ª rodada, se a descoberta achar arquivo ou função sem uso | `sw-dead-code-scan` | limpar antes de refatorar |
+| Descoberta, se achar arquivo ou função sem uso | `sw-dead-code-scan` | limpar antes de refatorar |
 | Etapa sem teste, se o usuário escolher caracterizar | `sw-auto-test` | "Escreva um teste de caracterização para `<arquivo>`: fixe o comportamento atual, inclusive o estranho; não corrija bug e não altere o código." |
 | Fechamento | `sw-code-review` | revisar o diff da rodada |
 | Fechamento | `sw-git-commit` | uma etapa por commit |
