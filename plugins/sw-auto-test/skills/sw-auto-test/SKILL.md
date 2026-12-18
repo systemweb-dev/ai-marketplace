@@ -183,6 +183,7 @@ Regras:
 ```bash
 python3 <skill-dir>/scripts/report.py
 ```
+O relatório fica na pasta de trabalho da skill, junto do `fatos.json`, nunca no projeto: o caminho sai no terminal.
 
 Exit 3 → ele lista **todos** os problemas do `achados.json`; corrija todos e rode de novo. Na 3ª
 recusa seguida, pare e mostre ao usuário. Exit 2 → ambiente (fatos de outra branch, por exemplo):

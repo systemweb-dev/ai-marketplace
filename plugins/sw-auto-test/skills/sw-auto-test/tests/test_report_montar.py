@@ -85,33 +85,6 @@ def test_relatorio_e_deterministico():
         direto.index("*(b,"), "a ordem impressa é por arquivo e linha, não pela ordem de escrita"
 
 
-def test_gravar_cria_o_arquivo_e_registra_no_exclude(repo):
-    destino, avisos = report.gravar(repo.path, "# Saúde dos testes — .\n")
-    exclude = (repo.path / ".git" / "info" / "exclude").read_text(encoding="utf-8")
-
-    assert destino == repo.path / "test-health-report.md"
-    assert destino.read_text(encoding="utf-8").startswith("# Saúde dos testes")
-    assert exclude.count("/test-health-report.md") == 1
-    assert avisos == []
-
-
-def test_gravar_duas_vezes_nao_duplica_a_linha_do_exclude(repo):
-    report.gravar(repo.path, "a\n")
-    report.gravar(repo.path, "b\n")
-    exclude = (repo.path / ".git" / "info" / "exclude").read_text(encoding="utf-8")
-
-    assert exclude.count("/test-health-report.md") == 1
-
-
-def test_relatorio_versionado_grava_e_avisa(repo):
-    (repo.path / "test-health-report.md").write_text("antigo\n", encoding="utf-8")
-    repo.git("add", "-A"); repo.git("commit", "-qm", "chore: relatorio")
-
-    _, avisos = report.gravar(repo.path, "novo\n")
-
-    assert any("versionado" in a for a in avisos)
-
-
 def test_main_recusa_achados_invalidos_com_exit_3(repo, capsys, monkeypatch):
     pastas.criar(repo.path)
     pastas.fatos(repo.path).write_text(json.dumps(dict(FATOS, repo=dict(FATOS["repo"],
@@ -179,22 +152,6 @@ def test_teste_lento_tira_a_velocidade_do_verde():
     assert "| Velocidade | 🟡" in texto
 
 
-def test_relatorio_recusa_escrever_atraves_de_link_simbolico(repo, tmp_path):
-    fora = tmp_path / "fora.txt"
-    fora.write_text("não pode ser sobrescrito\n", encoding="utf-8")
-    (repo.path / "test-health-report.md").symlink_to(fora)
-    pastas.criar(repo.path)
-    pastas.fatos(repo.path).write_text(json.dumps(dict(FATOS, repo=dict(FATOS["repo"],
-        toplevel=str(repo.path), branch="master"))), encoding="utf-8")
-    pastas.achados(repo.path).write_text(json.dumps({"versao": 1, "achados": [], "nao_e_problema": []}),
-                                         encoding="utf-8")
-
-    codigo = report.main(["--repo", str(repo.path), "--data", "2026-09-18"])
-
-    assert codigo == 2
-    assert fora.read_text(encoding="utf-8") == "não pode ser sobrescrito\n"
-
-
 def test_fatos_sem_as_chaves_esperadas_sai_com_dois(repo, capsys):
     pastas.criar(repo.path)
     pastas.fatos(repo.path).write_text(json.dumps({"versao": 1, "sinais": []}), encoding="utf-8")
@@ -205,7 +162,7 @@ def test_fatos_sem_as_chaves_esperadas_sai_com_dois(repo, capsys):
     assert "ilegível" in capsys.readouterr().err
 
 
-def test_em_monorepo_o_relatorio_vai_para_a_raiz_do_pacote(repo):
+def test_em_monorepo_o_relatorio_nao_vai_nem_para_o_pacote_nem_para_a_raiz(repo):
     (repo.path / "packages/api/tests/unit").mkdir(parents=True)
     (repo.path / "packages/api/tests/unit/test_a.py").write_text("def test_a():\n    assert 1\n",
                                                                  encoding="utf-8")
@@ -218,5 +175,77 @@ def test_em_monorepo_o_relatorio_vai_para_a_raiz_do_pacote(repo):
         encoding="utf-8")
 
     assert report.main(["--repo", str(repo.path), "--data", "2026-09-18"]) == 0
-    assert (repo.path / "packages/api/test-health-report.md").exists()
+    assert (pastas.base(repo.path) / "test-health-report.md").exists()
+    assert not (repo.path / "packages/api/test-health-report.md").exists()
     assert not (repo.path / "test-health-report.md").exists()
+
+
+def _fatos_e_achados(raiz):
+    pastas.criar(raiz)
+    pastas.fatos(raiz).write_text(json.dumps(dict(FATOS, repo=dict(FATOS["repo"],
+        toplevel=str(raiz), branch="master"))), encoding="utf-8")
+    pastas.achados(raiz).write_text(json.dumps({"versao": 1, "achados": [], "nao_e_problema": []}),
+                                    encoding="utf-8")
+
+
+def test_relatorio_vai_para_a_pasta_de_trabalho_e_o_projeto_fica_limpo(repo):
+    # Act
+    destino, avisos = report.gravar(repo.path, repo.path, "# Saúde dos testes — .\n")
+    # Assert
+    assert destino == pastas.base(repo.path) / "test-health-report.md"
+    assert destino.read_text(encoding="utf-8").startswith("# Saúde dos testes")
+    assert not (repo.path / "test-health-report.md").exists()
+    assert repo.git("status", "--porcelain").strip() == ""
+    exclude = repo.path / ".git" / "info" / "exclude"
+    assert not exclude.exists() or "test-health-report" not in exclude.read_text(encoding="utf-8")
+    assert avisos == []
+
+
+def test_fora_do_git_o_relatorio_tambem_fica_fora_do_projeto(tmp_path):
+    # Arrange
+    projeto = tmp_path / "skill"
+    projeto.mkdir()
+    # Act
+    destino, _ = report.gravar(projeto, projeto, "x\n")
+    # Assert
+    assert destino == pastas.base(projeto) / "test-health-report.md"
+    assert not destino.is_relative_to(projeto)
+    assert list(projeto.iterdir()) == []
+
+
+def test_relatorio_antigo_na_raiz_gera_aviso_e_fica_intacto(repo):
+    # Arrange
+    antigo = repo.path / "test-health-report.md"
+    antigo.write_text("antigo\n", encoding="utf-8")
+    # Act
+    _, avisos = report.gravar(repo.path, repo.path, "novo\n")
+    # Assert
+    assert antigo.read_text(encoding="utf-8") == "antigo\n"
+    assert avisos == [f"relatório antigo em {antigo}: pode apagar, o novo fica na pasta de trabalho"]
+
+
+def test_relatorio_recusa_escrever_atraves_de_link_simbolico(repo, tmp_path):
+    # Arrange
+    fora = tmp_path / "fora.txt"
+    fora.write_text("não pode ser sobrescrito\n", encoding="utf-8")
+    _fatos_e_achados(repo.path)
+    (pastas.base(repo.path) / "test-health-report.md").symlink_to(fora)
+    # Act
+    codigo = report.main(["--repo", str(repo.path), "--data", "2026-09-18"])
+    # Assert
+    assert codigo == 2
+    assert fora.read_text(encoding="utf-8") == "não pode ser sobrescrito\n"
+
+
+def test_pasta_de_trabalho_sem_permissao_sai_com_dois_e_mensagem(repo, capsys):
+    # Arrange
+    _fatos_e_achados(repo.path)
+    pastas.base(repo.path).chmod(0o555)
+    # Act
+    try:
+        codigo = report.main(["--repo", str(repo.path), "--data", "2026-09-18"])
+    finally:
+        pastas.base(repo.path).chmod(0o755)
+    # Assert
+    assert codigo == 2
+    assert "não consegui gravar o relatório" in capsys.readouterr().err

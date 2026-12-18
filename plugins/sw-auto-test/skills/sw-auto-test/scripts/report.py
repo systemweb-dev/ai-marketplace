@@ -110,7 +110,6 @@ def validar(fatos: dict, achados: dict) -> list:
 
 ROTULOS = {"confiabilidade": "Confiabilidade", "isolamento": "Isolamento", "cobertura": "Cobertura",
            "legibilidade": "Legibilidade", "velocidade": "Velocidade"}
-LINHA = "/test-health-report.md"
 
 
 def uma_linha(valor) -> str:
@@ -224,24 +223,12 @@ def montar(fatos: dict, achados: dict, data: str) -> str:
     return "\n".join(linhas).rstrip("\n") + "\n"
 
 
-def gravar(raiz, texto: str):
-    """Grava o relatório na raiz e registra a linha no exclude. Devolve (destino, avisos)."""
-    raiz = Path(raiz)
-    avisos = []
-    destino = raiz / "test-health-report.md"
+def gravar(raiz, escopo, texto: str):
+    """Grava o relatório na pasta de trabalho da skill, nunca no projeto. Devolve (destino, avisos)."""
+    destino = pastas.criar(raiz) / "test-health-report.md"
     destino.write_text(texto, encoding="utf-8")
-    if gitinfo.dentro_de_repo(raiz):
-        if gitinfo.rastreado(raiz, "test-health-report.md"):
-            avisos.append("test-health-report.md está versionado: o exclude não protege")
-        else:
-            # o exclude é lido a partir do topo: em monorepo a linha precisa do caminho do pacote
-            linha = "/" + str(destino.relative_to(gitinfo.toplevel(raiz)))
-            exclude = gitinfo.git_path(raiz, "info/exclude")
-            exclude.parent.mkdir(parents=True, exist_ok=True)
-            atual = exclude.read_text(encoding="utf-8") if exclude.exists() else ""
-            if linha not in atual.splitlines():
-                separador = "" if atual.endswith("\n") or not atual else "\n"
-                exclude.write_text(atual + separador + linha + "\n", encoding="utf-8")
+    antigo = Path(escopo) / "test-health-report.md"
+    avisos = [f"relatório antigo em {antigo}: pode apagar, o novo fica na pasta de trabalho"] if antigo.exists() else []
     return destino, avisos
 
 
@@ -294,9 +281,8 @@ def main(argv=None) -> int:
         print("achados.json deve ser um objeto JSON", file=sys.stderr)
         return EXIT_RECUSA
 
-    destino_raiz = raiz_do_escopo(fatos)
-    if (destino_raiz / "test-health-report.md").is_symlink():
-        # link versionado apontando para fora faria o relatório sobrescrever arquivo de qualquer lugar
+    if (pastas.base(raiz) / "test-health-report.md").is_symlink():
+        # link apontando para fora faria o relatório sobrescrever arquivo de qualquer lugar
         return _ambiente("test-health-report.md é um link simbólico: não escrevo através dele. "
                          "Remova o link e rode de novo.")
 
@@ -308,7 +294,10 @@ def main(argv=None) -> int:
         return EXIT_RECUSA
 
     data = args.data or date.today().isoformat()
-    destino, avisos = gravar(destino_raiz, montar(fatos, achados, data))
+    try:
+        destino, avisos = gravar(raiz, raiz_do_escopo(fatos), montar(fatos, achados, data))
+    except OSError as erro:
+        return _ambiente(f"não consegui gravar o relatório em {pastas.base(raiz)}: {erro.strerror}")
     print(f"test-health-report.md gravado em {destino}")
     for aviso in avisos_do_ambiente + avisos:
         print(f"aviso: {aviso}")

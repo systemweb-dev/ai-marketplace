@@ -78,3 +78,11 @@ def test_scripts_citados_no_skill_md_existem():
 
     faltando = [nome for nome in citados if not (SKILL.parent / "scripts" / nome).exists()]
     assert faltando == []
+
+
+def test_skill_md_diz_que_o_relatorio_fica_fora_do_projeto():
+    # Arrange
+    texto = " ".join(SKILL.read_text(encoding="utf-8").split())
+    # Assert
+    assert "O relatório fica na pasta de trabalho da skill" in texto
+    assert "exclude" not in texto

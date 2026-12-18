@@ -32,3 +32,9 @@ Não é erro de contagem: diga qual dos dois você está citando.
 Asserção tautológica ou frouxa · mock do próprio sujeito · tudo mockado · asserção em detalhe
 interno · nome que não descreve comportamento · teste que testa o framework · vários comportamentos
 num teste · caminho crítico sem teste.
+
+## Onde fica o relatório
+
+`test-health-report.md` vai para a pasta de trabalho (`<git-dir>/sw-auto-test` ou `<temp>/sw-auto-test-<hash>`), ao
+lado do `fatos.json` e do `achados.json`. Nada do diagnóstico é gravado no projeto. Um relatório antigo na raiz, de
+versão anterior, só gera aviso: apague se não for seu.
