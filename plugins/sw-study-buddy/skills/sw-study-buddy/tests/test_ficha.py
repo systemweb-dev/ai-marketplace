@@ -109,3 +109,15 @@ def test_cli_com_meta_json_quebrado_grava_a_ficha_e_sai_sem_erro(tmp_path):
     # Assert
     assert r.returncode == 0, r.stderr
     assert '<aside class="casca enxuta">' in _ler(d, "explicacoes", "x.html")
+
+
+def test_ficha_com_marcador_sai_com_a_figura_e_aviso_no_stderr(tmp_path, capsys):
+    # Arrange
+    frag = ("<h3>A</h3><figure data-figura='{\"tipo\":\"fluxo\",\"nos\":[\"A\",\"B\"]}'></figure>"
+            "<figure data-figura='{\"tipo\":\"pizza\"}'></figure>")
+    # Act
+    build_ficha.build("explicar", "Fluxo", frag, str(tmp_path), "", "#2f6bf0")
+    # Assert
+    p = _ler(tmp_path, "explicacoes", "fluxo.html")
+    assert '<figure class="fig"><svg' in p and "figura inválida: tipo desconhecido: pizza" in p
+    assert "figura: tipo desconhecido: pizza" in capsys.readouterr().err

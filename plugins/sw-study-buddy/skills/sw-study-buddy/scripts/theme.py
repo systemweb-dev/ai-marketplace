@@ -166,6 +166,10 @@ BLOCKS = r"""
 
   .map{margin:24px 0;padding:22px;border:1px solid var(--line);border-radius:20px;background:var(--surface);overflow-x:auto;}
   .map svg{display:block;width:100%;height:auto;min-width:560px;}
+  .fig{margin:24px 0;padding:20px;border:1px solid var(--line);border-radius:20px;background:var(--surface);overflow-x:auto;}
+  .fig svg{display:block;margin:0 auto;max-width:100%;height:auto;}
+  .fig figcaption{margin-top:12px;text-align:center;font:600 14px/1.4 var(--display);color:var(--ink-soft);}
+  .fig-erro{margin:24px 0;padding:14px 18px;border:1px dashed var(--line);border-radius:14px;color:var(--ink-soft);font:500 14px/1.4 var(--display);}
 """
 
 # JS comum: highlight, troca de tema, helper de copiar-pro-chat, live-reload.

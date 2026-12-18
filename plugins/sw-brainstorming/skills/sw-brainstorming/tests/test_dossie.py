@@ -65,11 +65,15 @@ class MarcarFatia(unittest.TestCase):
 
         self.assertIn("| 1 | Pedido | concluido |", marcar_fatia(txt, 1, "Estado", "concluido"))
 
-    def test_fatia_ou_coluna_que_nao_existe_da_erro_claro(self):
+    def test_fatia_que_nao_existe_da_erro_claro(self):
         with self.assertRaisesRegex(ValueError, "fatia 9"):
             marcar_fatia(MAPA, 9, "Estado", "x")
+
+    def test_coluna_que_nao_existe_da_erro_claro(self):
         with self.assertRaisesRegex(ValueError, "coluna 'Prazo'"):
             marcar_fatia(MAPA, 1, "Prazo", "x")
+
+    def test_mapa_sem_tabela_de_fatias_da_erro_claro(self):
         with self.assertRaisesRegex(ValueError, "## Fatias"):
             marcar_fatia("# sem tabela\n", 1, "Estado", "x")
 
@@ -113,6 +117,11 @@ class Cli(unittest.TestCase):
         spec.write_text(spec.read_text(encoding="utf-8").replace(sep, sep + linhas, 1), encoding="utf-8")
         return mapa
 
+    def fatia(self, mapa, n=1, titulo="Pedido simples"):
+        r = self.rodar("novo", "--titulo", titulo, "--mapa-de", mapa.name, "--fatia", str(n))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return Path(r.stdout.strip())
+
     def test_novo_mapa_tem_tipo_mapa_e_a_tabela_de_fatias(self):
         mapa = self.mapa_com_fatias(0)
 
@@ -145,8 +154,7 @@ class Cli(unittest.TestCase):
 
     def test_estado_da_fatia_atualiza_a_linha_do_mapa(self):
         mapa = self.mapa_com_fatias()
-        fatia = Path(self.rodar("novo", "--titulo", "Pedido simples", "--mapa-de", mapa.name,
-                                "--fatia", "1").stdout.strip())
+        fatia = self.fatia(mapa)
 
         r = self.rodar("estado", fatia.name, "concluido")
 
@@ -155,9 +163,8 @@ class Cli(unittest.TestCase):
 
     def test_listar_mostra_o_andamento_do_mapa_e_a_fatia_embaixo(self):
         mapa = self.mapa_com_fatias()
-        fatia = Path(self.rodar("novo", "--titulo", "Pedido simples", "--mapa-de", mapa.name,
-                                "--fatia", "1").stdout.strip())
-        self.rodar("estado", fatia.name, "concluido")
+        fatia = self.fatia(mapa)
+        self.assertEqual(self.rodar("estado", fatia.name, "concluido").returncode, 0)
 
         saida = self.rodar("listar").stdout.splitlines()
 
@@ -170,7 +177,7 @@ class Cli(unittest.TestCase):
 
     def test_segunda_fatia_com_o_mesmo_numero_falha(self):
         mapa = self.mapa_com_fatias()
-        self.rodar("novo", "--titulo", "Fatia B", "--mapa-de", mapa.name, "--fatia", "2")
+        self.fatia(mapa, 2, "Fatia B")
 
         r = self.rodar("novo", "--titulo", "Fatia B2", "--mapa-de", mapa.name, "--fatia", "2")
 
@@ -184,12 +191,13 @@ class Cli(unittest.TestCase):
         r = self.rodar("novo", "--titulo", "Sub", "--mapa", "--mapa-de", mapa.name, "--fatia", "1")
 
         self.assertNotEqual(r.returncode, 0)
+        self.assertIn("um mapa não é fatia de outro", r.stderr)
+        self.assertFalse((self.raiz / f"{HOJE}-sub").exists())
         self.assertNotIn("Sub", (mapa / "spec.md").read_text(encoding="utf-8").split("## Fatias")[1])
 
     def test_estado_de_fatia_sem_numero_so_avisa(self):
         mapa = self.mapa_com_fatias()
-        fatia = Path(self.rodar("novo", "--titulo", "Fatia A", "--mapa-de", mapa.name,
-                                "--fatia", "1").stdout.strip())
+        fatia = self.fatia(mapa, titulo="Fatia A")
         spec = fatia / "spec.md"
         spec.write_text(spec.read_text(encoding="utf-8").replace("fatia: 1\n", ""), encoding="utf-8")
 
@@ -197,11 +205,12 @@ class Cli(unittest.TestCase):
 
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("AVISO", r.stderr)
+        self.assertEqual(ler_frontmatter(str(spec))["estado"], "aprovado")
+        self.assertIn("| 1 | F1 | entrega 1 | — | rascunho |", (mapa / "spec.md").read_text(encoding="utf-8"))
 
     def test_listar_aguenta_fatia_que_nao_e_numero(self):
         mapa = self.mapa_com_fatias()
-        fatia = Path(self.rodar("novo", "--titulo", "Fatia A", "--mapa-de", mapa.name,
-                                "--fatia", "1").stdout.strip())
+        fatia = self.fatia(mapa, titulo="Fatia A")
         spec = fatia / "spec.md"
         spec.write_text(spec.read_text(encoding="utf-8").replace("fatia: 1\n", "fatia: 1a\n"), encoding="utf-8")
 

@@ -55,3 +55,29 @@ def test_topico_com_cor_invalida_no_meta_usa_a_cor_padrao(tema):
     # Assert
     page = (tema / "topico-1.html").read_text(encoding="utf-8")
     assert "accent-base:#2f6bf0;" in page and "<script>;" not in page
+
+
+FIG = "<figure data-figura='{\"tipo\":\"fluxo\",\"nos\":[\"A\",\"B\"]}'></figure>"
+
+
+def test_topico_com_marcador_sai_com_a_figura(tema):
+    # Arrange
+    (tema / "topicos").mkdir()
+    (tema / "topicos" / "01.html").write_text(f"<p>x</p>{FIG}", encoding="utf-8")
+    # Act
+    build_study_page.build(str(tema))
+    # Assert
+    p = (tema / "topico-1.html").read_text(encoding="utf-8")
+    assert '<figure class="fig"><svg' in p and "data-figura" not in p
+
+
+def test_sem_marcador_nada_muda(tema, monkeypatch):
+    # Arrange
+    _dois_topicos(tema)
+    build_study_page.build(str(tema))
+    com_figura = (tema / "topico-1.html").read_bytes()
+    monkeypatch.setattr(build_study_page.figura, "expandir", lambda t: (t, []))
+    # Act
+    build_study_page.build(str(tema))
+    # Assert
+    assert (tema / "topico-1.html").read_bytes() == com_figura

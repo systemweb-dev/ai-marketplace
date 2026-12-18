@@ -117,6 +117,27 @@ Perguntas conceituais. Opções com `<ol class="options">` ganham marcadores A, 
 
 ---
 
+## Figura (fluxo, memória, camadas)
+
+Marcador no fragmento; o build troca pelo SVG. JSON em aspas simples no atributo (apóstrofo no texto vira `&#39;`).
+Rótulos curtos (até ~18 caracteres por linha; mais que isso quebra em 2). `legenda` é opcional e vira o
+`<figcaption>`; `destaque` pinta um nó com a cor do tema.
+
+Fluxo (2 a 6 nós, em ordem; se não couber em ~560px de largura, empilha na vertical):
+```html
+<figure data-figura='{"tipo":"fluxo","legenda":"Request até a resposta","nos":["Request","Middleware","Controller","Resposta"],"destaque":"Middleware"}'></figure>
+```
+
+Memória (1 a 6 variáveis apontando para 1 a 6 valores; duas no mesmo valor mostram o compartilhamento):
+```html
+<figure data-figura='{"tipo":"memoria","legenda":"a e b apontam pro mesmo objeto","variaveis":{"a":"obj1","b":"obj1"},"valores":{"obj1":"{nome: &#39;Ana&#39;}"}}'></figure>
+```
+
+Camadas (2 a 7, de cima para baixo):
+```html
+<figure data-figura='{"tipo":"camadas","legenda":"Camadas da API","camadas":["Rota","Controller","Service","Model","Banco"],"destaque":"Service"}'></figure>
+```
+
 ## Blocos dos modos de retenção (fichas `--kind` novos)
 
 ### Flashcard (ficha `--kind flashcards`, em `revisoes/`)

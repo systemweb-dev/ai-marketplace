@@ -37,6 +37,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import painel  # noqa: E402
 import casca  # noqa: E402
 import theme  # noqa: E402
+import figura  # noqa: E402
 
 LAYOUT = r"""
   .read{padding:40px clamp(20px,4vw,64px) 96px;}
@@ -126,8 +127,10 @@ def build(d):
     written = []
     for i, s in enumerate(content_seqs):
         t = by_seq[s]
-        frag = frags[s]
-        rt = painel.tempo_leitura(frag)
+        frag, avisos = figura.expandir(frags[s])
+        for a in avisos:
+            print(f"figura: {a} (tópico {s:02d})", file=sys.stderr)
+        rt = painel.tempo_leitura(frags[s])
         meta_row = [f'<span class="d"><b>Tópico {s:02d}</b> de {total}</span>',
                     '<span class="dotmark"></span>', f'<span class="d">~{rt} min de leitura</span>']
         if known:

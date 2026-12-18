@@ -6,6 +6,7 @@ Tabela gerada por `scripts/dossie.py indice` — não edite à mão.
 <!-- DOSSIES:START -->
 | Trabalho | Estado | Criado | Tem |
 |---|---|---|---|
+| [sw-study-buddy figuras ilustrativas](2026-12-18-sw-study-buddy-figuras-ilustrativas/spec.md) | ⚪ concluído | 2026-12-18 | plano 8/8 |
 | [sw-brainstorming fatiar tarefa gigante com mapa](2026-12-17-sw-brainstorming-fatiar-tarefa-gigante-com-mapa/spec.md) | ⚪ concluído | 2026-12-17 | plano 7/7 |
 | [sw-study-buddy: casca comum em todas as páginas](2026-12-14-sw-study-buddy-casca-comum-em-todas-as-paginas/spec.md) | ⚪ concluído | 2026-12-14 | plano 8/8, 4 ref |
 | [sw-frontend-mockup-preview: destinos clicáveis e passe de polimento](2026-12-14-sw-frontend-mockup-preview-destinos-clicaveis-e-passe-de-polimento/spec.md) | 🔵 em execução | 2026-12-14 | plano 8/9 |
