@@ -153,7 +153,14 @@ são todos "porquê", **nenhum candidato de alta** e 2 `empilhado` de média.
 
 ### Fase 4 — Classificar e montar o relatório
 
-Aplique o modelo de confiança a cada achado e escreva o relatório markdown (template abaixo) em `dead-code-report.md` na raiz do projeto (ou onde o usuário preferir). Agrupado por **confiança** e, dentro, por **categoria**. Cada item com `arquivo:linha`, o trecho, e **por que** caiu naquela confiança.
+Aplique o modelo de confiança a cada achado e escreva o relatório markdown (template abaixo) em `$PASTA/dead-code-report.md`. **Nada desta skill é gravado no projeto** (relatório, lista de escolhas, rascunho): fora do git ele vazaria para o commit. A pasta de trabalho fica dentro do `.git` no repositório e no temp fora dele:
+
+```bash
+PASTA=$(git rev-parse --path-format=absolute --git-path sw-dead-code-scan 2>/dev/null || echo "${TMPDIR:-/tmp}/sw-dead-code-scan-$(basename "$PWD")")
+mkdir -p "$PASTA"
+```
+
+No fim, diga ao usuário o caminho do relatório. Agrupado por **confiança** e, dentro, por **categoria**. Cada item com `arquivo:linha`, o trecho, e **por que** caiu naquela confiança.
 
 ### Fase 5 — Ação guiada (via AskUserQuestion)
 
@@ -167,8 +174,8 @@ Depois do relatório, **toda decisão de remover é um `AskUserQuestion`**, nunc
 6. **Comentário sai por recorte, nunca por regex sobre o arquivo cru:**
 
    ```bash
-   # grave em escolhas.json só os achados aprovados (como saem do --json)
-   python3 <skill-dir>/scripts/comentarios.py --projeto . --aplicar escolhas.json
+   # grave em $PASTA/escolhas.json só os achados aprovados (como saem do --json)
+   python3 <skill-dir>/scripts/comentarios.py --projeto . --aplicar "$PASTA/escolhas.json"
    ```
 
    O `--aplicar` **recusa** cortar quando o texto do arquivo não é mais, byte a byte, o que foi
@@ -181,7 +188,7 @@ Depois do relatório, **toda decisão de remover é um `AskUserQuestion`**, nunc
 
 ### Fase 6 — Resumo
 
-Feche com: quantos achados por confiança/categoria, quantos removidos/pulados/falsos positivos, e o resultado do build/testes. Atualize o `dead-code-report.md` marcando o que foi tratado.
+Feche com: quantos achados por confiança/categoria, quantos removidos/pulados/falsos positivos, e o resultado do build/testes. Atualize o `$PASTA/dead-code-report.md` marcando o que foi tratado.
 
 ## Template do relatório
 
