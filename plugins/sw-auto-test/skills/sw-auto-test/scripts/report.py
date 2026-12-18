@@ -214,6 +214,14 @@ def montar(fatos: dict, achados: dict, data: str) -> str:
     if not lista:
         linhas += ["Nenhum achado.", ""]
 
+    mover = inv.get("organizacao") or []
+    if mover:
+        linhas += ["## Organização", "", "Pastas que misturam tipos de teste. Sugestão; nada foi movido:", ""]
+        for item in mover:
+            linhas.append(f"- `{uma_linha(item.get('caminho'))}` → `{uma_linha(item.get('destino'))}/` "
+                          f"({uma_linha(item.get('suite'))}: {uma_linha(item.get('motivo'))})")
+        linhas.append("")
+
     nao_problema = [i for i in achados.get("nao_e_problema", []) if isinstance(i, dict)]
     if nao_problema:
         linhas += ["## O que não é problema", ""]

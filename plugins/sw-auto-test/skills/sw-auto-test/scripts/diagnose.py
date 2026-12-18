@@ -39,7 +39,7 @@ def apurar(raiz, escopo) -> dict:
                            if Path(escopo) != Path(raiz) else "."},
         "stacks": stacks.detectar(escopo, dados),
         "ambiente": {"banco": execucao.banco_a_vista(Path(escopo))},
-        "inventario": {k: dados[k] for k in ("arquivos", "testes", "por_suite", "lista")},
+        "inventario": {k: dados[k] for k in ("arquivos", "testes", "por_suite", "lista", "organizacao")},
         "execucao": {"rodou": False, "comando": None, "verde": None, "timeout": False,
                      "passou": 0, "falhou": 0, "pulado": 0, "duracao_faixa": None, "lentos": []},
         "cobertura": {"disponivel": False, "ferramenta": None, "por_arquivo": []},

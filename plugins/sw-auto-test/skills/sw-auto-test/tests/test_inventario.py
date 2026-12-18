@@ -13,18 +13,28 @@ def test_conta_arquivos_e_testes_do_projeto_python(repo):
     assert dados["por_suite"] == {"unit": 5}
 
 
-def test_classifica_a_suite_pelo_caminho(repo):
+def test_classifica_a_suite_e_diz_de_onde_veio(repo):
+    # Arrange
     repo.escrever({
+        "phpunit.xml": '<phpunit><testsuites><testsuite name="Http"><directory>./tests/Http</directory>'
+                       '</testsuite></testsuites></phpunit>\n',
+        "tests/Http/LoginTest.php": "<?php\ntest('login', fn () => expect(1)->toBe(1));\n",
         "tests/unit/test_a.py": "def test_a():\n    assert 1\n",
-        "tests/Integration/test_b.py": "def test_b():\n    assert 1\n",
         "e2e/compra.spec.ts": "it('compra', () => { expect(1).toBe(1); });\n",
-        "tests/test_solto.py": "def test_c():\n    assert 1\n",
+        "tests/test_api.py": "def test_c():\n    assert TestClient(app).get('/').status_code == 200\n",
+        "tests/test_solto.py": "def test_d():\n    assert 1\n",
     })
     repo.commit("chore: suites")
-
+    # Act
     dados = inventario.varrer(repo.path)
-
-    assert dados["por_suite"] == {"unit": 1, "integracao": 1, "e2e": 1, "desconhecida": 1}
+    # Assert
+    origens = {a["caminho"]: (a["suite"], a["origem"]) for a in dados["lista"]}
+    assert origens == {"tests/Http/LoginTest.php": ("integracao", "config"),
+                       "tests/unit/test_a.py": ("unit", "pasta"),
+                       "e2e/compra.spec.ts": ("e2e", "pasta"),
+                       "tests/test_api.py": ("integracao", "conteudo"),
+                       "tests/test_solto.py": ("unit", "padrao")}
+    assert [s["caminho"] for s in dados["organizacao"]] == ["tests/test_api.py", "tests/test_solto.py"]
 
 
 def test_ignora_dependencias_e_artefatos(repo):

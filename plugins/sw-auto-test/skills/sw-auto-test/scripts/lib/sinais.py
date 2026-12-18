@@ -49,8 +49,8 @@ _MOCK = re.compile(r"vi\.mock\(|jest\.mock\(|jest\.spyOn\(|nock\(|\bmsw\b|reques
                    r"responses\.|Http::fake\(|mock_open\(|monkeypatch\.setattr\(|patch\(")
 
 
-def _mascarar(texto: str, literais: bool = True) -> str:
-    """Troca comentário (e, se `literais`, texto entre aspas) por espaço, mantendo as posições.
+def _mascarar(texto: str, literais: bool = True, comentarios: bool = True) -> str:
+    """Troca comentário (se `comentarios`) e texto entre aspas (se `literais`) por espaço, mantendo as posições.
 
     A busca por rede precisa das aspas preservadas — a URL mora dentro delas.
     """
@@ -77,14 +77,14 @@ def _mascarar(texto: str, literais: bool = True) -> str:
                     saida[indice] = " "
             posicao = fim + 1
             continue
-        if letra == "#" or texto.startswith("//", posicao):
+        if comentarios and (letra == "#" or texto.startswith("//", posicao)):
             fim = texto.find("\n", posicao)
             fim = tamanho if fim == -1 else fim
             for indice in range(posicao, fim):
                 saida[indice] = " "
             posicao = fim
             continue
-        if texto.startswith("/*", posicao):
+        if comentarios and texto.startswith("/*", posicao):
             fim = texto.find("*/", posicao)
             fim = tamanho if fim == -1 else fim + 2
             for indice in range(posicao, fim):

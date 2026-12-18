@@ -86,3 +86,20 @@ def test_escopo_fora_da_raiz_para_com_mensagem(repo, capsys):
 
     assert codigo == 2
     assert "dentro" in capsys.readouterr().err
+
+
+def test_fatos_trazem_a_origem_do_tipo_e_a_organizacao(repo):
+    # Arrange
+    repo.escrever({
+        "tests/test_calc.py": "def test_soma():\n    assert 1 + 1 == 2\n",
+        "tests/test_api.py": "def test_api():\n    assert TestClient(app).get('/').status_code == 200\n",
+    })
+    repo.commit("chore: testes")
+    # Act
+    assert rodar(repo) == 0
+    fatos = json.loads(pastas.fatos(repo.path).read_text(encoding="utf-8"))
+    # Assert
+    assert {a["caminho"]: a["origem"] for a in fatos["inventario"]["lista"]} == {
+        "tests/test_api.py": "conteudo", "tests/test_calc.py": "padrao"}
+    assert [(s["caminho"], s["destino"]) for s in fatos["inventario"]["organizacao"]] == [
+        ("tests/test_api.py", "tests/integration"), ("tests/test_calc.py", "tests/unit")]

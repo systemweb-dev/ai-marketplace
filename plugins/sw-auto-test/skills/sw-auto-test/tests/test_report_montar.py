@@ -249,3 +249,19 @@ def test_pasta_de_trabalho_sem_permissao_sai_com_dois_e_mensagem(repo, capsys):
     # Assert
     assert codigo == 2
     assert "não consegui gravar o relatório" in capsys.readouterr().err
+
+
+def test_relatorio_mostra_a_organizacao_sugerida_so_quando_ha():
+    # Arrange
+    sugestao = [{"caminho": "tests/test_api.py", "suite": "integracao", "destino": "tests/integration",
+                 "motivo": "TestClient("}]
+    com = dict(FATOS, inventario=dict(FATOS["inventario"], organizacao=sugestao))
+    vazio = {"versao": 1, "achados": [], "nao_e_problema": []}
+    # Act
+    texto_com = report.montar(com, vazio, "2026-12-18")
+    texto_sem = report.montar(FATOS, vazio, "2026-12-18")
+    # Assert
+    assert "## Organização" in texto_com
+    assert "- `tests/test_api.py` → `tests/integration/` (integracao: TestClient()" in texto_com
+    assert "nada foi movido" in texto_com
+    assert "## Organização" not in texto_sem

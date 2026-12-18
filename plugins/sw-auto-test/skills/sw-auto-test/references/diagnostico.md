@@ -33,6 +33,19 @@ Asserção tautológica ou frouxa · mock do próprio sujeito · tudo mockado ·
 interno · nome que não descreve comportamento · teste que testa o framework · vários comportamentos
 num teste · caminho crítico sem teste.
 
+## Tipo de cada arquivo
+
+O inventário decide o tipo (unit, integração, e2e) pela primeira fonte que responder: a config do runner
+(`<testsuite>` do `phpunit.xml`), o nome da pasta, um marcador no arquivo (`->group('integration')`,
+`pytest.mark.integration`, `//go:build integration`, `@Tag("e2e")` e os equivalentes de C#, Java e PHP 8), o
+conteúdo (navegador é e2e; banco ou app de verdade é integração) e, sem nada disso, unit. Na pasta, vale a mais
+próxima do arquivo, e `http`, `api` e `feature` só contam dentro de uma pasta de testes. Cada arquivo traz `origem` e `motivo` no `fatos.json`: tipo com origem
+`conteudo` ou `padrao` é dedução, diga isso ao citar.
+
+Pasta que mistura tipos gera `inventario.organizacao` e a seção "Organização" do relatório. Mover arquivo é correção
+como qualquer outra: só com o sim do usuário, em lote, com a suíte rodando depois. Go e teste ao lado do código ficam
+fora da sugestão: em Go o idioma é a build tag, e mover o teste do lado do código quebra os imports relativos.
+
 ## Onde fica o relatório
 
 `test-health-report.md` vai para a pasta de trabalho (`<git-dir>/sw-auto-test` ou `<temp>/sw-auto-test-<hash>`), ao
