@@ -124,13 +124,13 @@ Qualidade do **código de produção** não é aqui: isso é `sw-code-review`.
 
 ### 1. Escopo
 
-Em monorepo, o padrão é o pacote em que o usuário está ou que ele apontou. Ofereça ampliar para o
-repositório inteiro via `AskUserQuestion` — não amplie sozinho.
+Em monorepo, rode `diagnose.py --pacotes` e ofereça os pacotes num `AskUserQuestion` multiSelect, com o que o
+usuário apontou marcado; vários viram `--escopo a --escopo b`, numa rodada e num relatório só.
 
 ### 2. Apurar sem executar nada
 
 ```bash
-python3 <skill-dir>/scripts/diagnose.py [--escopo <pacote>]
+python3 <skill-dir>/scripts/diagnose.py [--escopo <pacote> ...]
 ```
 
 Sai com 0 e imprime o caminho do `fatos.json`, o inventário, as stacks e quantos sinais achou.

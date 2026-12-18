@@ -231,3 +231,62 @@ def test_banco_declarado_no_phpunit_xml_tambem_barra(repo, tmp_path, monkeypatch
     assert rodar(repo, "--executar") == 2
     assert "phpunit.xml" in capsys.readouterr().err
     assert chamadas(registro) == []
+
+
+def _dois_pacotes_pytest(repo):
+    repo.escrever({
+        "api/pyproject.toml": "[tool.pytest.ini_options]\ntestpaths = ['tests']\n",
+        "api/tests/test_a.py": "def test_a():\n    assert 1\n",
+        "web/pyproject.toml": "[tool.pytest.ini_options]\ntestpaths = ['tests']\n",
+        "web/tests/test_b.py": "def test_b():\n    assert 1\n",
+    })
+    repo.commit("chore: dois pacotes")
+
+
+def test_varios_escopos_executam_cada_um_e_somam(repo, tmp_path, monkeypatch):
+    # Arrange
+    _dois_pacotes_pytest(repo)
+    registro = pytest_falso(tmp_path, monkeypatch)
+    # Act
+    assert rodar(repo, "--executar", "--escopo", "api", "--escopo", "web") == 0
+    # Assert
+    fatos = fatos_de(repo)
+    assert [c.split()[1] for c in chamadas(registro)] == ["--collect-only", "-q", "--collect-only", "-q"]
+    assert [(e["raiz"], e["execucao"]["passou"]) for e in fatos["escopos"]] == [("api", 2), ("web", 2)]
+    assert (fatos["execucao"]["passou"], fatos["execucao"]["verde"]) == (4, True)
+
+
+def test_banco_em_qualquer_escopo_barra_antes_de_executar_os_outros(repo, tmp_path, monkeypatch, capsys):
+    # Arrange
+    _dois_pacotes_pytest(repo)
+    repo.escrever({"web/.env.testing": "DB_HOST=localhost\n"})
+    registro = pytest_falso(tmp_path, monkeypatch)
+    # Act
+    codigo = rodar(repo, "--executar", "--escopo", "api", "--escopo", "web")
+    # Assert
+    assert codigo == 2
+    assert chamadas(registro) == []
+    assert "--banco-ok" in capsys.readouterr().err
+
+
+def test_pacote_cujo_runner_nao_grava_resultado_nao_le_o_do_outro(repo, tmp_path, monkeypatch):
+    # Arrange: o runner só grava o junit quando roda dentro de `api`; em `web` sai com erro de uso
+    _dois_pacotes_pytest(repo)
+    pasta = tmp_path / "bin-pasta"
+    pasta.mkdir()
+    falso = pasta / "pytest"
+    falso.write_text(
+        "#!/usr/bin/env python3\nimport os, sys, pathlib\n"
+        "if '--collect-only' in sys.argv:\n    sys.exit(0)\n"
+        "if pathlib.Path.cwd().name != 'api':\n    sys.exit(4)\n"
+        "junit = [a.split('=', 1)[1] for a in sys.argv if a.startswith('--junit-xml=')][0]\n"
+        f"pathlib.Path(junit).write_text({JUNIT_OK!r})\n", encoding="utf-8")
+    falso.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{pasta}{os.pathsep}{os.environ['PATH']}")
+    # Act
+    assert rodar(repo, "--executar", "--escopo", "api", "--escopo", "web") == 0
+    # Assert
+    fatos = fatos_de(repo)
+    web = fatos["escopos"][1]["execucao"]
+    assert (web["passou"], web["verde"]) == (0, None)
+    assert fatos["execucao"]["passou"] == 2

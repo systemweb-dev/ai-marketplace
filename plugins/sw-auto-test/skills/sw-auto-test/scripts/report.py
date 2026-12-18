@@ -173,10 +173,22 @@ def notas(fatos: dict, achados: list) -> dict:
     return saida
 
 
+def _execucao_curta(execucao: dict) -> str:
+    if not execucao.get("rodou"):
+        return "não executada"
+    if execucao.get("timeout"):
+        return "estourou o tempo"
+    if execucao.get("verde") is None:
+        return "sem leitura"
+    estado = "verde" if execucao["verde"] else "VERMELHA"
+    return f"{estado}: {execucao.get('passou', 0)} passaram, {execucao.get('falhou', 0)} falharam"
+
+
 def montar(fatos: dict, achados: dict, data: str) -> str:
     lista = [a for a in achados.get("achados", []) if isinstance(a, dict)]
     inv, execucao = fatos["inventario"], fatos["execucao"]
-    linhas = [f"# Saúde dos testes — {fatos['escopo']['raiz']}", ""]
+    alvo = ", ".join(fatos["escopo"].get("raizes") or [fatos["escopo"]["raiz"]])
+    linhas = [f"# Saúde dos testes — {alvo}", ""]
     runners = ", ".join(s["runner"] for s in fatos["stacks"]) or "nenhum runner reconhecido"
     resumo_suites = " · ".join(f"{suite} {qtd}" for suite, qtd in sorted(inv["por_suite"].items()))
     linhas += [f"{data} · {runners} · {inv['arquivos']} arquivo(s) · {inv['testes']} teste(s)"
@@ -192,6 +204,14 @@ def montar(fatos: dict, achados: dict, data: str) -> str:
     else:
         linhas.append("A suíte não foi executada: cobertura e velocidade ficam sem nota.")
     linhas += [f"{len(lista)} achado(s) em {len({a.get('caminho') for a in lista})} arquivo(s).", ""]
+
+    if fatos.get("escopos"):
+        linhas += ["## Por pacote", "", "| Pacote | Arquivos | Testes | Tipos | Execução |", "|---|---|---|---|---|"]
+        for item in fatos["escopos"]:
+            tipos = " · ".join(f"{suite} {qtd}" for suite, qtd in sorted(item["por_suite"].items()))
+            linhas.append(f"| `{uma_linha(item['raiz'])}` | {item['arquivos']} | {item['testes']} | {tipos} | "
+                          f"{_execucao_curta(item['execucao'])} |")
+        linhas.append("")
 
     linhas += ["## Notas por dimensão", "", "| Dimensão | Nota | Base |", "|---|---|---|"]
     for dimensao, (nota, base) in notas(fatos, lista).items():

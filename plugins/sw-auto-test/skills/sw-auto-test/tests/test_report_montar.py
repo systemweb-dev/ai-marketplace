@@ -265,3 +265,18 @@ def test_relatorio_mostra_a_organizacao_sugerida_so_quando_ha():
     assert "- `tests/test_api.py` → `tests/integration/` (integracao: TestClient()" in texto_com
     assert "nada foi movido" in texto_com
     assert "## Organização" not in texto_sem
+
+
+def test_relatorio_de_varios_escopos_tem_a_secao_por_pacote():
+    # Arrange
+    nao_rodou = {"rodou": False, "verde": None, "timeout": False, "passou": 0, "falhou": 0}
+    vermelha = {"rodou": True, "verde": False, "timeout": False, "passou": 3, "falhou": 1}
+    fatos = dict(FATOS, escopo={"tipo": "varios", "raiz": ".", "raizes": ["api", "web"]},
+                 escopos=[{"raiz": "api", "arquivos": 2, "testes": 5, "por_suite": {"unit": 5}, "execucao": nao_rodou},
+                          {"raiz": "web", "arquivos": 1, "testes": 4, "por_suite": {"e2e": 4}, "execucao": vermelha}])
+    # Act
+    texto = report.montar(fatos, {"versao": 1, "achados": [], "nao_e_problema": []}, "2026-12-18")
+    # Assert
+    assert texto.startswith("# Saúde dos testes — api, web\n")
+    assert "| `api` | 2 | 5 | unit 5 | não executada |" in texto
+    assert "| `web` | 1 | 4 | e2e 4 | VERMELHA: 3 passaram, 1 falharam |" in texto

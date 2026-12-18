@@ -8,6 +8,7 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
 ## [Não publicado]
 
 ### Alterado
+- sw-auto-test 0.4.0: vários pacotes numa rodada. `diagnose.py --pacotes` lista os pacotes com teste, `--escopo` pode se repetir, e a rodada sai num `fatos.json` e num relatório só, com a seção "Por pacote"; cada pacote executa o próprio runner e o resultado é somado. A pasta de saída do runner é esvaziada antes de cada execução, para nenhum resultado antigo ser lido no lugar do novo.
 - sw-auto-test 0.3.0: o tipo de cada teste sai da config do runner (`phpunit.xml`), da pasta (agora também `Http` e `Api`), de um marcador no arquivo ou do conteúdo (PHP, JS/TS, Python, Go, Java e C#), e sem sinal é unit; `fatos.json` diz a origem de cada um. Pasta que mistura tipos ganha a seção "Organização" no relatório, com o destino sugerido; nada é movido sem o sim.
 - sw-auto-test 0.2.1: o diagnóstico não conta mais `def test_` escrito dentro de string ou comentário (exemplo em fixture virava teste), entende aspas triplas, e pulo condicional (`skipIf`, `skipUnless`, `pytest.mark.skipif`) deixa de ser "teste desligado". Apóstrofo solto (JSX, regex) não esconde mais os testes seguintes.
 - sw-auto-test 0.2.0: o `test-health-report.md` passa a ficar na pasta de trabalho da skill, junto do `fatos.json`, e não na raiz do projeto (fora do git ele podia vazar para o repositório). Relatório antigo na raiz só gera aviso.

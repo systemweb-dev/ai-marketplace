@@ -103,3 +103,62 @@ def test_fatos_trazem_a_origem_do_tipo_e_a_organizacao(repo):
         "tests/test_api.py": "conteudo", "tests/test_calc.py": "padrao"}
     assert [(s["caminho"], s["destino"]) for s in fatos["inventario"]["organizacao"]] == [
         ("tests/test_api.py", "tests/integration"), ("tests/test_calc.py", "tests/unit")]
+
+
+def _dois_pacotes(repo):
+    repo.escrever({
+        "api/pyproject.toml": "[tool.pytest.ini_options]\ntestpaths = ['tests']\n",
+        "api/tests/test_a.py": "def test_a():\n    assert 1\n",
+        "web/pyproject.toml": "[tool.pytest.ini_options]\ntestpaths = ['tests']\n",
+        "web/tests/test_b.py": "import time\n\ndef test_b():\n    time.sleep(1)\n    assert 1\n",
+    })
+    repo.commit("chore: dois pacotes")
+
+
+def test_varios_escopos_viram_um_fatos_so(repo):
+    # Arrange
+    _dois_pacotes(repo)
+    # Act
+    codigo = rodar(repo, "--escopo", "api", "--escopo", "web", "--escopo", "api/")
+    # Assert
+    assert codigo == 0
+    fatos = json.loads(pastas.fatos(repo.path).read_text(encoding="utf-8"))
+    assert fatos["escopo"] == {"tipo": "varios", "raiz": ".", "raizes": ["api", "web"]}
+    assert [a["caminho"] for a in fatos["inventario"]["lista"]] == ["api/tests/test_a.py", "web/tests/test_b.py"]
+    assert [(s["regra"], s["caminho"]) for s in fatos["sinais"]] == [("espera_fixa", "web/tests/test_b.py")]
+    assert [e["raiz"] for e in fatos["escopos"]] == ["api", "web"]
+
+
+def test_um_escopo_so_nao_ganha_escopos(repo):
+    # Arrange
+    _dois_pacotes(repo)
+    # Act
+    assert rodar(repo, "--escopo", "api") == 0
+    # Assert
+    fatos = json.loads(pastas.fatos(repo.path).read_text(encoding="utf-8"))
+    assert "escopos" not in fatos
+    assert fatos["escopo"] == {"tipo": "pacote", "raiz": "api"}
+
+
+def test_pacotes_lista_e_sai_sem_gravar_fatos(repo, capsys):
+    # Arrange
+    _dois_pacotes(repo)
+    # Act
+    codigo = rodar(repo, "--pacotes")
+    # Assert
+    assert codigo == 0
+    assert capsys.readouterr().out.splitlines() == [
+        "api\tpyproject.toml\t1 arquivo(s) · 1 teste(s)", "web\tpyproject.toml\t1 arquivo(s) · 1 teste(s)"]
+    assert not pastas.fatos(repo.path).exists()
+
+
+def test_escopo_dentro_de_outro_da_rodada_e_descartado_com_aviso(repo, capsys):
+    # Arrange
+    _dois_pacotes(repo)
+    # Act
+    codigo = rodar(repo, "--escopo", "api", "--escopo", "api/tests")
+    # Assert
+    assert codigo == 0
+    fatos = json.loads(pastas.fatos(repo.path).read_text(encoding="utf-8"))
+    assert fatos["escopo"] == {"tipo": "pacote", "raiz": "api"}
+    assert "api/tests já está dentro de api" in capsys.readouterr().out
