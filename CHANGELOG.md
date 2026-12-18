@@ -8,6 +8,7 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
 ## [Não publicado]
 
 ### Alterado
+- sw-auto-test 0.2.1: o diagnóstico não conta mais `def test_` escrito dentro de string ou comentário (exemplo em fixture virava teste), entende aspas triplas, e pulo condicional (`skipIf`, `skipUnless`, `pytest.mark.skipif`) deixa de ser "teste desligado". Apóstrofo solto (JSX, regex) não esconde mais os testes seguintes.
 - sw-auto-test 0.2.0: o `test-health-report.md` passa a ficar na pasta de trabalho da skill, junto do `fatos.json`, e não na raiz do projeto (fora do git ele podia vazar para o repositório). Relatório antigo na raiz só gera aviso.
 - sw-brainstorming 0.10.1: testes do mapa mais firmes (recusa de `--mapa` com `--mapa-de` confere que nenhuma pasta nasce; fatia sem número confere o estado gravado e o mapa intacto; erros de `marcar_fatia` em testes separados; helper `fatia()` confere o Arrange).
 - sw-study-buddy 0.5.0: figuras nos tópicos e nas fichas. Um marcador `<figure data-figura='{…}'>` no fragmento vira SVG no build (`scripts/figura.py`), em três tipos: fluxo (vertical quando não cabe no celular), memória e camadas, com as cores do tema no claro e no escuro. A skill só põe figura quando o conceito tem ordem, referência ou estrutura, no máximo 2 por página.

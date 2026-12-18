@@ -138,3 +138,101 @@ def test_espera_de_atraso_zero_nao_e_espera_fixa():
     assert sinais.varrer(Path("tests/unit/a.test.ts"), drenar, "unit") == []
     assert [a["regra"] for a in sinais.varrer(Path("tests/unit/a.test.ts"), esperar, "unit")] == \
         ["espera_fixa"]
+
+
+EXEMPLO_EM_STRING = '''import unittest
+
+PLANO = """
+```python
+def test_cobra_uma_vez():
+    assert cobrar("id") == cobrar("id")
+```
+"""
+UMA_LINHA = "def test_falso(): pass"
+
+
+# def test_comentado():
+#     assert False
+
+
+def test_de_verdade():
+    assert PLANO
+'''
+
+
+def test_declaracao_em_string_ou_comentario_nao_conta():
+    # Act
+    nomes = [nome for nome, *_ in sinais.blocos(EXEMPLO_EM_STRING)]
+    # Assert
+    assert nomes == ["test_de_verdade"]
+
+
+def test_teste_js_com_nome_entre_aspas_continua_contando():
+    # Arrange
+    texto = "it('soma dois números', () => {\n  expect(1 + 1).toBe(2)\n})\n"
+    # Act
+    nomes = [nome for nome, *_ in sinais.blocos(texto)]
+    # Assert
+    assert nomes == ["soma dois números"]
+
+
+def test_mascara_entende_aspas_triplas_com_aspas_dentro():
+    # Arrange
+    texto = 'x = """ele disse "oi" e saiu"""\ny = 1\n'
+    # Act
+    mascarado = sinais._mascarar(texto)
+    # Assert
+    assert mascarado.splitlines()[0].strip() == "x ="
+    assert mascarado.splitlines()[1] == "y = 1"
+
+
+CONDICIONAIS = '''import sys, unittest, pytest
+
+
+@unittest.skipUnless(sys.platform == "linux", "só linux")
+def test_a():
+    assert 1
+
+
+@unittest.skipIf(sys.platform == "win32", "não roda no windows")
+def test_b():
+    assert 1
+
+
+@pytest.mark.skipif(sys.version_info < (3, 10), reason="precisa 3.10")
+def test_c():
+    pass
+
+
+@unittest.skip("desligado")
+def test_d():
+    assert 1
+
+
+@pytest.mark.skip(reason="quebrado")
+def test_e():
+    assert 1
+'''
+
+
+def test_pulo_condicional_nao_e_sinal_e_o_teste_segue_analisado():
+    # Act
+    achados = sinais.varrer(Path("tests/test_x.py"), CONDICIONAIS, "unit")
+    # Assert
+    pulados = sorted(a["teste"] for a in achados if a["regra"] == "marcado_para_pular")
+    assert pulados == ["test_d", "test_e"]
+    assert [a["teste"] for a in achados if a["regra"] == "sem_assercao_aparente"] == ["test_c"]
+
+
+def test_apostrofo_solto_nao_esconde_os_testes_seguintes():
+    # Arrange
+    jsx = ("it('mostra aviso', () => {\n  render(<p>Don't panic</p>)\n  expect(1).toBe(1)\n})\n\n"
+           "it('segundo', () => { expect(1).toBe(1) })\n\nit('terceiro', () => { expect(1).toBe(1) })\n")
+    regex = "test('a', () => {\n  expect(s).toMatch(/can't/)\n})\n\ntest('b', () => { expect(1).toBe(1) })\n"
+    php = ("<?php\nclass T extends TestCase {\n    public function testA() {\n        $s = <<<EOT\nit's\nEOT;\n"
+           "        $this->assertTrue(true);\n    }\n\n    public function testB() {\n"
+           "        $this->assertTrue(true);\n    }\n}\n")
+    # Act
+    nomes = [[nome for nome, *_ in sinais.blocos(texto)] for texto in (jsx, regex, php)]
+    # Assert
+    assert nomes == [["mostra aviso", "segundo", "terceiro"], ["a", "b"], ["testA", "testB"]]

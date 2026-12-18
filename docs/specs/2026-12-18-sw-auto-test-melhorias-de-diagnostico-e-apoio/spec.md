@@ -17,7 +17,7 @@ as bibliotecas de apoio certas para a stack (Mockery e afins) [usuário].
 | # | Fatia | Entrega | Depende de | Estado | Dossiê | Impacto |
 |---|---|---|---|---|---|---|
 | 1 | Relatório fora do projeto | `test-health-report.md` deixa de ir para a raiz do projeto; sem risco de vazar para o repo | — | concluido | [2026-12-18-sw-auto-test-relatorio-fora-do-projeto](../2026-12-18-sw-auto-test-relatorio-fora-do-projeto/spec.md) | |
-| 2 | Menos falso positivo | `def test_` dentro de string não conta como teste; `skipUnless`/`skipIf` condicional não é "teste desligado" | — | a fazer | — | |
+| 2 | Menos falso positivo | `def test_` dentro de string não conta como teste; `skipUnless`/`skipIf` condicional não é "teste desligado" | — | concluido | [2026-12-18-sw-auto-test-menos-falso-positivo](../2026-12-18-sw-auto-test-menos-falso-positivo/spec.md) | |
 | 3 | Tipo pelo conteúdo e pastas | num `tests/` plano, unit ou integração pelo que o teste usa; o relatório sugere a organização por pasta | 2 | a fazer | — | |
 | 4 | Várias pastas numa rodada | um diagnóstico cobre mais de um escopo e sai num relatório só | 1 | a fazer | — | da fatia 1: o relatório agora é um por repositório; pacote B sobrescreve o de A |
 | 5 | Bibliotecas de apoio | a skill analisa o manifesto e recomenda pacotes de teste da stack (Mockery, faker, freezegun, testcontainers…), sem instalar sem o sim | — | a fazer | — | |

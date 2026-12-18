@@ -29,7 +29,7 @@ _ANOTACAO = re.compile(r"^[ \t]*(?:@Test\b|\[Fact\]|\[Test\]|#\[test\])", re.M)
 _DECORADOR = re.compile(r"^[ \t]*(?:@|#\[)")
 
 _ASSERCAO = re.compile(r"\bassert\w*\s*[\(\s]|\bexpect\s*\(|->assert|\$this->assert|\.should\b|t\.Error")
-_PULAR = re.compile(r"@pytest\.mark\.(skip|xfail)|pytest\.skip\(|@unittest\.skip|"
+_PULAR = re.compile(r"@pytest\.mark\.(skip|xfail)(?![A-Za-z])|pytest\.skip\(|@unittest\.skip(?![A-Za-z])|"
                     r"\b(?:it|test|describe)\.(?:skip|only)\(|@Ignore\b|"
                     r"markTestSkipped|markTestIncomplete|t\.Skip\(")
 _ESPERA = re.compile(r"time\.sleep\(|(?<![\w.])sleep\(|Thread\.sleep\(|usleep\(|"
@@ -59,9 +59,18 @@ def _mascarar(texto: str, literais: bool = True) -> str:
     posicao = 0
     while posicao < tamanho:
         letra = texto[posicao]
+        if literais and texto.startswith(('"""', "'''"), posicao):
+            fecho = texto.find(texto[posicao:posicao + 3], posicao + 3)
+            fim = tamanho if fecho == -1 else fecho + 3
+            for indice in range(posicao, fim):
+                if saida[indice] != "\n":
+                    saida[indice] = " "
+            posicao = fim
+            continue
         if literais and letra in "'\"`":
             fim = posicao + 1
-            while fim < tamanho and texto[fim] != letra:
+            # ' e " fecham na quebra de linha: apóstrofo solto (JSX, regex, heredoc) não engole o arquivo
+            while fim < tamanho and texto[fim] != letra and (letra == "`" or texto[fim] != "\n"):
                 fim += 2 if texto[fim] == "\\" else 1
             for indice in range(posicao, min(fim + 1, tamanho)):
                 if saida[indice] != "\n":
@@ -95,7 +104,11 @@ def blocos(texto: str):
     """
     linhas = texto.splitlines()
     marcas = []
+    mascarado = _mascarar(texto)
     for achado in _DECLARACAO.finditer(texto):
+        primeiro = achado.start() + len(achado.group(0)) - len(achado.group(0).lstrip())
+        if mascarado[primeiro] == " ":
+            continue                      # dentro de string ou comentário: é exemplo, não teste
         nome = next(valor for valor in achado.groupdict().values() if valor)
         linha = texto.count("\n", 0, achado.start()) + 1
         inicio = linha
