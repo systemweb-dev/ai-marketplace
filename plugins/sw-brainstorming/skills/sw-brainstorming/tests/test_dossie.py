@@ -19,7 +19,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 SCRIPT = RAIZ / "scripts" / "dossie.py"
 sys.path.insert(0, str(RAIZ / "scripts"))
 
-from dossie import ESTADOS, ler_frontmatter, slugify  # noqa: E402
+from dossie import ESTADOS, ler_frontmatter, marcar_fatia, progresso_do_mapa, slugify  # noqa: E402
 
 HOJE = date.today().isoformat()
 
@@ -30,6 +30,63 @@ class Slug(unittest.TestCase):
 
     def test_titulo_sem_nada_aproveitavel_ainda_vira_pasta(self):
         self.assertEqual(slugify("··· !!! ···"), "sem-titulo")
+
+
+MAPA = """# Mapa
+
+## Fatias
+
+| # | Fatia | Entrega | Depende de | Estado | Dossiê | Impacto |
+|---|---|---|---|---|---|---|
+| 1 | Pedido | criar pedido | — | a fazer | — | |
+| 2 | Carrinho | vários itens | 1 | a fazer | — | |
+
+## Fora do mapa
+"""
+
+
+class MarcarFatia(unittest.TestCase):
+    def test_escreve_na_coluna_certa_da_linha_certa(self):
+        novo = marcar_fatia(MAPA, 2, "Estado", "concluido")
+
+        self.assertIn("| 2 | Carrinho | vários itens | 1 | concluido | — | |", novo)
+        self.assertIn("| 1 | Pedido | criar pedido | — | a fazer | — | |", novo)
+
+    def test_acha_a_coluna_pelo_nome_com_colunas_reordenadas_e_uma_a_mais(self):
+        txt = ("## Fatias\n\n| Estado | Nota | # | Fatia |\n|---|---|---|---|\n"
+               "| a fazer | x | 1 | Pedido |\n")
+
+        novo = marcar_fatia(txt, 1, "Estado", "aprovado")
+
+        self.assertIn("| aprovado | x | 1 | Pedido |", novo)
+
+    def test_linha_com_celulas_faltando_e_completada(self):
+        txt = "## Fatias\n\n| # | Fatia | Estado |\n|---|---|---|\n| 1 | Pedido |\n"
+
+        self.assertIn("| 1 | Pedido | concluido |", marcar_fatia(txt, 1, "Estado", "concluido"))
+
+    def test_fatia_ou_coluna_que_nao_existe_da_erro_claro(self):
+        with self.assertRaisesRegex(ValueError, "fatia 9"):
+            marcar_fatia(MAPA, 9, "Estado", "x")
+        with self.assertRaisesRegex(ValueError, "coluna 'Prazo'"):
+            marcar_fatia(MAPA, 1, "Prazo", "x")
+        with self.assertRaisesRegex(ValueError, "## Fatias"):
+            marcar_fatia("# sem tabela\n", 1, "Estado", "x")
+
+    def test_barra_escapada_na_celula_nao_desloca_as_colunas(self):
+        txt = "## Fatias\n\n| # | Entrega | Estado |\n|---|---|---|\n| 1 | usa a \\| b | a fazer |\n"
+
+        self.assertIn("| 1 | usa a \\| b | concluido |", marcar_fatia(txt, 1, "Estado", "concluido"))
+
+    def test_tabela_sem_coluna_numero_diz_que_falta_o_numero(self):
+        with self.assertRaisesRegex(ValueError, "coluna '#'"):
+            marcar_fatia("## Fatias\n\n| Fatia | Estado |\n|---|---|\n", 1, "Estado", "x")
+
+    def test_progresso_conta_as_fatias_concluidas(self):
+        caminho = Path(tempfile.mkdtemp()) / "spec.md"
+        caminho.write_text(marcar_fatia(MAPA, 1, "Estado", "concluido"), encoding="utf-8")
+
+        self.assertEqual(progresso_do_mapa(str(caminho)), [1, 2])
 
 
 class Cli(unittest.TestCase):
@@ -45,6 +102,113 @@ class Cli(unittest.TestCase):
         r = self.rodar("novo", "--titulo", titulo)
         self.assertEqual(r.returncode, 0, r.stderr)
         return Path(r.stdout.strip())
+
+    def mapa_com_fatias(self, n=3):
+        r = self.rodar("novo", "--titulo", "Sistema de pedidos", "--mapa")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        mapa = Path(r.stdout.strip())
+        spec = mapa / "spec.md"
+        sep = "|---|---|---|---|---|---|---|"
+        linhas = "".join(f"\n| {i} | F{i} | entrega {i} | — | a fazer | — | |" for i in range(1, n + 1))
+        spec.write_text(spec.read_text(encoding="utf-8").replace(sep, sep + linhas, 1), encoding="utf-8")
+        return mapa
+
+    def test_novo_mapa_tem_tipo_mapa_e_a_tabela_de_fatias(self):
+        mapa = self.mapa_com_fatias(0)
+
+        spec = (mapa / "spec.md").read_text(encoding="utf-8")
+        self.assertEqual(ler_frontmatter(str(mapa / "spec.md"))["tipo"], "mapa")
+        self.assertIn("| # | Fatia | Entrega | Depende de | Estado | Dossiê | Impacto |", spec)
+        self.assertIn("## Decisões que valem para todas as fatias", spec)
+        self.assertIn("## Fora do mapa", spec)
+
+    def test_fatia_nova_aponta_para_o_mapa_e_preenche_a_linha(self):
+        mapa = self.mapa_com_fatias()
+
+        r = self.rodar("novo", "--titulo", "Pedido simples", "--mapa-de", mapa.name, "--fatia", "1")
+
+        self.assertEqual(r.returncode, 0, r.stderr)
+        fatia = Path(r.stdout.strip())
+        fm = ler_frontmatter(str(fatia / "spec.md"))
+        self.assertEqual((fm["mapa"], fm["fatia"]), (mapa.name, "1"))
+        linha = f"| 1 | F1 | entrega 1 | — | rascunho | [{fatia.name}](../{fatia.name}/spec.md) | |"
+        self.assertIn(linha, (mapa / "spec.md").read_text(encoding="utf-8"))
+
+    def test_fatia_fora_da_tabela_falha_sem_criar_pasta(self):
+        mapa = self.mapa_com_fatias(1)
+
+        r = self.rodar("novo", "--titulo", "Nota fiscal", "--mapa-de", mapa.name, "--fatia", "4")
+
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("fatia 4", r.stderr)
+        self.assertFalse((self.raiz / f"{HOJE}-nota-fiscal").exists())
+
+    def test_estado_da_fatia_atualiza_a_linha_do_mapa(self):
+        mapa = self.mapa_com_fatias()
+        fatia = Path(self.rodar("novo", "--titulo", "Pedido simples", "--mapa-de", mapa.name,
+                                "--fatia", "1").stdout.strip())
+
+        r = self.rodar("estado", fatia.name, "concluido")
+
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("| 1 | F1 | entrega 1 | — | concluido |", (mapa / "spec.md").read_text(encoding="utf-8"))
+
+    def test_listar_mostra_o_andamento_do_mapa_e_a_fatia_embaixo(self):
+        mapa = self.mapa_com_fatias()
+        fatia = Path(self.rodar("novo", "--titulo", "Pedido simples", "--mapa-de", mapa.name,
+                                "--fatia", "1").stdout.strip())
+        self.rodar("estado", fatia.name, "concluido")
+
+        saida = self.rodar("listar").stdout.splitlines()
+
+        linha_mapa = next(i for i, l in enumerate(saida) if mapa.name in l)
+        self.assertIn("mapa 1/3", saida[linha_mapa])
+        self.assertIn(fatia.name, saida[linha_mapa + 1])
+        self.assertTrue(saida[linha_mapa + 1].startswith("    ↳"))
+        self.assertEqual(sum(fatia.name in l for l in saida), 1)
+        self.assertIn("mapa 1/3", (self.raiz / "README.md").read_text(encoding="utf-8"))
+
+    def test_segunda_fatia_com_o_mesmo_numero_falha(self):
+        mapa = self.mapa_com_fatias()
+        self.rodar("novo", "--titulo", "Fatia B", "--mapa-de", mapa.name, "--fatia", "2")
+
+        r = self.rodar("novo", "--titulo", "Fatia B2", "--mapa-de", mapa.name, "--fatia", "2")
+
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("já tem dossiê", r.stderr)
+        self.assertFalse((self.raiz / f"{HOJE}-fatia-b2").exists())
+
+    def test_mapa_nao_pode_ser_fatia_de_outro_mapa(self):
+        mapa = self.mapa_com_fatias()
+
+        r = self.rodar("novo", "--titulo", "Sub", "--mapa", "--mapa-de", mapa.name, "--fatia", "1")
+
+        self.assertNotEqual(r.returncode, 0)
+        self.assertNotIn("Sub", (mapa / "spec.md").read_text(encoding="utf-8").split("## Fatias")[1])
+
+    def test_estado_de_fatia_sem_numero_so_avisa(self):
+        mapa = self.mapa_com_fatias()
+        fatia = Path(self.rodar("novo", "--titulo", "Fatia A", "--mapa-de", mapa.name,
+                                "--fatia", "1").stdout.strip())
+        spec = fatia / "spec.md"
+        spec.write_text(spec.read_text(encoding="utf-8").replace("fatia: 1\n", ""), encoding="utf-8")
+
+        r = self.rodar("estado", fatia.name, "aprovado")
+
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("AVISO", r.stderr)
+
+    def test_listar_aguenta_fatia_que_nao_e_numero(self):
+        mapa = self.mapa_com_fatias()
+        fatia = Path(self.rodar("novo", "--titulo", "Fatia A", "--mapa-de", mapa.name,
+                                "--fatia", "1").stdout.strip())
+        spec = fatia / "spec.md"
+        spec.write_text(spec.read_text(encoding="utf-8").replace("fatia: 1\n", "fatia: 1a\n"), encoding="utf-8")
+
+        r = self.rodar("listar")
+
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(fatia.name, r.stdout)
 
     def test_novo_cria_a_pasta_com_spec_frontmatter_e_referencias(self):
         pasta = self.novo()

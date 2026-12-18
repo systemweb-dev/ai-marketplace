@@ -8,6 +8,8 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
 ## [Não publicado]
 
 ### Alterado
+- sw-brainstorming 0.10.0: mede o pedido (P/M/G) e, no G, propõe fatias verticais antes de qualquer pergunta de detalhe. Com "fatiar", nasce um dossiê-mapa (`dossie.py novo --mapa`) e cada fatia vira um dossiê próprio (`--mapa-de --fatia`); o estado da fatia atualiza o mapa e o `listar` mostra `mapa n/N`.
+- sw-plan 0.9.0: ao concluir uma fatia, leva as decisões compartilhadas ao mapa e oferece a próxima; pedido novo no meio da execução vira pergunta (nesta fatia / nova fatia / descartar), não linha do log de ajustes.
 - sw-refactor 0.3.0: não grava mais arquivo no projeto (`docs/sw-refactor/patterns.md`, `state.md` e a seção no `AGENTS.md`/`CLAUDE.md` saíram). Cada rodada redescobre o padrão no código; pendências, inflado liberado e etapas sem prova ficam no resumo final do chat.
 - sw-code-review 0.1.5: deixa de procurar `docs/sw-refactor/patterns.md` entre as regras do projeto.
 - sw-frontend-mockup-preview: perguntas para quem não é designer (o que incomoda, com que cara, quanto mudar, quem usa e onde, misturar variações) no lugar de adivinhar "deixa mais lindo"; fluxos (login, cadastro) mostram cada estado como uma tela, com **Ir para a tela** no painel para pular direto ao erro, ao sucesso e aos outros. Os botões de opção do painel não quebram mais o nome em duas linhas. Painel redesenhado ("inspetor"): abas com ícone e contador, telas do fluxo em miniaturas, ajustes em linhas e o Seguir com esta fixo no rodapé.

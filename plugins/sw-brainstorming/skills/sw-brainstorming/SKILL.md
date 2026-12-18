@@ -86,8 +86,11 @@ Crie um item de todo para cada ponto e cumpra na ordem (no caminho completo).
    incompleta, pergunta sem resposta, suposição não validada) e **qual é o próximo passo**. A
    listagem já mostra o andamento do plano (`plano 3/7`). Retomar sem esse resumo faz o usuário
    reconstruir de memória o que o dossiê já sabe.
+   Mapa (`tipo: mapa`) com fatia `a fazer` que case com o pedido: ofereça começar a próxima fatia.
 1. **Explorar o contexto** — arquivos, docs, commits recentes. Leia o código que o pedido toca: o
    que você afirmar depois precisa ter origem (ver "De onde veio cada afirmação").
+1b. **Medir o tamanho** — P, M ou G (ver "Tarefa grande: medir e fatiar"). No G, as fatias vêm antes
+   de qualquer pergunta de detalhe.
 2. **Profundidade + perguntas** — logo após o contexto, pergunte via `AskUserQuestion`:
    **Direto** (segue direto pras clarificações) ou **Explorar a fundo** (roda o loop de lentes
    divergentes — ver "Modo exploração"). Nos dois casos, as perguntas são **uma por vez** e
@@ -335,12 +338,46 @@ decide nada: o usuário escolhe no escuro e muda de ideia depois. Gere a saída 
 
 Tela e componente continuam com a `sw-frontend-mockup-preview` (seção anterior).
 
-## O processo
+## Tarefa grande: medir e fatiar
 
-**Escopo grande demais:** se o pedido descreve vários subsistemas independentes ("plataforma com
-chat, storage, billing e analytics"), sinalize na hora e ajude a **decompor em sub-projetos**
-(peças independentes, como se relacionam, em que ordem). Cada um tem seu ciclo spec → plano →
-implementação; não gaste perguntas refinando o todo.
+Logo depois de explorar o contexto, meça o pedido: conte as **entregas** (cada parte que, pronta, já
+dá para usar e mostrar, mesmo dependendo de uma anterior) e estime as tasks. O caminho trivial (design
+de 1-2 frases) não mede.
+
+| Tamanho | Sinal | O que fazer |
+|---|---|---|
+| P | 1 entrega, até ~5 tasks | fluxo normal |
+| M | 1-2 entregas, 6-12 tasks | fluxo normal |
+| G | 3+ entregas, ou mais de ~12 tasks | fatias antes de qualquer pergunta de detalhe |
+
+Diga o tamanho em uma linha ("Tamanho: G, 4 entregas: …"). No **G**, mostre as fatias **verticais**:
+cada uma entrega algo que funciona de ponta a ponta, nunca uma camada (tabelas, depois services, depois
+telas). Para cada uma: nome, o que entrega, de qual depende, e a ordem. Pergunte via `AskUserQuestion`:
+**Fatiar assim / Ajustar as fatias / Seguir inteiro**.
+
+Com "fatiar":
+1. `dossie.py novo --titulo "<tema>" --mapa` cria o mapa. Preencha o objetivo geral, uma linha por fatia
+   (Estado `a fazer`) e "Fora do mapa"; marque o mapa `aprovado`.
+2. Só a fatia 1 entra no ciclo: `dossie.py novo --titulo "<fatia>" --mapa-de <slug-do-mapa> --fatia 1`. O
+   script preenche Dossiê e Estado na linha dela, e o `estado` da fatia mantém a linha em dia.
+3. O spec da fatia trata só dela. As outras ganham dossiê quando começarem.
+
+**Fatia de um mapa** (`mapa:` no frontmatter do spec): leia o mapa antes da primeira pergunta. As
+"Decisões que valem para todas as fatias" estão fechadas: não pergunte de novo nem contradiga.
+
+**Uma fatia afeta outra:**
+- *para frente* (muda uma fatia futura): nota na coluna Impacto da linha dela;
+- *para trás* (muda o que uma fatia pronta entregou): entra no spec desta fatia, os testes da fatia pronta
+  são a prova, e a coluna Impacto dela recebe `alterada pela fatia N: <o quê>`. Grande demais para caber:
+  vira linha nova no mapa;
+- decisão que as próximas fatias precisam respeitar sobe para "Decisões que valem para todas as fatias";
+- juntar, separar, reordenar ou cancelar fatias: via `AskUserQuestion`, com o motivo em
+  `dossie.py anotar <slug-do-mapa> --texto "…"`.
+
+Vários subsistemas independentes ("plataforma com chat, storage, billing e analytics") são o G extremo:
+cada um vira uma fatia.
+
+## O processo
 
 **Apresentar o design:** seções escaladas à complexidade (poucas frases se simples, até 200-300
 palavras se sutil), cobrindo **objetivo & outcome**, arquitetura, componentes, fluxo de dados,

@@ -499,6 +499,12 @@ python3 "$DOSSIE" estado <slug> em-execucao   # ao iniciar a execução
 python3 "$DOSSIE" estado <slug> concluido     # ao terminar todas as tasks
 ```
 
+**Fatia de um mapa** (o `spec.md` tem `mapa:` no frontmatter): o `estado` da fatia atualiza a linha
+dela no mapa sozinho. Ao concluir, leve ao mapa o que as próximas fatias precisam respeitar ("Decisões
+que valem para todas as fatias") e os impactos descobertos (coluna Impacto da fatia afetada), e
+ofereça via `AskUserQuestion` a próxima fatia `a fazer`: **Começar a fatia N / Depois**. Começar é
+abrir a `sw-brainstorming` com ela.
+
 **Esses dois estados são responsabilidade desta skill** — a `sw-brainstorming` só marca
 `aprovado`. Se a execução foi cancelada e ninguém vai retomar, diga isso ao usuário e pergunte
 se marca `concluido` mesmo assim, para o índice não anunciar trabalho parado como se estivesse
@@ -544,6 +550,10 @@ morre no primeiro dia do build vira documento de ficção — e é ele que a pr�
 - **Mensagem de PR ao concluir (se for git):** ao terminar todas as tasks, se a branch atual
   tiver commits que ainda não estão na base, **ofereça via `AskUserQuestion`** gerar a descrição
   do PR com a skill **`sw-pr-message`** (se estiver disponível). Só oferece — não gera sem o "sim".
+- **Pedido novo no meio da execução:** o que não está no spec não vai para o log de ajustes (ele é só
+  para quando a realidade diverge do plano). Pergunte via `AskUserQuestion`: **Entra nesta fatia**
+  (registre com `dossie.py anotar` e ajuste o plano) / **Nova fatia no mapa** (linha nova no mapa; sem
+  mapa, um dossiê novo em rascunho) / **Descartar**.
 - **Plano é a fonte da verdade:** atualize os checkboxes (`- [x]`) conforme as tasks terminam.
   Se durante a execução o plano se mostrar **errado/incompleto** (a realidade divergiu),
   **atualize o arquivo do plano** (ajuste/insira tasks) em vez de improvisar fora do escopo —
