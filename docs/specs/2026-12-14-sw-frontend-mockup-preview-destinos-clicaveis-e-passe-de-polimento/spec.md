@@ -1,7 +1,7 @@
 ---
 titulo: "sw-frontend-mockup-preview: destinos clicáveis e passe de polimento"
 data: 2026-12-14
-estado: em-execucao
+estado: concluido
 ---
 
 # sw-frontend-mockup-preview: destinos clicáveis e passe de polimento
@@ -145,3 +145,19 @@ SKILL.md enxuta (mover para `references/`).
 | `MutationObserver` + `checked`/`value`/`open` + hash + toast pegam toda ação real | médio | Casos plantados no teste; clique que só muda `:focus` deve contar como morto |
 | Clicar sem voltar ao estado inicial alcança quase tudo (menus seguem visíveis) | médio | Rodar nos mockups desta sessão e contar os "não alcançados" |
 | 80% da largura em 1920 px é um bom limite para "não está estreito" | médio | Rodar nos mockups desta sessão (painel Bento e casca) e ver se passam |
+
+## Decisões da execução
+
+- **Suposições validadas.** O `--dump-dom` espera o laço de cliques com `--virtual-time-budget` alto (180000);
+  em 390 px a janela mínima do headless é 500, então o `checar.py` mede com `&vw=mobile`. Nas rodadas reais,
+  0 "não alcançados" e cobertura de 0,89 a 0,97 nas três larguras: o limite de 80% em 1920 px ficou.
+- **Laço de cliques refeito na rodada real.** O que um clique revela (gaveta, modal, linhas filtradas) é testado
+  antes de seguir; o botão já ativo não conta como testado; gaveta ou modal aberto vem antes da página embaixo;
+  `data-ir` sem tela é botão comum. O `hidden` do roteador vence o `display` do mockup.
+- **Largura total é de borda a borda** (padding 0 na moldura), achado nas fotos.
+- **Code review:** link de enfeite (`javascript:`, `href` vazio) é clique morto; gaveta e modal abrem na faixa
+  visível; a largura é medida de novo a cada clique que muda algo.
+- **Fora do plano, com o sim do dono:** regra `moldura-de-enfeite` no detector (bordas de IA) e o README trocou o
+  Playwright pelo Chrome headless no setup opcional.
+- **Pendências, sem correção:** (1) `borda-lateral-colorida` acusa seta e divisor desenhados com borda;
+  (2) o `checar.py` quebra em mockup que redesenha listas e diz "harness antigo" quando o tempo acaba.

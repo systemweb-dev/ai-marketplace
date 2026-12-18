@@ -9,7 +9,7 @@ Tabela gerada por `scripts/dossie.py indice` — não edite à mão.
 | [sw-study-buddy figuras ilustrativas](2026-12-18-sw-study-buddy-figuras-ilustrativas/spec.md) | ⚪ concluído | 2026-12-18 | plano 8/8 |
 | [sw-brainstorming fatiar tarefa gigante com mapa](2026-12-17-sw-brainstorming-fatiar-tarefa-gigante-com-mapa/spec.md) | ⚪ concluído | 2026-12-17 | plano 7/7 |
 | [sw-study-buddy: casca comum em todas as páginas](2026-12-14-sw-study-buddy-casca-comum-em-todas-as-paginas/spec.md) | ⚪ concluído | 2026-12-14 | plano 8/8, 4 ref |
-| [sw-frontend-mockup-preview: destinos clicáveis e passe de polimento](2026-12-14-sw-frontend-mockup-preview-destinos-clicaveis-e-passe-de-polimento/spec.md) | 🔵 em execução | 2026-12-14 | plano 8/9 |
+| [sw-frontend-mockup-preview: destinos clicáveis e passe de polimento](2026-12-14-sw-frontend-mockup-preview-destinos-clicaveis-e-passe-de-polimento/spec.md) | ⚪ concluído | 2026-12-14 | plano 8/9 |
 | [sw-study-buddy: painel do tema](2026-12-12-sw-study-buddy-painel-do-tema/spec.md) | ⚪ concluído | 2026-12-12 | plano 7/8 |
 | [sw-standards-php: formatação dentro da skill](2026-12-12-sw-standards-php-formatacao-dentro-da-skill/spec.md) | ⚪ concluído | 2026-12-12 | plano 7/7 |
 | [sw-codebase-guide: estrutura e conexões](2026-12-12-sw-codebase-guide-estrutura-e-conexoes/spec.md) | ⚪ concluído | 2026-12-12 | plano 11/12 |
