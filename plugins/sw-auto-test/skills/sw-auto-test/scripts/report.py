@@ -242,6 +242,25 @@ def montar(fatos: dict, achados: dict, data: str) -> str:
                           f"({uma_linha(item.get('suite'))}: {uma_linha(item.get('motivo'))})")
         linhas.append("")
 
+    # só o que um achado confirmado pede: sinal descartado pelo agente não vira oferta de instalar
+    confirmadas = {a.get("sinal") for a in lista} | {a.get("regra") for a in lista}
+    sugestoes = [s for s in fatos.get("apoio") or [] if isinstance(s, dict) and s.get("regra") in confirmadas]
+    if sugestoes:
+        linhas += ["## Bibliotecas de apoio", "", "O que resolve os achados acima. Nada foi instalado:", ""]
+        for item in sugestoes:
+            if not item.get("pacote"):
+                onde = "não precisa instalar"
+            elif item.get("ja_instalada"):
+                onde = "já instalada"
+            elif item.get("declarar"):
+                onde = f"declarar no build: `{uma_linha(item.get('declarar'))}`"
+            else:
+                onde = f"instalar: `{uma_linha(item.get('instalar'))}`"
+            linhas.append(f"- **{uma_linha(item.get('necessidade'))}** ({item.get('sinais')} sinal(is), ex.: "
+                          f"`{uma_linha(item.get('exemplo'))}`): {uma_linha(item.get('biblioteca'))}, "
+                          f"`{uma_linha(item.get('uso'))}` · {onde}")
+        linhas.append("")
+
     nao_problema = [i for i in achados.get("nao_e_problema", []) if isinstance(i, dict)]
     if nao_problema:
         linhas += ["## O que não é problema", ""]

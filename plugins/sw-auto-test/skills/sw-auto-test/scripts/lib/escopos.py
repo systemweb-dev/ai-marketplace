@@ -58,7 +58,7 @@ def _somar_execucao(execucoes: list) -> dict:
 def juntar(partes: list, raizes: list) -> dict:
     """Um fatos só a partir dos fatos de cada escopo; os caminhos passam a ser relativos ao repositório."""
     inv_junto = {"arquivos": 0, "testes": 0, "por_suite": {}, "lista": [], "organizacao": []}
-    sinais, suspeitos, stacks, banco, por_arquivo, resumo = [], set(), [], [], [], []
+    sinais, suspeitos, stacks, banco, por_arquivo, resumo, apoio_junto = [], set(), [], [], [], [], []
     execucao = _somar_execucao([fatos["execucao"] for fatos in partes])
     for raiz, fatos in zip(raizes, partes):
         inv = fatos["inventario"]
@@ -76,6 +76,7 @@ def juntar(partes: list, raizes: list) -> dict:
         banco += [f"{raiz}: {marca}" for marca in fatos["ambiente"]["banco"]]
         por_arquivo += [dict(c, caminho=_no_repo(raiz, c["caminho"]))
                         for c in fatos["cobertura"].get("por_arquivo") or []]
+        apoio_junto += [dict(a, escopo=raiz, exemplo=_no_repo(raiz, a["exemplo"])) for a in fatos.get("apoio", [])]
         execucao["lentos"] += [dict(lento, escopo=raiz) for lento in fatos["execucao"].get("lentos", [])]
         resumo.append({"raiz": raiz, "arquivos": inv["arquivos"], "testes": inv["testes"],
                        "por_suite": inv["por_suite"], "runners": [s["runner"] for s in fatos["stacks"]],
@@ -86,4 +87,5 @@ def juntar(partes: list, raizes: list) -> dict:
             "stacks": stacks, "ambiente": {"banco": banco}, "inventario": inv_junto, "execucao": execucao,
             "cobertura": {"disponivel": bool(por_arquivo), "ferramenta": ", ".join(ferramentas) or None,
                           "por_arquivo": por_arquivo},
-            "sinais": sinais, "suspeitos": sorted(suspeitos), "escopos": resumo}
+            "sinais": sinais, "suspeitos": sorted(suspeitos), "escopos": resumo,
+            "apoio": apoio_junto}

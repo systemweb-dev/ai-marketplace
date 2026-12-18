@@ -236,3 +236,14 @@ def test_apostrofo_solto_nao_esconde_os_testes_seguintes():
     nomes = [[nome for nome, *_ in sinais.blocos(texto)] for texto in (jsx, regex, php)]
     # Assert
     assert nomes == [["mostra aviso", "segundo", "terceiro"], ["a", "b"], ["testA", "testB"]]
+
+
+def test_fetch_do_pdo_nao_e_rede():
+    # Arrange
+    texto = ("<?php\nclass RepoTest extends TestCase {\n    public function testLe() {\n"
+             "        $linha = $stmt->fetch();\n        $outra = Repo::fetch();\n"
+             "        $this->assertNotNull($linha);\n    }\n}\n")
+    # Act
+    regras = [a["regra"] for a in sinais.varrer(Path("tests/Unit/RepoTest.php"), texto, "unit")]
+    # Assert
+    assert "rede_em_unit" not in regras

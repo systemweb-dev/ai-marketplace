@@ -9,7 +9,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from lib import backup, escopos, gitinfo, inventario, pastas, sinais, stacks
+from lib import apoio, backup, escopos, gitinfo, inventario, pastas, sinais, stacks
 from lib import execucao
 from lib.stacks import base as stacks_base
 
@@ -46,6 +46,7 @@ def apurar(raiz, escopo) -> dict:
         "cobertura": {"disponivel": False, "ferramenta": None, "por_arquivo": []},
         "sinais": achados,
         "suspeitos": sorted({a["caminho"] for a in achados}),
+        "apoio": apoio.sugerir(escopo, achados, {a["caminho"]: a["suite"] for a in dados["lista"]}, raiz),
     }
 
 

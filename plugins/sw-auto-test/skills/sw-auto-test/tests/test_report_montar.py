@@ -280,3 +280,40 @@ def test_relatorio_de_varios_escopos_tem_a_secao_por_pacote():
     assert texto.startswith("# Saúde dos testes — api, web\n")
     assert "| `api` | 2 | 5 | unit 5 | não executada |" in texto
     assert "| `web` | 1 | 4 | e2e 4 | VERMELHA: 3 passaram, 1 falharam |" in texto
+
+
+def _apoio():
+    return [{"necessidade": "congelar o relógio", "regra": "relogio_real", "biblioteca": "freezegun",
+             "pacote": "freezegun", "uso": '@freeze_time("2026-01-01")', "ja_instalada": False,
+             "instalar": "pip install freezegun", "declarar": None, "sinais": 2, "exemplo": "tests/test_a.py:4"},
+            {"necessidade": "simular a rede", "regra": "rede_em_unit", "biblioteca": "net/http/httptest",
+             "pacote": None, "uso": "srv := httptest.NewServer(handler)", "ja_instalada": False,
+             "instalar": None, "declarar": None, "sinais": 1, "exemplo": "pedido_test.go:9"},
+            {"necessidade": "trocar a espera fixa por tempo falso", "regra": "espera_fixa", "biblioteca": "Awaitility",
+             "pacote": "org.awaitility:awaitility", "uso": "await()", "ja_instalada": False, "instalar": None,
+             "declarar": 'testImplementation("org.awaitility:awaitility")', "sinais": 1, "exemplo": "ATest.java:3"}]
+
+
+def test_relatorio_lista_as_bibliotecas_dos_achados_confirmados():
+    # Arrange
+    achados = {"versao": 1, "nao_e_problema": [], "achados": [
+        achado(regra="relogio_real", sinal="relogio_real"), achado(regra="x", sinal="rede_em_unit"),
+        achado(regra="espera_fixa", sinal=None)]}
+    # Act
+    texto = report.montar(dict(FATOS, apoio=_apoio()), achados, "2026-12-18")
+    # Assert
+    assert "## Bibliotecas de apoio" in texto and "Nada foi instalado" in texto
+    assert ('- **congelar o relógio** (2 sinal(is), ex.: `tests/test_a.py:4`): freezegun, '
+            '`@freeze_time("2026-01-01")` · instalar: `pip install freezegun`') in texto
+    assert "httptest.NewServer(handler)` · não precisa instalar" in texto
+    assert 'declarar no build: `testImplementation("org.awaitility:awaitility")`' in texto
+
+
+def test_biblioteca_sem_achado_confirmado_nao_aparece():
+    # Arrange: o agente descartou o sinal; sem achado da regra, não há o que resolver
+    achados = {"versao": 1, "achados": [], "nao_e_problema": [{"caminho": "tests/test_a.py", "motivo": "teste de hora"}]}
+    # Act
+    texto = report.montar(dict(FATOS, apoio=_apoio()), achados, "2026-12-18")
+    # Assert
+    assert "## Bibliotecas de apoio" not in texto
+

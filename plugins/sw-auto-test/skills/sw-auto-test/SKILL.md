@@ -192,7 +192,7 @@ mostre e pare, sem mexer no `achados.json`.
 ### 6. Correção guiada
 
 Abra um menu de rumo (`AskUserQuestion`): **corrigir os de confiança alta** · **revisar item a
-item** · **só o relatório**. Depois:
+item** · **só o relatório**; havendo `apoio` no fatos, ofereça também instalar cada biblioteca (só com o sim). Depois:
 
 1. **Antes de editar qualquer arquivo**, guarde o original:
    `python3 <skill-dir>/scripts/backup.py guardar <arquivo>`. Avise se o arquivo tiver alteração

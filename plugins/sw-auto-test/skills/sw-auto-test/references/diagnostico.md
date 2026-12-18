@@ -46,6 +46,16 @@ Pasta que mistura tipos gera `inventario.organizacao` e a seção "Organização
 como qualquer outra: só com o sim do usuário, em lote, com a suíte rodando depois. Go e teste ao lado do código ficam
 fora da sugestão: em Go o idioma é a build tag, e mover o teste do lado do código quebra os imports relativos.
 
+## Bibliotecas de apoio
+
+Relógio real, espera fixa, aleatório sem semente e rede em teste unitário vêm, no `fatos.apoio`, com a biblioteca da
+stack que resolve, escolhida pela chamada que o teste faz (httpx, requests, `Carbon::`, `curl_exec`…), o uso e o
+comando de instalação pela ferramenta do lockfile, procurado do pacote até a raiz do repositório. O que já vem na
+stack sai como "não precisa instalar"; o que o manifesto ou o lockfile da linguagem já declara, como "já instalada";
+Java só diz o que declarar no build. No relatório entra só o que um achado confirmado pede. Os scripts nunca
+instalam: o agente oferece no menu do passo 6 e só roda o comando com o sim do usuário, no pacote certo, e depois
+roda a suíte.
+
 ## Onde fica o relatório
 
 `test-health-report.md` vai para a pasta de trabalho (`<git-dir>/sw-auto-test` ou `<temp>/sw-auto-test-<hash>`), ao

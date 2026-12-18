@@ -162,3 +162,30 @@ def test_escopo_dentro_de_outro_da_rodada_e_descartado_com_aviso(repo, capsys):
     fatos = json.loads(pastas.fatos(repo.path).read_text(encoding="utf-8"))
     assert fatos["escopo"] == {"tipo": "pacote", "raiz": "api"}
     assert "api/tests já está dentro de api" in capsys.readouterr().out
+
+
+def test_fatos_trazem_as_bibliotecas_de_apoio_pedidas_pelos_sinais(repo):
+    # Arrange
+    repo.escrever({"tests/test_hora.py": "import datetime\n\ndef test_hora():\n"
+                                         "    assert datetime.datetime.now()\n"})
+    repo.commit("chore: relógio real")
+    # Act
+    assert rodar(repo) == 0
+    # Assert
+    fatos = json.loads(pastas.fatos(repo.path).read_text(encoding="utf-8"))
+    assert [(a["biblioteca"], a["exemplo"]) for a in fatos["apoio"]] == [("freezegun", "tests/test_hora.py:4")]
+
+
+def test_varios_escopos_juntam_as_bibliotecas_com_o_caminho_do_repositorio(repo):
+    # Arrange
+    repo.escrever({"api/pyproject.toml": "[project]\nname = 'api'\n",
+                   "api/tests/test_hora.py": "import datetime\n\ndef test_hora():\n"
+                                             "    assert datetime.datetime.now()\n",
+                   "web/pyproject.toml": "[project]\nname = 'web'\n",
+                   "web/tests/test_b.py": "def test_b():\n    assert 1\n"})
+    repo.commit("chore: dois pacotes")
+    # Act
+    assert rodar(repo, "--escopo", "api", "--escopo", "web") == 0
+    # Assert
+    fatos = json.loads(pastas.fatos(repo.path).read_text(encoding="utf-8"))
+    assert [(a["escopo"], a["exemplo"]) for a in fatos["apoio"]] == [("api", "api/tests/test_hora.py:4")]

@@ -42,7 +42,7 @@ _CONGELA = re.compile(r"freezegun|freeze_time|time_machine|setSystemTime|Carbon:
                       r"useFakeTimers")
 _ALEATORIO = re.compile(r"\brandom\.\w|Math\.random\(|mt_rand\(|(?<![\w.])rand\(|\bfaker\b|\bFaker\b")
 _SEMENTE = re.compile(r"\.seed\(|seed\s*=|Faker::seed|faker\.seed")
-_REDE = re.compile(r"requests\.(get|post|put|delete)\(|httpx\.|urlopen\(|(?<![\w.])fetch\(|"
+_REDE = re.compile(r"requests\.(get|post|put|delete)\(|httpx\.|urlopen\(|(?<![\w.>:$])fetch\(|"
                    r"axios\.\w+\(|curl_exec\(|file_get_contents\(\s*['\"]http")
 # rede mockada no arquivo não é rede de verdade — o falso positivo aqui custaria caro
 _MOCK = re.compile(r"vi\.mock\(|jest\.mock\(|jest\.spyOn\(|nock\(|\bmsw\b|requests_mock|"
