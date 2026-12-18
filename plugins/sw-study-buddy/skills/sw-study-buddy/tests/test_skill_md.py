@@ -11,8 +11,16 @@ BLOCOS = (RAIZ / "references" / "blocos.md").read_text(encoding="utf-8")
 
 def test_skill_diz_quando_usar_figura_e_o_limite():
     # Assert
-    for trecho in ("**Figura quando ajuda.**", "No máximo 2 por página", "nunca como enfeite"):
+    for trecho in ("**Figura quando ajuda.**", "no máximo uma por seção", "nunca como enfeite", "`papel`"):
         assert trecho in SKILL
+    assert "No máximo 2 por página" not in SKILL
+
+
+def test_blocos_mostra_o_no_em_objeto_com_icone_e_papel():
+    # Assert
+    assert '"icone":"' in BLOCOS and '"papel":"' in BLOCOS
+    for nome in figura.ICONES:
+        assert nome in BLOCOS
 
 
 def test_blocos_tem_um_exemplo_valido_de_cada_tipo():

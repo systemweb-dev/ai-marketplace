@@ -119,23 +119,31 @@ Perguntas conceituais. Opções com `<ol class="options">` ganham marcadores A, 
 
 ## Figura (fluxo, memória, camadas)
 
-Marcador no fragmento; o build troca pelo SVG. JSON em aspas simples no atributo (apóstrofo no texto vira `&#39;`).
-Rótulos curtos (até ~18 caracteres por linha; mais que isso quebra em 2). `legenda` é opcional e vira o
-`<figcaption>`; `destaque` pinta um nó com a cor do tema.
+Marcador no fragmento; o build troca pelo SVG no estilo livro ilustrado. JSON em aspas simples no atributo (apóstrofo
+no texto vira `&#39;`). `legenda` é opcional e vira o `<figcaption>`; `destaque` (o `rotulo` de um item) ganha borda
+grossa.
 
-Fluxo (2 a 6 nós, em ordem; se não couber em ~560px de largura, empilha na vertical):
+Cada item é um texto curto ou um objeto:
+- `rotulo` (obrigatório, até ~18 caracteres por linha; mais quebra em 2);
+- `sub`: uma linha menor embaixo ("chega do navegador");
+- `icone`: carta, escudo, codigo, ok, erro, banco, caixa, etiqueta, usuario, servidor, relogio, cadeado, nuvem,
+  arquivo, engrenagem, fila, raio, chave, olho, lixo;
+- `papel`: entrada, processo, saida ou dado (a cor do item);
+- `nota` (só no fluxo): o detalhe ao lado, em até 2 linhas ("sem token? 401").
+
+Fluxo (2 a 6 passos, numerados, de cima para baixo):
 ```html
-<figure data-figura='{"tipo":"fluxo","legenda":"Request até a resposta","nos":["Request","Middleware","Controller","Resposta"],"destaque":"Middleware"}'></figure>
+<figure data-figura='{"tipo":"fluxo","legenda":"Request até a resposta","destaque":"Middleware","nos":[{"rotulo":"Request","sub":"chega do navegador","icone":"carta","papel":"entrada","nota":"GET /pedidos"},{"rotulo":"Middleware","sub":"confere o login","icone":"escudo","papel":"processo","nota":"sem token? 401"},{"rotulo":"Controller","icone":"codigo","papel":"processo"},{"rotulo":"Resposta","sub":"volta em JSON","icone":"ok","papel":"saida"}]}'></figure>
 ```
 
-Memória (1 a 6 variáveis apontando para 1 a 6 valores; duas no mesmo valor mostram o compartilhamento):
+Memória (1 a 6 variáveis apontando para 1 a 6 valores; o valor apontado por mais de uma ganha o selo "N referências"):
 ```html
 <figure data-figura='{"tipo":"memoria","legenda":"a e b apontam pro mesmo objeto","variaveis":{"a":"obj1","b":"obj1"},"valores":{"obj1":"{nome: &#39;Ana&#39;}"}}'></figure>
 ```
 
 Camadas (2 a 7, de cima para baixo):
 ```html
-<figure data-figura='{"tipo":"camadas","legenda":"Camadas da API","camadas":["Rota","Controller","Service","Model","Banco"],"destaque":"Service"}'></figure>
+<figure data-figura='{"tipo":"camadas","legenda":"Camadas da API","destaque":"Service","camadas":[{"rotulo":"Rota","icone":"chave","papel":"entrada"},{"rotulo":"Controller","icone":"codigo","papel":"processo"},{"rotulo":"Service","sub":"regra de negócio","icone":"engrenagem","papel":"processo"},{"rotulo":"Model","icone":"arquivo","papel":"dado"},{"rotulo":"Banco","icone":"banco","papel":"dado"}]}'></figure>
 ```
 
 ## Blocos dos modos de retenção (fichas `--kind` novos)

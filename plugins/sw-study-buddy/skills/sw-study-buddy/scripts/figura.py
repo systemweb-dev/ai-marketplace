@@ -1,28 +1,65 @@
 #!/usr/bin/env python3
 """Troca o marcador <figure data-figura='{json}'></figure> do fragmento pelo SVG da figura.
 
-Tipos: fluxo (caixas em linha com setas; largo demais empilha na vertical), memoria (variáveis apontando para valores) e
-camadas (faixas empilhadas). Cores só por tokens do tema, para seguir claro e escuro.
+Tipos no estilo livro ilustrado: fluxo (cartões numerados na vertical), memoria (etiquetas apontando para valores) e
+camadas (faixas empilhadas); cada item pode trazer sub, ícone, papel e nota. Cores só por tokens do tema, para seguir
+claro e escuro.
 """
 import html
+import itertools
 import json
 import math
 import re
 
 MARCADOR = re.compile(r"<figure\s+data-figura='([^']*)'\s*>\s*</figure>")
 FONTE = 15
-CHAR_W = 0.62  # largura média do caractere em em, medida na Task 1 do plano
+FONTE_SUB = 12
+FONTE_NOTA = 11
+CHAR_W = 0.62  # largura média do caractere em em; conferida na Task 1 do plano de 2026-12-18
+CHAR_W_MAIUSC = 0.8  # maiúscula é mais larga: sigla ("JWT CORS") vazaria com a média
 MAX_CHARS = 18  # acima disto o rótulo quebra em 2 linhas
+NOTA_CHARS = 16
+ROTULO_MAX = 26  # por linha; acima disto corta com … para a figura caber no celular
+SUB_MAX = 30
 PAD = 16
-ALTURA = 64
-VAO = 56
-LARGURA_MAX = 560  # acima disto o fluxo vira vertical: no celular o texto encolheria até sumir
+PAPEIS = {"entrada": "var(--r-in)", "processo": "var(--r-proc)", "saida": "var(--r-out)", "dado": "var(--r-dado)"}
+# Ícones de traço em 24x24, desenhados aqui para não depender de pacote.
+ICONES = {
+    "carta": '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
+    "escudo": '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+    "codigo": '<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>',
+    "ok": '<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/>',
+    "erro": '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/>',
+    "banco": '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+    "caixa": '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+    "etiqueta": '<path d="M12 2H2v10l9.3 9.3a1 1 0 0 0 1.4 0l8.6-8.6a1 1 0 0 0 0-1.4Z"/><circle cx="7" cy="7" r="1.5"/>',
+    "usuario": '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>',
+    "servidor": '<rect x="3" y="3" width="18" height="8" rx="2"/><rect x="3" y="13" width="18" height="8" rx="2"/><path d="M7 7h.01M7 17h.01"/>',
+    "relogio": '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    "cadeado": '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    "nuvem": '<path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/>',
+    "arquivo": '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
+    "engrenagem": '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+    "fila": '<path d="M3 6h18M3 12h18M3 18h18"/>',
+    "raio": '<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
+    "chave": '<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3M17 6l3 3"/>',
+    "olho": '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    "lixo": '<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/>',
+}
+# Sombra e pontas de seta; _figura numera os ids: com id repetido, esconder a 1ª figura apagaria as setas das outras.
+_PONTA = ('<marker id="{id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">'
+          '<path d="M0 0 10 5 0 10z" fill="{cor}"/></marker>')
+PONTAS = {"var(--muted)": "fig-ponta", "var(--r-in)": "fig-ponta-in"}
+DEFS = ('<defs><filter id="fig-sombra" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="3" '
+        'stdDeviation="4" style="flood-color:rgb(var(--shadow));flood-opacity:var(--fig-sombra,.14)"/></filter>'
+        + "".join(_PONTA.format(id=i, cor=c) for c, i in PONTAS.items()) + "</defs>")
+_SEQ = itertools.count(1)
 
 
-def _linhas(texto):
+def _linhas(texto, limite=MAX_CHARS):
     linhas, atual = [], ""
     for p in str(texto).split():
-        if atual and not linhas and len(atual) + 1 + len(p) > MAX_CHARS:
+        if atual and not linhas and len(atual) + 1 + len(p) > limite:
             linhas.append(atual)
             atual = p
         else:
@@ -30,33 +67,39 @@ def _linhas(texto):
     return linhas + [atual]
 
 
-def _largura(linhas):
-    return math.ceil(max(len(l) for l in linhas) * CHAR_W * FONTE) + 2 * PAD
+def _cortar(linhas, maximo):
+    return [l if len(l) <= maximo else l[:maximo - 1] + "…" for l in linhas]
 
 
-def _caixa(x, y, w, h, linhas, destaque=False):
-    fill, borda, peso = ("var(--accent-wash)", "var(--accent)", 700) if destaque else ("var(--tint)", "var(--line)", 600)
-    topo = y + h / 2 - (len(linhas) - 1) * 10 + 5
-    spans = "".join(f'<tspan x="{x + w / 2:g}" dy="{0 if i == 0 else 20}">{html.escape(l)}</tspan>'
+def _medida(linha):
+    return sum(CHAR_W_MAIUSC if c.isupper() else CHAR_W for c in linha)
+
+
+def _largura(linhas, fonte=FONTE):
+    return math.ceil(max(_medida(l) for l in linhas) * fonte)
+
+
+def _texto(x, y, linhas, fonte, cor, peso, passo=None, ancora="start"):
+    passo = passo or round(fonte * 1.3)
+    spans = "".join(f'<tspan x="{x:g}" dy="{0 if i == 0 else passo}">{html.escape(l)}</tspan>'
                     for i, l in enumerate(linhas))
-    return (f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" rx="12" fill="{fill}" stroke="{borda}" '
-            f'stroke-width="1.5"/><text y="{topo:g}" text-anchor="middle" fill="var(--ink)" font-size="{FONTE}" '
-            f'font-weight="{peso}" font-family="Plus Jakarta Sans,system-ui,sans-serif">{spans}</text>')
+    return f'<text y="{y:g}" text-anchor="{ancora}" fill="{cor}" font-size="{fonte}" font-weight="{peso}">{spans}</text>'
 
 
-def _seta(x1, y1, x2, y2):
-    a = math.atan2(y2 - y1, x2 - x1)
-    pontas = [(x2, y2), (x2 - 10 * math.cos(a - 0.45), y2 - 10 * math.sin(a - 0.45)),
-              (x2 - 10 * math.cos(a + 0.45), y2 - 10 * math.sin(a + 0.45))]
-    pts = " ".join(f"{px:.1f},{py:.1f}" for px, py in pontas)
-    return (f'<line x1="{x1:g}" y1="{y1:g}" x2="{x2:g}" y2="{y2:g}" stroke="var(--muted)" stroke-width="2"/>'
-            f'<polygon points="{pts}" fill="var(--muted)"/>')
+def _icone(nome, x, y, cor, tam=22):
+    return (f'<g class="fig-icone" transform="translate({x:g},{y:g}) scale({tam / 24:g})" fill="none" stroke="{cor}" '
+            f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{ICONES[nome]}</g>')
+
+
+def _seta(d, cor="var(--muted)"):
+    return (f'<path class="fig-seta" d="{d}" fill="none" stroke="{cor}" stroke-width="2" '
+            f'marker-end="url(#{PONTAS[cor]})"/>')
 
 
 def _svg(largura, altura, corpo, legenda):
     rotulo = f' aria-label="{html.escape(legenda)}"' if legenda else ""
     return (f'<svg viewBox="0 0 {largura:g} {altura:g}" width="{largura:g}" role="img"{rotulo} '
-            f'xmlns="http://www.w3.org/2000/svg">{corpo}</svg>')
+            f'font-family="Plus Jakarta Sans,system-ui,sans-serif" xmlns="http://www.w3.org/2000/svg">{DEFS}{corpo}</svg>')
 
 
 def _limite(itens, minimo, maximo, msg):
@@ -64,70 +107,150 @@ def _limite(itens, minimo, maximo, msg):
         raise ValueError(msg)
 
 
-def _fluxo(spec):
-    nos = spec["nos"]
-    _limite(nos, 2, 6, "fluxo aceita de 2 a 6 nós")
-    caixas = [(_linhas(n), n == spec.get("destaque")) for n in nos]
-    h = ALTURA + (20 if any(len(l) > 1 for l, _ in caixas) else 0)
-    larguras = [_largura(l) for l, _ in caixas]
-    legenda = spec.get("legenda", "")
-    total = sum(larguras) + VAO * (len(nos) - 1) + 2 * PAD
-    corpo = []
-    if total <= LARGURA_MAX:
-        x = PAD
-        for (linhas, destaque), w in zip(caixas, larguras):
-            if x > PAD:
-                corpo.append(_seta(x - VAO + 4, PAD + h / 2, x - 4, PAD + h / 2))
-            corpo.append(_caixa(x, PAD, w, h, linhas, destaque))
-            x += w + VAO
-        return _svg(total, h + 2 * PAD, "".join(corpo), legenda)
-    w, vao = max(larguras), 40
-    for i, (linhas, destaque) in enumerate(caixas):
-        y = PAD + i * (h + vao)
+def _no(item, avisos, papel_padrao="", com_nota=False):
+    """Valor ou objeto {rotulo, sub, icone, papel, nota} -> dict normalizado; o que não serve só avisa."""
+    if not isinstance(item, dict):
+        item = {"rotulo": item}  # o formato antigo aceitava qualquer valor: 42 vira "42"
+    if "rotulo" not in item or isinstance(item["rotulo"], (dict, list)):
+        raise ValueError('cada item é um texto ou um objeto com "rotulo"')
+    item = dict(item, rotulo=str(item["rotulo"]))
+    for campo in ("sub", "nota"):
+        if campo in item and not isinstance(item[campo], str):
+            avisos.append(f"{campo} precisa ser texto: {item[campo]!r} em {item['rotulo']}")
+            item[campo] = ""
+    if item.get("nota") and not com_nota:
+        avisos.append(f"nota só vale no fluxo: {item['rotulo']}")
+    no = {k: str(item.get(k) or "") for k in ("rotulo", "sub", "icone", "papel", "nota")}
+    if no["icone"] not in ICONES:
+        if no["icone"]:
+            avisos.append(f"ícone desconhecido: {no['icone']} (use {', '.join(ICONES)})")
+        no["icone"] = ""
+    no["papel"] = no["papel"] or papel_padrao
+    if no["papel"] not in PAPEIS:
+        if no["papel"]:
+            avisos.append(f"papel desconhecido: {no['papel']} (use {', '.join(PAPEIS)})")
+        no["papel"] = ""
+    no["cor"] = PAPEIS.get(no["papel"], "var(--accent)")
+    no["linhas"] = _cortar(_linhas(no["rotulo"]), ROTULO_MAX)
+    no["sub"] = _cortar([no["sub"]], SUB_MAX)[0]
+    no["nota_linhas"] = _cortar(_linhas(no["nota"], NOTA_CHARS), NOTA_CHARS) if com_nota and no["nota"] else []
+    if any(l.endswith("…") for l in no["linhas"] + [no["sub"]] + no["nota_linhas"]):
+        avisos.append(f"texto longo cortado com … em {no['rotulo']}: encurte o rótulo, o sub ou a nota")
+    return no
+
+
+def _miolo(no):
+    """Largura do cartão que cabe o rótulo e o sub do nó."""
+    texto = max(_largura(no["linhas"]), _largura([no["sub"]], FONTE_SUB) if no["sub"] else 0)
+    return (62 if no["icone"] else 18) + texto + 16
+
+
+def _altura(nos):
+    return 29 + 19 * max(len(n["linhas"]) for n in nos) + (16 if any(n["sub"] for n in nos) else 0)
+
+
+def _cartao(x, y, w, h, no, destaque):
+    cor = no["cor"]
+    borda, espessura = (cor, 2.5) if destaque else ("var(--line)", 1)
+    marca = ' data-destaque="1"' if destaque else ""
+    partes = [f'<g class="fig-no" data-papel="{no["papel"]}"{marca}>'
+              f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" rx="14" fill="var(--surface)" stroke="{borda}" '
+              f'stroke-width="{espessura}" filter="url(#fig-sombra)"/>'
+              f'<rect x="{x:g}" y="{y:g}" width="6" height="{h:g}" rx="3" fill="{cor}"/>']
+    tx = x + 18
+    if no["icone"]:
+        partes.append(f'<circle cx="{x + 36:g}" cy="{y + h / 2:g}" r="17" fill="color-mix(in oklab,{cor},transparent 86%)"/>'
+                      + _icone(no["icone"], x + 25, y + h / 2 - 11, cor))
+        tx = x + 62
+    alto = 19 * len(no["linhas"]) + (16 if no["sub"] else 0)
+    ty = y + (h - alto) / 2 + 14
+    partes.append(_texto(tx, ty, no["linhas"], FONTE, "var(--ink)", 800, 19))
+    if no["sub"]:
+        partes.append(_texto(tx, ty + 19 * len(no["linhas"]) - 2, [no["sub"]], FONTE_SUB, "var(--ink-soft)", 500))
+    return "".join(partes) + "</g>"
+
+
+def _fluxo(spec, avisos):
+    _limite(spec["nos"], 2, 6, "fluxo aceita de 2 a 6 nós")
+    nos = [_no(n, avisos, com_nota=True) for n in spec["nos"]]
+    h, vao, cx = _altura(nos), 36, 48
+    w = max(map(_miolo, nos))
+    notas = [n["nota_linhas"] for n in nos]
+    xn = cx + w + 26
+    larg_nota = max((_largura(l, FONTE_NOTA) for l in notas if l), default=0)
+    ys = [PAD + i * (h + vao) for i in range(len(nos))]
+    corpo = [f'<line x1="22" y1="{ys[0] + h / 2:g}" x2="22" y2="{ys[-1] + h / 2:g}" stroke="var(--line)" '
+             f'stroke-width="2" stroke-dasharray="4 5"/>']
+    for i, (no, y, nota) in enumerate(zip(nos, ys, notas)):
+        meio = y + h / 2
         if i:
-            corpo.append(_seta(PAD + w / 2, y - vao + 4, PAD + w / 2, y - 4))
-        corpo.append(_caixa(PAD, y, w, h, linhas, destaque))
-    return _svg(w + 2 * PAD, len(nos) * (h + vao) - vao + 2 * PAD, "".join(corpo), legenda)
+            corpo.append(_seta(f"M{cx + w / 2:g} {y - vao + 2:g}V{y - 4:g}"))
+        corpo.append(f'<circle cx="22" cy="{meio:g}" r="13" fill="{no["cor"]}"/>'
+                     + _texto(22, meio + 5, [str(i + 1)], 13, "var(--surface)", 800, ancora="middle"))
+        corpo.append(_cartao(cx, y, w, h, no, no["rotulo"] == spec.get("destaque")))
+        if nota:
+            corpo.append(f'<path d="M{cx + w + 4:g} {meio:g}h16" stroke="var(--muted)" stroke-dasharray="3 3"/>'
+                         + _texto(xn, meio + 4 - 7 * (len(nota) - 1), nota, FONTE_NOTA, no["cor"], 700, 14))
+    largura = (xn + larg_nota if larg_nota else cx + w) + PAD
+    return _svg(largura, ys[-1] + h + PAD, "".join(corpo), spec.get("legenda", ""))
 
 
-def _memoria(spec):
+def _memoria(spec, avisos):
     variaveis, valores = spec["variaveis"], spec["valores"]
     _limite(variaveis, 1, 6, "memoria aceita de 1 a 6 variáveis")
     _limite(valores, 1, 6, "memoria aceita de 1 a 6 valores")
     for nome, alvo in variaveis.items():
         if alvo not in valores:
             raise ValueError(f"{nome} aponta para {alvo}, que não está em valores")
-    esq = {n: _linhas(n) for n in variaveis}
-    dir_ = {v: _linhas(t) for v, t in valores.items()}
-    we, wd = max(map(_largura, esq.values())), max(map(_largura, dir_.values()))
-    xd = PAD + we + 3 * VAO
-    passo = ALTURA + 24
-    y_esq = {n: PAD + i * passo for i, n in enumerate(variaveis)}
-    altura = max(len(variaveis), len(valores)) * passo - 24
-    off = (altura - (len(valores) * passo - 24)) / 2
-    y_dir = {v: PAD + off + i * passo for i, v in enumerate(valores)}
-    corpo = [_seta(PAD + we + 4, y_esq[n] + ALTURA / 2, xd - 4, y_dir[a] + ALTURA / 2)
-             for n, a in variaveis.items()]
-    corpo += [_caixa(PAD, y_esq[n], we, ALTURA, esq[n]) for n in variaveis]
-    corpo += [_caixa(xd, y_dir[v], wd, ALTURA, dir_[v]) for v in valores]
-    return _svg(xd + wd + PAD, altura + 2 * PAD, "".join(corpo), spec.get("legenda", ""))
+    vals = {k: _no(v, avisos, "dado") for k, v in valores.items()}
+    for v in vals.values():
+        v["icone"] = v["icone"] or "caixa"
+    refs = {k: list(variaveis.values()).count(k) for k in vals}
+    larg_tag = max(_largura([n], 16) for n in variaveis) + 52
+    hb = _altura(list(vals.values()))
+    hs = {k: hb + (30 if refs[k] > 1 else 0) for k in vals}
+    w_val = max(max(map(_miolo, vals.values())), _largura(["9 referências"], FONTE_NOTA) + 36)
+    xv = PAD + larg_tag + 110
+    alt_esq = 72 * len(variaveis) - 28
+    alt_dir = sum(hs.values()) + 24 * (len(vals) - 1)
+    altura = max(alt_esq, alt_dir)
+    y_tag = {n: PAD + (altura - alt_esq) / 2 + 72 * i for i, n in enumerate(variaveis)}
+    y_val, y = {}, PAD + (altura - alt_dir) / 2
+    for k in vals:
+        y_val[k], y = y, y + hs[k] + 24
+    corpo = []
+    for n, alvo in variaveis.items():
+        x1, y1, x2, y2 = PAD + larg_tag + 2, y_tag[n] + 22, xv - 4, y_val[alvo] + hb / 2
+        corpo.append(_seta(f"M{x1:g} {y1:g}C{x1 + 60:g} {y1:g} {x2 - 60:g} {y2:g} {x2:g} {y2:g}", "var(--r-in)"))
+    for n, y in y_tag.items():
+        corpo.append(f'<g class="fig-var"><rect x="{PAD}" y="{y:g}" width="{larg_tag:g}" height="44" rx="22" '
+                     f'fill="var(--surface)" stroke="var(--line)" filter="url(#fig-sombra)"/>'
+                     + _icone("etiqueta", PAD + 12, y + 11, "var(--r-in)")
+                     + _texto(PAD + 42, y + 28, [n], 16, "var(--ink)", 800) + "</g>")
+    for k, v in vals.items():
+        corpo.append(_cartao(xv, y_val[k], w_val, hb, v, refs[k] > 1))
+        if refs[k] > 1:
+            selo = f"{refs[k]} referências"
+            corpo.append(f'<g class="fig-selo"><rect x="{xv + 8:g}" y="{y_val[k] + hb + 6:g}" '
+                         f'width="{_largura([selo], FONTE_NOTA) + 20:g}" height="22" rx="11" '
+                         f'fill="color-mix(in oklab,{v["cor"]},transparent 84%)"/>'
+                         + _texto(xv + 18, y_val[k] + hb + 21, [selo], FONTE_NOTA, v["cor"], 800) + "</g>")
+    return _svg(xv + w_val + PAD, altura + 2 * PAD, "".join(corpo), spec.get("legenda", ""))
 
 
-def _camadas(spec):
-    faixas = spec["camadas"]
-    _limite(faixas, 2, 7, "camadas aceita de 2 a 7 faixas")
-    linhas = [_linhas(f) for f in faixas]
-    w = max(360, max(map(_largura, linhas)))
-    h = 52 + (20 if any(len(l) > 1 for l in linhas) else 0)
-    corpo = "".join(_caixa(PAD, PAD + i * (h + 10), w, h, l, f == spec.get("destaque"))
-                    for i, (f, l) in enumerate(zip(faixas, linhas)))
-    return _svg(w + 2 * PAD, len(faixas) * (h + 10) - 10 + 2 * PAD, corpo, spec.get("legenda", ""))
+def _camadas(spec, avisos):
+    _limite(spec["camadas"], 2, 7, "camadas aceita de 2 a 7 faixas")
+    nos = [_no(c, avisos) for c in spec["camadas"]]
+    w, h = max(360, max(map(_miolo, nos))), _altura(nos)
+    corpo = "".join(_cartao(PAD, PAD + i * (h + 10), w, h, no, no["rotulo"] == spec.get("destaque"))
+                    for i, no in enumerate(nos))
+    return _svg(w + 2 * PAD, len(nos) * (h + 10) - 10 + 2 * PAD, corpo, spec.get("legenda", ""))
 
 
 RENDER = {"fluxo": _fluxo, "memoria": _memoria, "camadas": _camadas}
 
 
-def _figura(bruto):
+def _figura(bruto, avisos):
     try:
         spec = json.loads(html.unescape(bruto))
     except ValueError:
@@ -138,7 +261,8 @@ def _figura(bruto):
     if not isinstance(tipo, str) or tipo not in RENDER:
         raise ValueError(f"tipo desconhecido: {tipo} (use {', '.join(RENDER)})")
     try:
-        svg = RENDER[tipo](spec)
+        n = next(_SEQ)
+        svg = RENDER[tipo](spec, avisos).replace("fig-sombra", f"fig-sombra-{n}").replace("fig-ponta", f"fig-ponta-{n}")
         legenda = spec.get("legenda")
         cap = f"<figcaption>{html.escape(legenda)}</figcaption>" if legenda else ""
     except KeyError as e:
@@ -153,7 +277,7 @@ def expandir(texto):
 
     def troca(m):
         try:
-            return _figura(m.group(1))
+            return _figura(m.group(1), avisos)
         except ValueError as e:
             avisos.append(str(e))
             return f'<div class="fig-erro">figura inválida: {html.escape(str(e))}</div>'
@@ -161,4 +285,4 @@ def expandir(texto):
     saida = MARCADOR.sub(troca, texto)
     if "data-figura" in MARCADOR.sub("", texto):
         avisos.append("marcador fora do formato: use <figure data-figura='{…}'></figure>, com aspas simples e nada mais na tag")
-    return saida, avisos
+    return saida, list(dict.fromkeys(avisos))

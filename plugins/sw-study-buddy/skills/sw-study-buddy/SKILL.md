@@ -142,10 +142,11 @@ Para quando a pessoa quer dominar um tema de forma estruturada, partindo da base
 
    **Figura quando ajuda.** Se explicar o conceito pede "primeiro… depois…" (fluxo), "aponta para…"
    (memória) ou "fica dentro de…" (camadas), ponha uma figura no fragmento em vez de mais um parágrafo:
-   `<figure data-figura='{"tipo":"fluxo","legenda":"…","nos":[…]}'></figure>`. O build troca pelo SVG com as
-   cores do tema. No máximo 2 por página, e nunca como enfeite: definição simples ou repetição do código não
-   ganham figura. Os três tipos e os campos estão em `references/blocos.md` ("Figura"). O build avisa no
-   terminal se a figura for inválida: corrija e rode de novo.
+   `<figure data-figura='{"tipo":"fluxo","legenda":"…","nos":[…]}'></figure>`. Cada item pode ser um texto ou um
+   objeto com `sub`, `icone`, `papel` e `nota`: use-os, é o que faz a figura explicar sozinha. Uma por conceito que
+   pede, no máximo uma por seção `<h3>`, e nunca como enfeite: definição simples ou repetição do código não ganham
+   figura. Formato, ícones e papéis em `references/blocos.md` ("Figura"); figura inválida vira aviso no terminal.
+
 5. **Atualize o progresso e a retenção.** Ao concluir um tópico, marque seu `status` como `done` no `meta.json` e regenere a página; anote em `progresso.md` o que foi visto e os pontos fracos; e registre a retenção (com acompanhamento ativo): `review.py --action add --topic <N> --concept "<conceito central do tópico>" --pergunta "<pergunta curta>" --resposta "<resposta em 1-2 frases>"` (agenda a revisão de 1 dia; a pergunta e a resposta viram o cartão do painel) + `review.py --action activity --xp 10 --nota "Tópico <NN> concluído"` (streak, XP e a linha do dia no Diário). Termos novos do tópico (1–3) vão pro `glossario.json` e você regenera a ficha de glossário.
 
 ### Calibração de módulo

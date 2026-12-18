@@ -39,6 +39,7 @@ TOKENS = r"""
     --accent-lt:color-mix(in oklab,var(--accent),#fff 16%);
     --accent-wash:color-mix(in oklab,var(--accent),transparent 90%);
     --done:#2f9e7a;--code-bg:#0e1a30;--code-bg2:#13213c;--code-fg:#dde7f6;
+    --r-in:#2f6bf0;--r-proc:#7c4dff;--r-out:#1d735a;--r-dado:#9a5408;
     --shadow:32,60,140;
     --display:'Plus Jakarta Sans',system-ui,sans-serif;--body:var(--display);--mono:var(--display);
     --code:'JetBrains Mono',ui-monospace,monospace;--warn:#b0701a;
@@ -53,6 +54,7 @@ TOKENS = r"""
     --accent-lt:color-mix(in oklab,var(--accent),#fff 14%);
     --accent-wash:color-mix(in oklab,var(--accent),transparent 84%);
     --done:#46c79a;--code-bg:#0a1120;--code-bg2:#0e1828;--code-fg:#dde7f6;
+    --r-in:#7aa2ff;--r-proc:#ad92ff;--r-out:#46c79a;--r-dado:#f0a65a;--fig-sombra:.5;
     --shadow:0,0,0;--warn:#e0a24a;
   }
 """
