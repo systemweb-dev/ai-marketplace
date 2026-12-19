@@ -171,6 +171,20 @@ BLOCKS = r"""
   .fig{margin:24px 0;padding:20px;border:1px solid var(--line);border-radius:20px;background:var(--surface);overflow-x:auto;}
   .fig svg{display:block;margin:0 auto;max-width:100%;height:auto;}
   .fig figcaption{margin-top:12px;text-align:center;font:600 14px/1.4 var(--display);color:var(--ink-soft);}
+  .tab{margin:24px 0;border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden;}
+  .tab table{width:100%;border-collapse:collapse;font:500 15px/1.5 var(--display);color:var(--ink);}
+  .tab th{font:800 11px/1.3 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:left;padding:14px 16px;background:color-mix(in oklab,var(--accent),transparent 94%);border-bottom:1px solid var(--line);}
+  .tab td{padding:14px 16px;vertical-align:top;border-bottom:1px solid var(--line);}
+  .tab tr:last-child td{border-bottom:0;}
+  .tab tbody tr:nth-child(even) td{background:color-mix(in oklab,var(--ink),transparent 97%);}
+  .tab td:first-child{font-weight:700;}
+  @media(max-width:640px){.tab thead{display:none;}.tab tr,.tab td{display:block;}.tab td{border:0;padding:4px 16px;}.tab tr{padding:12px 0;border-bottom:1px solid var(--line);}.tab tr:last-child{border-bottom:0;}.tab td[data-label]::before{content:attr(data-label);display:block;font:800 10px/1.6 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}}
+  .macete{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));margin:24px 0;}
+  .macete-item{display:flex;flex-direction:column;gap:8px;padding:18px;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:0 6px 18px -12px color-mix(in oklab,var(--ink),transparent 70%);}
+  .macete-item>b{display:flex;align-items:center;gap:10px;font:800 15px/1.2 var(--display);color:var(--accent);}
+  .macete-item .selo{display:inline-grid;place-items:center;flex:none;width:32px;height:32px;border-radius:10px;background:var(--accent);color:var(--surface);font:800 17px/1 var(--display);}
+  .macete-item p{margin:0;font:500 15px/1.5 var(--display);color:var(--ink-soft);}
+  .macete-item .pergunta{font-weight:700;font-size:16px;color:var(--ink);padding-bottom:10px;border-bottom:1px dashed var(--line);}
   .fig [data-passo]{transition:opacity .25s;}
   .fig .fp-futuro{opacity:.15;}
   .fig .fp-atual{filter:drop-shadow(0 0 6px color-mix(in oklab,var(--accent),transparent 45%));}

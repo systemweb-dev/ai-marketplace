@@ -107,3 +107,16 @@ def test_pagina_gerada_traz_o_player_e_a_impressao_da_figura(tema):
     # Assert
     p = (tema / "topico-1.html").read_text(encoding="utf-8")
     assert "data-passos=" in p and ".fig[data-passos]" in p and "@media print{.fig-passos{display:none;}" in p
+
+
+def test_topico_com_tabela_sai_no_cartao_com_o_nome_das_colunas(tema):
+    # Arrange
+    (tema / "topicos").mkdir()
+    (tema / "topicos" / "01.html").write_text(
+        "<table><thead><tr><th>Letra</th></tr></thead><tbody><tr><td>A</td></tr></tbody></table>", encoding="utf-8")
+    # Act
+    build_study_page.build(str(tema))
+    # Assert
+    p = (tema / "topico-1.html").read_text(encoding="utf-8")
+    assert '<div class="tab"><table>' in p and '<td data-label="Letra">A</td>' in p and ".tab table{" in p
+    assert "@media(max-width:640px){.tab thead{display:none;}" in p

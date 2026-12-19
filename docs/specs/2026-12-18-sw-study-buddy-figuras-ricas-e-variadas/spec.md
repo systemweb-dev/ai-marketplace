@@ -39,3 +39,4 @@ tipo: mapa
 ## Revisões do spec
 
 - **2026-12-18** — fatias reordenadas: ilustração livre com checagem subiu para a 2 (pedido do dono: imagens de referência feitas pela IA); formatos novos vira a 3 e a animação, a 4.
+- **2026-12-19** — fora do mapa, pedido do dono: tabela do conteúdo ganha estilo (cartão, vira blocos no celular via data-label do scripts/tabela.py) e bloco novo 'macete' em cartões com selo da letra (0.10.0).

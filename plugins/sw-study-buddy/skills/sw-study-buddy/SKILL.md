@@ -152,6 +152,10 @@ Para quando a pessoa quer dominar um tema de forma estruturada, partindo da base
    Toda figura ganha **▶ passo a passo** na página: ponha em `"passos"` uma frase curta por passo (o que acontece
    ali, não o rótulo de novo); sem ela, a frase sai do rótulo e do `sub`.
 
+   **Tabela ou macete.** Dado comparado em colunas vai numa `<table>` com `<thead>` (o build estiliza e, no celular,
+   cada linha vira um bloco); quando cada linha é uma ideia para decorar (as letras de uma sigla, pergunta e resposta),
+   use o bloco "macete", um cartão por ideia. Formato em `references/blocos.md` ("Tabela e macete").
+
    **Cena quando há metáfora.** Se o conceito fica claro como uma coisa do mundo (o event loop como restaurante, a
    fila como balcão, o cache como geladeira), desenhe uma cena: `<figure data-cena data-legenda="…"><svg
    viewBox="…">…</svg></figure>`, com as classes e os ícones do kit em `references/blocos.md` ("Cena"). Vale

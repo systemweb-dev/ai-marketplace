@@ -31,6 +31,7 @@ from datetime import date
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import theme  # noqa: E402
 import figura  # noqa: E402
+import tabela  # noqa: E402
 import casca  # noqa: E402
 
 LAYOUT = r"""
@@ -167,6 +168,7 @@ def _glossario(d):
 
 def build(kind, title, content, d, tema, accent, nome=None):
     content, avisos = figura.expandir(content)
+    content = tabela.rotular(content)
     for a in avisos:
         print(f"figura: {a}", file=sys.stderr)
     sub = os.path.join(d, SUBDIR[kind])

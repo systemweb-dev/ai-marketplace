@@ -54,3 +54,9 @@ def test_skill_e_blocos_ensinam_o_passo_a_passo(monkeypatch):
     # Assert
     assert '"passos":[' in BLOCOS and 'data-passo="1"' in BLOCOS and "▶ passo a passo" in SKILL
     assert re.search(r'<figure class="fig fig-cena" data-passos=', saida) and avisos == []
+
+
+def test_skill_e_blocos_ensinam_tabela_e_macete():
+    # Assert
+    assert "## Tabela e macete" in BLOCOS and '<div class="macete">' in BLOCOS and '<span class="selo">' in BLOCOS
+    assert "**Tabela ou macete.**" in SKILL and "`<table>` com `<thead>`" in SKILL

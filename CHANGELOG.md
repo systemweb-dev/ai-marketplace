@@ -8,6 +8,7 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
 ## [Não publicado]
 
 ### Alterado
+- **sw-study-buddy 0.10.0** — tabela com estilo: toda `<table>` do conteúdo sai num cartão e, no celular, cada linha vira um bloco com o nome da coluna; bloco novo "macete" (um cartão por ideia, com o selo da letra) para siglas e pergunta/resposta.
 - **sw-study-buddy 0.9.0** — figura passo a passo: toda figura (e a cena que o agente marcar) ganha "▶ passo a passo" com uma frase por passo, o futuro apagado e o atual em destaque, setas do teclado e leitor de tela; na impressão e no PDF a figura sai inteira.
 - **sw-study-buddy 0.8.0** — seis formatos novos de figura, todos na vertical e legíveis no celular: sequência entre atores, ciclo, linha do tempo, pilha/fila, comparação antes/depois e árvore; o texto é quebrado e cortado pela largura real do cartão, com aviso.
 - **sw-study-buddy 0.7.0** — ilustração livre: o agente desenha uma cena em SVG com o kit do estilo das figuras (`<figure data-cena>`), e o build só a põe na página depois de o Chrome sem janela conferir que não há texto sobreposto, fora da caixa, fora da borda ou pequeno no celular; cena reprovada mostra o motivo.

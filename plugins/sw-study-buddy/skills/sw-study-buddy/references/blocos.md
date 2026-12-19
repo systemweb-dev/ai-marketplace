@@ -77,6 +77,35 @@ Marque o lado "novo" com `is-accent`.
 </div>
 ```
 
+## Tabela e macete
+
+**Tabela** para dado comparado em colunas: escreva `<table>` com `<thead>` (os `<th>` viram o nome de cada dado no
+celular, onde cada linha vira um bloco). O build põe a tabela num cartão; não escreva estilo.
+
+```html
+<table>
+  <thead><tr><th>Nível</th><th>Lê sujo?</th><th>Quando usar</th></tr></thead>
+  <tbody>
+    <tr><td>READ COMMITTED</td><td>não</td><td>padrão da maioria dos bancos</td></tr>
+    <tr><td>REPEATABLE READ</td><td>não</td><td>padrão do InnoDB; relatório que lê duas vezes</td></tr>
+  </tbody>
+</table>
+```
+
+**Macete** quando cada linha é uma ideia para decorar (uma letra de sigla, uma pergunta de entrevista e a resposta):
+um cartão por ideia, com o selo da letra e a palavra inteira ao lado.
+
+```html
+<div class="macete">
+  <div class="macete-item"><b><span class="selo">A</span>Atomicidade</b>
+    <p class="pergunta">"Compra em 3 tabelas falha no meio — como não deixar lixo?"</p>
+    <p>tudo entre <code>BEGIN</code> e <code>COMMIT</code> ou acontece ou é desfeito pelo <b>undo log</b></p></div>
+  <div class="macete-item"><b><span class="selo">D</span>Durabilidade</b>
+    <p class="pergunta">"Caiu a energia depois do 'compra confirmada' — perdeu?"</p>
+    <p><b>redo log</b> em disco (fsync) <i>antes</i> de responder o <code>COMMIT</code></p></div>
+</div>
+```
+
 ## Card de exercício
 Fecha o módulo com prática. O enunciado vai aqui; a resolução acontece no chat.
 ```html

@@ -122,3 +122,13 @@ def test_ficha_com_marcador_sai_com_a_figura_e_aviso_no_stderr(tmp_path, capsys)
     p = _ler(tmp_path, "explicacoes", "fluxo.html")
     assert re.search(r'<figure class="fig"[^>]*><svg', p) and "figura inválida: tipo desconhecido: pizza" in p
     assert "figura: tipo desconhecido: pizza" in capsys.readouterr().err
+
+
+def test_ficha_com_tabela_sai_no_cartao_com_o_nome_das_colunas(tmp_path):
+    # Arrange
+    frag = "<h3>A</h3><table><thead><tr><th>Letra</th></tr></thead><tbody><tr><td>A</td></tr></tbody></table>"
+    # Act
+    build_ficha.build("explicar", "Tabela", frag, str(tmp_path), "", "#2f6bf0")
+    # Assert
+    p = _ler(tmp_path, "explicacoes", "tabela.html")
+    assert '<div class="tab"><table>' in p and '<td data-label="Letra">A</td>' in p and ".tab table{" in p
