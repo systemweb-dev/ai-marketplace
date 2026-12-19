@@ -27,8 +27,9 @@ def test_blocos_tem_um_exemplo_valido_de_cada_tipo():
     # Act
     _, avisos = figura.expandir(BLOCOS)
     # Assert
-    for tipo in ("fluxo", "memoria", "camadas"):
-        assert f'"tipo":"{tipo}"' in BLOCOS
+    for tipo in ("fluxo", "memoria", "camadas", "sequencia", "ciclo", "linha-do-tempo", "pilha", "comparacao", "arvore"):
+        assert f'"tipo":"{tipo}"' in BLOCOS, tipo
+        assert f"`{tipo}`" in SKILL, tipo
     assert avisos == []
 
 

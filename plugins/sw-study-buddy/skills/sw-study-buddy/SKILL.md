@@ -140,8 +140,11 @@ Para quando a pessoa quer dominar um tema de forma estruturada, partindo da base
 3. **Monte a trilha.** Organize em **módulos (fases)** do básico ao avançado, cada um com seus **tópicos** (os itens de estudo). Use a profundidade como guia de granularidade (enxuto = menos tópicos amplos; detalhado = mais tópicos finos). Iniciante começa no primeiro tópico; avançado pula o que já domina. Apresente a trilha como índice e **dispare o `AskUserQuestion`** ("A trilha tá boa assim?") com opções **"Pode começar"** / **"Quero ajustar"** antes de mergulhar — a pessoa pode cortar ou reordenar (no "Other" ou no "Quero ajustar" ela diz o quê).
 4. **Ensine tópico a tópico.** Em cada tópico: explique o conceito (curto), mostre exemplo de código, e feche com uma checagem rápida ou um micro-exercício. **Pare e confirme antes do próximo tópico** — nunca despeje a trilha inteira de uma vez.
 
-   **Figura quando ajuda.** Se explicar o conceito pede "primeiro… depois…" (fluxo), "aponta para…"
-   (memória) ou "fica dentro de…" (camadas), ponha uma figura no fragmento em vez de mais um parágrafo:
+   **Figura quando ajuda.** Escolha o tipo pela pergunta que o conceito responde: em que ordem (`fluxo`), quem
+   conversa com quem (`sequencia`), o que se repete (`ciclo`), quando cada coisa veio (`linha-do-tempo`), o que
+   entra e sai primeiro (`pilha`, com `modo` pilha ou fila), como um difere do outro ou o antes e o depois
+   (`comparacao`), o que fica dentro do quê (`arvore` para hierarquia, `camadas` para empilhamento) e o que aponta
+   para quê (`memoria`). Ponha a figura no fragmento em vez de mais um parágrafo:
    `<figure data-figura='{"tipo":"fluxo","legenda":"…","nos":[…]}'></figure>`. Cada item pode ser um texto ou um
    objeto com `sub`, `icone`, `papel` e `nota`: use-os, é o que faz a figura explicar sozinha. Uma por conceito que
    pede, no máximo uma por seção `<h3>`, e nunca como enfeite: definição simples ou repetição do código não ganham

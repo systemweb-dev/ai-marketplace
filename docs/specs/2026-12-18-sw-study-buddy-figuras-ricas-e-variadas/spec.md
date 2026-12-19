@@ -16,7 +16,7 @@ tipo: mapa
 |---|---|---|---|---|---|---|
 | 1 | Visual novo | os 3 tipos atuais com ícones, cor por papel, anotações e destaque; regra muda de "máx. 2" para "uma por conceito que pede" | — | concluido | [2026-12-18-sw-study-buddy-figuras-com-visual-novo](../2026-12-18-sw-study-buddy-figuras-com-visual-novo/spec.md) | |
 | 2 | Ilustração livre | o agente desenha uma cena no estilo A quando o conceito pede (ex.: event loop como restaurante); um script renderiza sem janela e recusa texto sobreposto ou fora da borda | 1 | concluido | [2026-12-18-sw-study-buddy-ilustracao-livre-com-checagem](../2026-12-18-sw-study-buddy-ilustracao-livre-com-checagem/spec.md) | |
-| 3 | Formatos novos | linha do tempo, antes/depois, comparação, árvore, ciclo, pilha/fila, sequência entre atores | 1 | a fazer | | |
+| 3 | Formatos novos | linha do tempo, antes/depois, comparação, árvore, ciclo, pilha/fila, sequência entre atores | 1 | concluido | [2026-12-18-sw-study-buddy-formatos-novos-de-figura](../2026-12-18-sw-study-buddy-formatos-novos-de-figura/spec.md) | |
 | 4 | Figura que se mexe | botão ▶ passo a passo com frase por passo; impressão/PDF mostram a figura completa | 1, 3 | a fazer | | |
 
 ## Decisões que valem para todas as fatias
@@ -29,6 +29,7 @@ tipo: mapa
 - **Cena livre** (fatia 2): `<figure data-cena data-legenda>` com o `<svg>` e o kit de `scripts/cena.py`; o build confere no
   Chrome sem janela e recusa sobreposição, texto fora da caixa, saída da borda e letra < 9 px no celular. A fatia 4
   (animação) precisa decidir se a cena também ganha ▶ passo a passo.
+- **Largura até 400** (fatia 3): a figura nova cabe em 400, para a letra de 12 ficar em 9 px no celular; `formatos._encaixar` mede o cartão, quebra em 2 linhas e corta com aviso. A fatia 4 (▶ passo a passo) anima os nove tipos de `data-figura`.
 
 ## Fora do mapa
 

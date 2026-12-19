@@ -153,7 +153,7 @@ SVG desenhado por você, no estilo das figuras, quando há uma metáfora boa. Re
 </svg></figure>
 ```
 
-## Figura (fluxo, memória, camadas)
+## Figura (fluxo, memória, camadas e os formatos novos)
 
 Marcador no fragmento; o build troca pelo SVG no estilo livro ilustrado. JSON em aspas simples no atributo (apóstrofo
 no texto vira `&#39;`). `legenda` é opcional e vira o `<figcaption>`; `destaque` (o `rotulo` de um item) ganha borda
@@ -180,6 +180,37 @@ Memória (1 a 6 variáveis apontando para 1 a 6 valores; o valor apontado por ma
 Camadas (2 a 7, de cima para baixo):
 ```html
 <figure data-figura='{"tipo":"camadas","legenda":"Camadas da API","destaque":"Service","camadas":[{"rotulo":"Rota","icone":"chave","papel":"entrada"},{"rotulo":"Controller","icone":"codigo","papel":"processo"},{"rotulo":"Service","sub":"regra de negócio","icone":"engrenagem","papel":"processo"},{"rotulo":"Model","icone":"arquivo","papel":"dado"},{"rotulo":"Banco","icone":"banco","papel":"dado"}]}'></figure>
+```
+
+Sequência entre atores (2 a 3 atores, 1 a 8 mensagens; `de` e `para` são a posição do ator, a partir de 0;
+`volta` desenha a resposta tracejada; o ator mostra só o `rotulo`):
+```html
+<figure data-figura='{"tipo":"sequencia","legenda":"Login com sessão","atores":[{"rotulo":"Navegador","papel":"entrada"},{"rotulo":"API","papel":"processo"},{"rotulo":"Banco","papel":"dado"}],"mensagens":[{"de":0,"para":1,"rotulo":"POST /login"},{"de":1,"para":2,"rotulo":"busca usuário"},{"de":2,"para":1,"rotulo":"linha","volta":true},{"de":1,"para":0,"rotulo":"cookie","volta":true}]}'></figure>
+```
+
+Ciclo (3 a 6 itens no sentido horário; `centro` opcional, até ~10 caracteres):
+```html
+<figure data-figura='{"tipo":"ciclo","legenda":"Fases do event loop","centro":"o loop","itens":[{"rotulo":"timers","icone":"relogio"},{"rotulo":"I/O","icone":"arquivo"},{"rotulo":"check","icone":"ok"},{"rotulo":"close","icone":"lixo"}]}'></figure>
+```
+
+Linha do tempo (2 a 8 marcos; `quando` até 10 caracteres):
+```html
+<figure data-figura='{"tipo":"linha-do-tempo","legenda":"Como o JavaScript ganhou async","itens":[{"quando":"2009","rotulo":"Callbacks","papel":"entrada"},{"quando":"2015","rotulo":"Promise","sub":"ES2015","papel":"processo"},{"quando":"2017","rotulo":"async/await","sub":"ES2017","papel":"saida"}]}'></figure>
+```
+
+Pilha ou fila (1 a 7 itens; o primeiro é o topo na pilha e a frente na fila):
+```html
+<figure data-figura='{"tipo":"pilha","modo":"pilha","legenda":"Pilha de chamadas","itens":[{"rotulo":"log()","icone":"codigo"},{"rotulo":"soma()","icone":"codigo"},{"rotulo":"main()","icone":"codigo"}]}'></figure>
+```
+
+Comparação (2 colunas, 1 a 6 itens cada, com a seta de antes → depois; para 3 ou mais, o bloco "Comparação lado-a-lado"):
+```html
+<figure data-figura='{"tipo":"comparacao","legenda":"Antes e depois do await","colunas":[{"titulo":"Antes","papel":"entrada","itens":["then encadeado","erro no catch"]},{"titulo":"Depois","papel":"saida","itens":["await em linha","try/catch comum"]}]}'></figure>
+```
+
+Árvore (até 3 níveis abaixo da raiz e 12 nós; `filhos` em qualquer item):
+```html
+<figure data-figura='{"tipo":"arvore","legenda":"Pastas do projeto","raiz":{"rotulo":"src/","icone":"arquivo","filhos":[{"rotulo":"app/","filhos":["main.py","rotas.py"]},{"rotulo":"tests/","filhos":["test_rotas.py"]}]}}'></figure>
 ```
 
 ## Blocos dos modos de retenção (fichas `--kind` novos)

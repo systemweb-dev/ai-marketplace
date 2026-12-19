@@ -7,7 +7,8 @@ Tabela gerada por `scripts/dossie.py indice` — não edite à mão.
 | Trabalho | Estado | Criado | Tem |
 |---|---|---|---|
 | [sw-study-buddy ilustração livre com checagem](2026-12-18-sw-study-buddy-ilustracao-livre-com-checagem/spec.md) | ⚪ concluído | 2026-12-18 | plano 5/5, 1 ref |
-| [sw-study-buddy figuras ricas e variadas](2026-12-18-sw-study-buddy-figuras-ricas-e-variadas/spec.md) | 🟢 aprovado | 2026-12-18 | mapa 2/4 |
+| [sw-study-buddy formatos novos de figura](2026-12-18-sw-study-buddy-formatos-novos-de-figura/spec.md) | ⚪ concluído | 2026-12-18 | plano 6/6 |
+| [sw-study-buddy figuras ricas e variadas](2026-12-18-sw-study-buddy-figuras-ricas-e-variadas/spec.md) | 🟢 aprovado | 2026-12-18 | mapa 3/4 |
 | [sw-study-buddy figuras ilustrativas](2026-12-18-sw-study-buddy-figuras-ilustrativas/spec.md) | ⚪ concluído | 2026-12-18 | plano 8/8 |
 | [sw-study-buddy figuras com visual novo](2026-12-18-sw-study-buddy-figuras-com-visual-novo/spec.md) | ⚪ concluído | 2026-12-18 | plano 6/6, 4 ref |
 | [sw-auto-test várias pastas numa rodada](2026-12-18-sw-auto-test-varias-pastas-numa-rodada/spec.md) | ⚪ concluído | 2026-12-18 | plano 4/4 |

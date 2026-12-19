@@ -107,8 +107,11 @@ def _limite(itens, minimo, maximo, msg):
         raise ValueError(msg)
 
 
-def _no(item, avisos, papel_padrao="", com_nota=False):
-    """Valor ou objeto {rotulo, sub, icone, papel, nota} -> dict normalizado; o que não serve só avisa."""
+def _no(item, avisos, papel_padrao="", com_nota=False, cortar=True):
+    """Valor ou objeto {rotulo, sub, icone, papel, nota} -> dict normalizado; o que não serve só avisa.
+
+    Com cortar=False, rótulo e sub ficam inteiros: quem chama mede o cartão e corta (formatos._encaixar).
+    """
     if not isinstance(item, dict):
         item = {"rotulo": item}  # o formato antigo aceitava qualquer valor: 42 vira "42"
     if "rotulo" not in item or isinstance(item["rotulo"], (dict, list)):
@@ -131,6 +134,9 @@ def _no(item, avisos, papel_padrao="", com_nota=False):
             avisos.append(f"papel desconhecido: {no['papel']} (use {', '.join(PAPEIS)})")
         no["papel"] = ""
     no["cor"] = PAPEIS.get(no["papel"], "var(--accent)")
+    if not cortar:
+        no["linhas"], no["nota_linhas"] = _linhas(no["rotulo"]), []
+        return no
     no["linhas"] = _cortar(_linhas(no["rotulo"]), ROTULO_MAX)
     no["sub"] = _cortar([no["sub"]], SUB_MAX)[0]
     no["nota_linhas"] = _cortar(_linhas(no["nota"], NOTA_CHARS), NOTA_CHARS) if com_nota and no["nota"] else []
@@ -257,12 +263,15 @@ def _figura(bruto, avisos):
         raise ValueError("JSON inválido no data-figura")
     if not isinstance(spec, dict):
         raise ValueError("o data-figura precisa ser um objeto JSON {…}")
+    import formatos  # aqui dentro: formatos importa as peças daqui
+
+    tipos = {**RENDER, **formatos.RENDER}
     tipo = spec.get("tipo")
-    if not isinstance(tipo, str) or tipo not in RENDER:
-        raise ValueError(f"tipo desconhecido: {tipo} (use {', '.join(RENDER)})")
+    if not isinstance(tipo, str) or tipo not in tipos:
+        raise ValueError(f"tipo desconhecido: {tipo} (use {', '.join(tipos)})")
     try:
         n = next(_SEQ)
-        svg = RENDER[tipo](spec, avisos).replace("fig-sombra", f"fig-sombra-{n}").replace("fig-ponta", f"fig-ponta-{n}")
+        svg = tipos[tipo](spec, avisos).replace("fig-sombra", f"fig-sombra-{n}").replace("fig-ponta", f"fig-ponta-{n}")
         legenda = spec.get("legenda")
         cap = f"<figcaption>{html.escape(legenda)}</figcaption>" if legenda else ""
     except KeyError as e:
