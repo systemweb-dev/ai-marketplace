@@ -1,18 +1,17 @@
 ---
 name: sw-brainstorming
 description: >-
-  Transforma uma ideia em design e spec ANTES de implementar, por diálogo guiado:
-  explora o contexto, faz perguntas uma a uma, propõe abordagens e escreve um spec
-  aprovado; também dá veredito sobre uma proposta pronta. Use SEMPRE que o usuário for
-  começar algo novo ou não-trivial (feature, componente, fluxo, integração, mudança de
-  comportamento) ou disser coisas como "quero criar",
-  "vamos construir", "preciso de uma feature", "como estruturar isso", "me ajuda a
-  planejar", "bora pensar nessa ideia", "vale a pena trocar X por Y", "veja se essa
-  solução é boa", "avalia essa proposta", "antes de codar". Dispare mesmo sem a palavra
-  "brainstorm" quando a intenção for decidir O QUE construir antes de mexer no código. NÃO use para: tarefas triviais e já especificadas (corrigir typo, renomear,
-  bump de dependência, ajuste óbvio pontual), nem depois que o design já foi aprovado
-  (aí é a sw-plan), nem para revisar um diff já escrito (sw-code-review).
-  Interação em português, via AskUserQuestion.
+  Transforma o que o usuário já decidiu construir em design e spec ANTES de implementar,
+  por diálogo guiado: explora o contexto, faz perguntas uma a uma, propõe abordagens e
+  escreve um spec aprovado; também dá veredito sobre uma proposta técnica pronta. Use
+  SEMPRE que o usuário for começar algo novo ou não-trivial (feature, componente, fluxo,
+  integração, mudança de comportamento) ou disser coisas como "quero criar", "vamos
+  construir", "preciso de uma feature", "como estruturar isso", "me ajuda a planejar",
+  "vale a pena trocar X por Y", "veja se essa solução é boa", "avalia essa proposta",
+  "antes de codar". NÃO use para: ideia ainda solta, sem algo definido para construir, ou
+  para escolher entre várias ideias (sw-explore-ideas); tarefas triviais e já
+  especificadas; depois que o design já foi aprovado (sw-plan); revisar um diff
+  (sw-code-review). Interação em português, via AskUserQuestion.
 ---
 
 # Brainstorming — da ideia ao design
@@ -87,6 +86,9 @@ Crie um item de todo para cada ponto e cumpra na ordem (no caminho completo).
    listagem já mostra o andamento do plano (`plano 3/7`). Retomar sem esse resumo faz o usuário
    reconstruir de memória o que o dossiê já sabe.
    Mapa (`tipo: mapa`) com fatia `a fazer` que case com o pedido: ofereça começar a próxima fatia.
+   **Veio da sw-explore-ideas?** (o pedido traz o caminho de um documento de ideias e o nome da ideia) Leia a seção
+   da ideia: o que está lá entra como "Exploração & decisões" e como origem `[usuário]` das respostas; não repita as
+   perguntas já respondidas e comece pelo que ficou em "Em aberto".
 1. **Explorar o contexto** — arquivos, docs, commits recentes. Leia o código que o pedido toca: o
    que você afirmar depois precisa ter origem (ver "De onde veio cada afirmação").
 1b. **Medir o tamanho** — P, M ou G (ver "Tarefa grande: medir e fatiar"). No G, as fatias vêm antes
@@ -250,6 +252,8 @@ foi respondido. Se o design for mudar conforme a resposta, a pergunta vale; se n
 
 Escolhido no **passo 2** (só no fluxo completo). **"Direto" é o padrão**; **"Explorar a fundo"**
 roda um **loop divergente** antes de convergir, para quando a ideia ainda está crua.
+Se a conversa mostrar que ainda está sem algo definido para construir, ofereça a `sw-explore-ideas` (exploração com
+pesquisa, sem spec no fim) via `AskUserQuestion`.
 
 **Como funciona:** a skill conduz **2-3 lentes** de ideação (técnicas nomeadas — JTBD, divergir,
 desafiar suposições, flip de restrições, referências, riscos), escolhendo as que a ideia pede.

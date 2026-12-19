@@ -1,0 +1,8 @@
+{
+  "name": "sw-explore-ideas",
+  "description": "Explora uma ideia A FUNDO enquanto ainda não existe algo definido para construir: conversa em rodadas, cada uma com pesquisa na web (quem já faz, como faz, o que deu errado, números) e uma pergunta por vez — aprofunda a resposta, contrasta com o que a pesquisa achou, imagina o uso real ou sugere melhorias. Serve para ideia solta (produto, app, negócio, conteúdo), para achar o que fazer a mais num projeto e para escolher entre várias ideias. Guarda tudo num documento que dá para retomar e, quando uma ideia vira algo para construir, oferece passar para a sw-brainstorming. Use quando o usuário disser \"tive uma ideia\", \"bora pensar nessa ideia\", \"essa ideia presta?\", \"explora essa ideia comigo\", \"pesquisa e me ajuda a melhorar essa ideia\", \"o que dá pra fazer a mais no projeto X?\", \"tenho várias ideias, qual faço primeiro?\", \"me desafia nessa ideia\". NÃO use quando o usuário já sabe o que quer construir e falta desenhar (sw-brainstorming), para avaliar uma proposta técnica pronta (sw-brainstorming), nem para estudar um assunto (sw-study-buddy). Interação em português, via AskUserQuestion.",
+  "version": "0.1.0",
+  "author": {
+    "name": "systemweb-dev"
+  }
+}

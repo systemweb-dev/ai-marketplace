@@ -18,3 +18,15 @@ class TarefaGrande(unittest.TestCase):
 
     def test_checklist_mede_antes_de_perguntar(self):
         self.assertLess(SKILL.index("1b. **Medir o tamanho**"), SKILL.index("2. **Profundidade + perguntas**"))
+
+
+class Fronteira(unittest.TestCase):
+    def test_descricao_manda_ideia_solta_para_a_sw_explore_ideas(self):
+        self.assertNotIn('"bora pensar nessa ideia"', SKILL)
+        self.assertIn("ideia ainda solta, sem algo definido para construir", SKILL)
+        self.assertIn("(sw-explore-ideas)", SKILL)
+
+    def test_recebe_o_documento_de_ideia_sem_repetir_perguntas(self):
+        for trecho in ("**Veio da sw-explore-ideas?**", "não repita as perguntas",
+                       "sem algo definido para construir, ofereça a `sw-explore-ideas`"):
+            self.assertIn(trecho, SKILL)

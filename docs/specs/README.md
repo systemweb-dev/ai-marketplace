@@ -7,6 +7,7 @@ Tabela gerada por `scripts/dossie.py indice` — não edite à mão.
 | Trabalho | Estado | Criado | Tem |
 |---|---|---|---|
 | [sw-study-buddy figura passo a passo](2026-12-19-sw-study-buddy-figura-passo-a-passo/spec.md) | ⚪ concluído | 2026-12-19 | plano 6/6 |
+| [sw-explore-ideas explorar ideias a fundo](2026-12-19-sw-explore-ideas-explorar-ideias-a-fundo/spec.md) | ⚪ concluído | 2026-12-19 | plano 6/6 |
 | [sw-study-buddy ilustração livre com checagem](2026-12-18-sw-study-buddy-ilustracao-livre-com-checagem/spec.md) | ⚪ concluído | 2026-12-18 | plano 5/5, 1 ref |
 | [sw-study-buddy formatos novos de figura](2026-12-18-sw-study-buddy-formatos-novos-de-figura/spec.md) | ⚪ concluído | 2026-12-18 | plano 6/6 |
 | [sw-study-buddy figuras ricas e variadas](2026-12-18-sw-study-buddy-figuras-ricas-e-variadas/spec.md) | ⚪ concluído | 2026-12-18 | mapa 4/4 |

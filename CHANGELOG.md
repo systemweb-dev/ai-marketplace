@@ -8,6 +8,8 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
 ## [Não publicado]
 
 ### Alterado
+- **sw-explore-ideas 0.1.0** (nova) — explora uma ideia a fundo em rodadas com pesquisa na web e uma pergunta por vez, guarda tudo num documento (`docs/ideas/` no projeto ou `~/ideas/` para ideia solta) e passa para a sw-brainstorming quando vira algo para construir.
+- **sw-brainstorming 0.11.0** — fronteira com a sw-explore-ideas: ideia solta vai para ela; ao receber o documento de ideia, não repete as perguntas.
 - **sw-study-buddy 0.10.0** — tabela com estilo: toda `<table>` do conteúdo sai num cartão e, no celular, cada linha vira um bloco com o nome da coluna; bloco novo "macete" (um cartão por ideia, com o selo da letra) para siglas e pergunta/resposta.
 - **sw-study-buddy 0.9.0** — figura passo a passo: toda figura (e a cena que o agente marcar) ganha "▶ passo a passo" com uma frase por passo, o futuro apagado e o atual em destaque, setas do teclado e leitor de tela; na impressão e no PDF a figura sai inteira.
 - **sw-study-buddy 0.8.0** — seis formatos novos de figura, todos na vertical e legíveis no celular: sequência entre atores, ciclo, linha do tempo, pilha/fila, comparação antes/depois e árvore; o texto é quebrado e cortado pela largura real do cartão, com aviso.
