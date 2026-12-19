@@ -149,12 +149,16 @@ Para quando a pessoa quer dominar um tema de forma estruturada, partindo da base
    objeto com `sub`, `icone`, `papel` e `nota`: use-os, é o que faz a figura explicar sozinha. Uma por conceito que
    pede, no máximo uma por seção `<h3>`, e nunca como enfeite: definição simples ou repetição do código não ganham
    figura. Formato, ícones e papéis em `references/blocos.md` ("Figura"); figura inválida vira aviso no terminal.
+   Toda figura ganha **▶ passo a passo** na página: ponha em `"passos"` uma frase curta por passo (o que acontece
+   ali, não o rótulo de novo); sem ela, a frase sai do rótulo e do `sub`.
 
    **Cena quando há metáfora.** Se o conceito fica claro como uma coisa do mundo (o event loop como restaurante, a
    fila como balcão, o cache como geladeira), desenhe uma cena: `<figure data-cena data-legenda="…"><svg
    viewBox="…">…</svg></figure>`, com as classes e os ícones do kit em `references/blocos.md` ("Cena"). Vale
    no máximo uma por tópico, dentro do limite de uma figura por seção. O build confere no Chrome e recusa texto sobreposto, fora
    da caixa, fora da borda ou pequeno no celular: leia o motivo no terminal, corrija e rode de novo.
+   Para a cena andar no ▶, marque cada elemento com `data-passo="1"`, `"2"`… e ponha na figure
+   `data-passos='["…","…"]'`, uma frase por passo; sem marcação ela fica parada.
 
 5. **Atualize o progresso e a retenção.** Ao concluir um tópico, marque seu `status` como `done` no `meta.json` e regenere a página; anote em `progresso.md` o que foi visto e os pontos fracos; e registre a retenção (com acompanhamento ativo): `review.py --action add --topic <N> --concept "<conceito central do tópico>" --pergunta "<pergunta curta>" --resposta "<resposta em 1-2 frases>"` (agenda a revisão de 1 dia; a pergunta e a resposta viram o cartão do painel) + `review.py --action activity --xp 10 --nota "Tópico <NN> concluído"` (streak, XP e a linha do dia no Diário). Termos novos do tópico (1–3) vão pro `glossario.json` e você regenera a ficha de glossário.
 

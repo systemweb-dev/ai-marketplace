@@ -171,6 +171,17 @@ BLOCKS = r"""
   .fig{margin:24px 0;padding:20px;border:1px solid var(--line);border-radius:20px;background:var(--surface);overflow-x:auto;}
   .fig svg{display:block;margin:0 auto;max-width:100%;height:auto;}
   .fig figcaption{margin-top:12px;text-align:center;font:600 14px/1.4 var(--display);color:var(--ink-soft);}
+  .fig [data-passo]{transition:opacity .25s;}
+  .fig .fp-futuro{opacity:.15;}
+  .fig .fp-atual{filter:drop-shadow(0 0 6px color-mix(in oklab,var(--accent),transparent 45%));}
+  .fig-passos{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:12px;}
+  .fig-passos button{font:700 14px/1 var(--display);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;}
+  .fig-passos button:disabled{opacity:.4;cursor:default;}
+  .fig-passos .fp-ctl:not([hidden]){display:inline-flex;align-items:center;gap:8px;}
+  .fig-passos .fp-n{font:700 13px/1 var(--display);color:var(--muted);min-width:3ch;text-align:center;}
+  .fig-passos .fp-frase{flex-basis:100%;margin:0;text-align:center;font:500 15px/1.45 var(--display);color:var(--ink);}
+  .fig-passos .fp-frase:empty{display:none;}
+  @media print{.fig-passos{display:none;}.fig .fp-futuro{opacity:1;}}
   .fig-erro{margin:24px 0;padding:14px 18px;border:1px dashed var(--line);border-radius:14px;color:var(--ink-soft);font:500 14px/1.4 var(--display);}
   .fig-cena svg{font-family:var(--display);}
   .fig-cena .rotulo{font-size:15px;font-weight:800;fill:var(--ink);}
@@ -193,6 +204,23 @@ JS = (
     "</script>\n"
     "<script>let _lm=null;setInterval(async()=>{try{const r=await fetch(location.pathname,{method:'HEAD',cache:'no-store'});"
     "const lm=r.headers.get('Last-Modified');if(_lm&&lm&&lm!==_lm)location.reload();_lm=lm;}catch(e){}},1500);</script>"
+    "<script>document.querySelectorAll('.fig[data-passos]').forEach(f=>{let fr;try{fr=JSON.parse(f.dataset.passos)}catch(e){return}"
+    "const n=fr.length,gs=[...f.querySelectorAll('[data-passo]')],b=document.createElement('div');b.className='fig-passos';"
+    "b.innerHTML='<button type=\"button\" class=\"fp-ini\">\\u25b6 passo a passo</button><span class=\"fp-ctl\" hidden>"
+    "<button type=\"button\" class=\"fp-ant\" aria-label=\"passo anterior\">\\u25c0</button><span class=\"fp-n\"></span>"
+    "<button type=\"button\" class=\"fp-prox\" aria-label=\"pr\\u00f3ximo passo\">\\u25b6</button>"
+    "<button type=\"button\" class=\"fp-sair\" aria-label=\"mostrar a figura inteira\">\\u2715</button></span>"
+    "<p class=\"fp-frase\" aria-live=\"polite\"></p>';f.append(b);const q=s=>b.querySelector(s);let at=0;"
+    "const vai=i=>{at=Math.max(1,Math.min(n,i));gs.forEach(g=>{const p=+g.dataset.passo;g.classList.toggle('fp-futuro',p>at);"
+    "g.classList.toggle('fp-atual',p===at)});q('.fp-n').textContent=at+'/'+n;q('.fp-frase').textContent=fr[at-1];"
+    "q('.fp-ini').hidden=true;q('.fp-ctl').hidden=false;q('.fp-ant').disabled=at===1;q('.fp-prox').disabled=at===n};"
+    "const sai=()=>{at=0;gs.forEach(g=>g.classList.remove('fp-futuro','fp-atual'));q('.fp-frase').textContent='';"
+    "q('.fp-ctl').hidden=true;q('.fp-ini').hidden=false;q('.fp-ini').focus()};"
+    # O botão clicado some ou fica desativado: o foco vai para o próximo controle, ou para a figura, e as setas seguem.
+    "q('.fp-ini').onclick=()=>{vai(1);q('.fp-prox').focus()};q('.fp-ant').onclick=()=>{vai(at-1);(at===1?f:q('.fp-ant')).focus()};"
+    "q('.fp-prox').onclick=()=>{vai(at+1);(at===n?f:q('.fp-prox')).focus()};q('.fp-sair').onclick=sai;"
+    "f.tabIndex=0;f.addEventListener('keydown',e=>{if(!at)return;if(e.key==='ArrowRight')vai(at+1);"
+    "else if(e.key==='ArrowLeft')vai(at-1);else if(e.key==='Escape')sai();else return;e.preventDefault()})});</script>"
 )
 
 

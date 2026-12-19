@@ -5,7 +5,8 @@ Usam as peças do figura.py: o cartão, a seta, o texto e as cores de papel. Tex
 """
 import math
 
-from figura import FONTE, FONTE_SUB, PAD, PAPEIS, _altura, _cartao, _medida, _miolo, _no, _seta, _svg, _texto
+from figura import (FONTE, FONTE_SUB, PAD, PAPEIS, _altura, _cartao, _frase, _medida, _miolo, _no, _passo, _seta, _svg,
+                    _texto)
 
 LARGURA = 400  # no celular sobram ~300 px: 12 px × 300/400 = 9 px, o mínimo da cena (fatia 2)
 TEXTO_MIN_ICONE = 110  # com menos espaço para o texto, o ícone sai do cartão
@@ -103,13 +104,13 @@ def _sequencia(spec, avisos):
         y, lado = topo + 30 + passo * i, 1 if para > de else -1
         seta = _seta(f"M{xs[de] + 4 * lado:g} {y + 10:g}H{xs[para] - 6 * lado:g}",
                      "var(--muted)" if m.get("volta") else "var(--r-in)")
-        corpo.append(seta.replace("<path ", '<path stroke-dasharray="6 5" ', 1) if m.get("volta") else seta)
+        seta = seta.replace("<path ", '<path stroke-dasharray="6 5" ', 1) if m.get("volta") else seta
         # Cada mensagem tem a própria linha: o rótulo usa a largura toda, centrado na seta até onde der.
         texto = _escrito(m["rotulo"], f"o rotulo da mensagem {i + 1}")
         rotulo = _caber(f"{i + 1}. {texto}", FONTE_SUB, largura - 2 * PAD, avisos, texto)
         metade = _medida(rotulo) * FONTE_SUB / 2
         meio = min(max((xs[de] + xs[para]) / 2, PAD + metade), largura - PAD - metade)
-        corpo.append(_texto(meio, y, [rotulo], FONTE_SUB, "var(--ink)", 600, ancora="middle"))
+        corpo.append(_passo(i + 1, texto, seta + _texto(meio, y, [rotulo], FONTE_SUB, "var(--ink)", 600, ancora="middle")))
     return _svg(largura, fim + PAD, "".join(corpo), spec.get("legenda", ""))
 
 
@@ -137,8 +138,9 @@ def _ciclo(spec, avisos):
             d = f"M{ida:g} {ya + h / 2:g}H{volta:g}"
         else:  # com número ímpar, o último da esquerda sobe pelo vão vazio e vira para o primeiro
             d = f"M{xa + w / 2:g} {ya - 4:g}V{yb + h / 2:g}H{xb - 4:g}"
-        corpo.append(_seta(d))
-    corpo += [_cartao(x, yy, w, h, no, no["rotulo"] == spec.get("destaque")) for (x, yy), no in zip(pos, nos)]
+        corpo.append(_passo(i + 1, _frase(nos[i]), _seta(d)))
+    corpo += [_passo(i + 1, _frase(no), _cartao(x, yy, w, h, no, no["rotulo"] == spec.get("destaque")))
+              for i, ((x, yy), no) in enumerate(zip(pos, nos))]
     if centro:
         rotulo = _caber(centro, 13, vao_x - 16, avisos, centro)
         meio = PAD + (k * (h + vao_y) - vao_y) / 2
@@ -165,14 +167,14 @@ def _linha_do_tempo(spec, avisos):
     ys = [PAD + i * (h + vao) for i in range(len(nos))]
     corpo = [f'<line x1="{trilho:g}" y1="{ys[0] + h / 2:g}" x2="{trilho:g}" y2="{ys[-1] + h / 2:g}" '
              f'stroke="var(--line)" stroke-width="2"/>']
-    for q, no, y in zip(quando, nos, ys):
+    for i, (q, no, y) in enumerate(zip(quando, nos, ys)):
         meio = y + h / 2
-        corpo.append(f'<g class="fig-quando"><rect x="{PAD}" y="{meio - 12:g}" width="{larg_p:g}" height="24" rx="12" '
+        corpo.append(_passo(i + 1, _frase(no), f'<g class="fig-quando"><rect x="{PAD}" y="{meio - 12:g}" width="{larg_p:g}" height="24" rx="12" '
                      f'fill="color-mix(in oklab,{no["cor"]},transparent 84%)"/>'
-                     + _texto(PAD + 10, meio + 4, [q], FONTE_SUB, no["cor"], 800) + "</g>")
-        corpo.append(f'<circle cx="{trilho:g}" cy="{meio:g}" r="6" fill="var(--surface)" stroke="{no["cor"]}" '
-                     f'stroke-width="3"/>')
-        corpo.append(_cartao(x, y, w, h, no, no["rotulo"] == spec.get("destaque")))
+                     + _texto(PAD + 10, meio + 4, [q], FONTE_SUB, no["cor"], 800) + "</g>"
+                     + f'<circle cx="{trilho:g}" cy="{meio:g}" r="6" fill="var(--surface)" stroke="{no["cor"]}" '
+                       f'stroke-width="3"/>'
+                     + _cartao(x, y, w, h, no, no["rotulo"] == spec.get("destaque"))))
     return _svg(x + w + PAD, ys[-1] + h + PAD, "".join(corpo), spec.get("legenda", ""))
 
 
@@ -203,7 +205,12 @@ def _pilha(spec, avisos):
                  _seta(f"M{meio:g} {fundo + 40:g}V{fundo + 4:g}", "var(--r-in)"),
                  _texto(meio + 10, fundo + 30, ["entra"], 11, "var(--r-in)", 700)]
         altura = fundo + 44 + PAD
-    corpo += [_cartao(x, y, w, h, no, no["rotulo"] == spec.get("destaque")) for y, no in zip(ys, nos)]
+
+    def ordem(i, no):  # pilha: o de baixo entrou primeiro; fila: a frente entrou primeiro
+        return (len(nos) - i, f"push: {no['rotulo']}") if modo == "pilha" else (i + 1, f"entra: {no['rotulo']}")
+
+    corpo += [_passo(*ordem(i, no), _cartao(x, y, w, h, no, no["rotulo"] == spec.get("destaque")))
+              for i, (y, no) in enumerate(zip(ys, nos))]
     return _svg(x + w + 10 + PAD, altura, "".join(corpo), spec.get("legenda", ""))
 
 
@@ -219,16 +226,16 @@ def _comparacao(spec, avisos):
     w = min(max(120, max(_miolo(no) for g in grupos for no in g)), (LARGURA - 2 * PAD - vao) / 2)
     grupos = [[_encaixar(no, w, avisos) for no in g] for g in grupos]
     h, topo = _altura([no for g in grupos for no in g]), PAD + 30
-    corpo = []
-    for j, (c, p, g) in enumerate(zip(colunas, papeis, grupos)):
+    corpo, titulos = [], [_escrito(c["titulo"], "titulo da coluna") for c in colunas]
+    for j, (titulo, p, g) in enumerate(zip(titulos, papeis, grupos)):
         x, cor = PAD + j * (w + vao), PAPEIS.get(p, "var(--accent)")
-        titulo = _escrito(c["titulo"], "titulo da coluna")
-        corpo.append(_texto(x, PAD + 12, [_caber(titulo.upper(), FONTE_SUB, w, avisos, titulo)], FONTE_SUB, cor, 800)
-                     + f'<rect x="{x:g}" y="{PAD + 20}" width="{w:g}" height="3" rx="1.5" fill="{cor}"/>')
-        corpo += [_cartao(x, topo + i * (h + 10), w, h, no, no["rotulo"] == spec.get("destaque"))
-                  for i, no in enumerate(g)]
+        coluna = (_texto(x, PAD + 12, [_caber(titulo.upper(), FONTE_SUB, w, avisos, titulo)], FONTE_SUB, cor, 800)
+                  + f'<rect x="{x:g}" y="{PAD + 20}" width="{w:g}" height="3" rx="1.5" fill="{cor}"/>')
+        coluna += "".join(_cartao(x, topo + i * (h + 10), w, h, no, no["rotulo"] == spec.get("destaque"))
+                          for i, no in enumerate(g))
+        corpo.append(_passo(j + 1, titulo, coluna))
     base = topo + max(map(len, grupos)) * (h + 10) - 10
-    corpo.append(_seta(f"M{PAD + w + 8:g} {(topo + base) / 2:g}H{PAD + w + vao - 8:g}"))
+    corpo.append(_passo(2, titulos[1], _seta(f"M{PAD + w + 8:g} {(topo + base) / 2:g}H{PAD + w + vao - 8:g}")))
     return _svg(2 * PAD + 2 * w + vao, base + PAD, "".join(corpo), spec.get("legenda", ""))
 
 
@@ -261,9 +268,9 @@ def _arvore(spec, avisos):
         x = PAD + nivel * RECUO
         if pai is not None:  # desce rente ao pai, à esquerda dos irmãos, e vira para o filho
             xp = PAD + nos[pai][1] * RECUO + 14
-            galhos.append(f'<path class="fig-galho" d="M{xp:g} {ys[pai] + h:g}V{ys[i] + h / 2:g}H{x:g}" fill="none" '
-                          f'stroke="var(--line)" stroke-width="2"/>')
-        cartoes.append(_cartao(x, ys[i], w, h, no, no["rotulo"] == spec.get("destaque")))
+            galhos.append(_passo(i + 1, _frase(no), f'<path class="fig-galho" d="M{xp:g} {ys[pai] + h:g}V{ys[i] + h / 2:g}'
+                                 f'H{x:g}" fill="none" stroke="var(--line)" stroke-width="2"/>'))
+        cartoes.append(_passo(i + 1, _frase(no), _cartao(x, ys[i], w, h, no, no["rotulo"] == spec.get("destaque"))))
         direita = max(direita, x + w)
     return _svg(direita + PAD, ys[-1] + h + PAD, "".join(galhos + cartoes), spec.get("legenda", ""))
 

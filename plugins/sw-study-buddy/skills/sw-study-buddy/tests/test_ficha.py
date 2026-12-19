@@ -1,3 +1,4 @@
+import re
 import json
 import os
 import subprocess
@@ -119,5 +120,5 @@ def test_ficha_com_marcador_sai_com_a_figura_e_aviso_no_stderr(tmp_path, capsys)
     build_ficha.build("explicar", "Fluxo", frag, str(tmp_path), "", "#2f6bf0")
     # Assert
     p = _ler(tmp_path, "explicacoes", "fluxo.html")
-    assert '<figure class="fig"><svg' in p and "figura inválida: tipo desconhecido: pizza" in p
+    assert re.search(r'<figure class="fig"[^>]*><svg', p) and "figura inválida: tipo desconhecido: pizza" in p
     assert "figura: tipo desconhecido: pizza" in capsys.readouterr().err

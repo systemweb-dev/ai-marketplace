@@ -131,25 +131,27 @@ SVG desenhado por você, no estilo das figuras, quando há uma metáfora boa. Re
   `marker-end="url(#ponta)"` ou `url(#ponta-in)`; sombra `filter="url(#sombra)"`. O build injeta só o que você usar;
 - todo texto dentro da caixa onde começa (`rect`, `circle`, `ellipse` ou `polygon`; `path` não conta como caixa),
   sem encostar em outro texto: a linha seguinte vai pelo menos 14 px abaixo (rótulo 15 e sub 12).
+- passo a passo (opcional): `data-passo="1"`, `"2"`… em cada elemento e `data-passos='["…"]'` na figure, uma frase
+  por passo, de 1 a N sem pular número;
 
 ```html
-<figure data-cena data-legenda="Event loop: garçom, cozinha e balcão"><svg viewBox="0 0 350 300">
-  <rect x="10" y="10" width="150" height="170" class="zona" style="--cor:var(--r-in)" filter="url(#sombra)"/>
-  <text x="22" y="32" class="titulo-zona" style="--cor:var(--r-in)">PILHA · O GARÇOM</text>
-  <rect x="28" y="50" width="114" height="30" rx="8" class="cartao"/><text x="85" y="70" text-anchor="middle" class="mono">log()</text>
-  <rect x="28" y="88" width="114" height="30" rx="8" class="cartao"/><text x="85" y="108" text-anchor="middle" class="mono">main()</text>
-  <text x="22" y="168" class="sub">1 coisa por vez</text>
-  <rect x="180" y="10" width="160" height="170" class="zona" style="--cor:var(--r-dado)" filter="url(#sombra)"/>
-  <text x="192" y="32" class="titulo-zona" style="--cor:var(--r-dado)">COZINHA · LIBUV</text>
-  <use href="#ic-relogio" x="192" y="50" width="22" height="22" style="color:var(--r-dado)"/>
-  <text x="220" y="66" class="mono">setTimeout</text>
-  <use href="#ic-nuvem" x="192" y="90" width="22" height="22" style="color:var(--r-dado)"/>
-  <text x="220" y="106" class="mono">fetch()</text>
-  <path d="M152 70H176" class="seta" marker-end="url(#ponta)"/>
-  <rect x="10" y="210" width="330" height="80" class="zona" style="--cor:var(--r-out)" filter="url(#sombra)"/>
-  <text x="22" y="232" class="titulo-zona" style="--cor:var(--r-out)">BALCÃO · FILA DE CALLBACKS</text>
-  <text x="22" y="270" class="mono">cb timer → cb fetch</text>
-  <path d="M260 182V206" class="seta" marker-end="url(#ponta)"/>
+<figure data-cena data-legenda="Event loop: garçom, cozinha e balcão" data-passos='["O garçom (a pilha) atende uma chamada por vez.","O que demora vai para a cozinha e o garçom segue.","Pronto, o callback espera no balcão até a pilha esvaziar."]'><svg viewBox="0 0 350 300">
+  <rect data-passo="1" x="10" y="10" width="150" height="170" class="zona" style="--cor:var(--r-in)" filter="url(#sombra)"/>
+  <text data-passo="1" x="22" y="32" class="titulo-zona" style="--cor:var(--r-in)">PILHA · O GARÇOM</text>
+  <rect data-passo="1" x="28" y="50" width="114" height="30" rx="8" class="cartao"/><text data-passo="1" x="85" y="70" text-anchor="middle" class="mono">log()</text>
+  <rect data-passo="1" x="28" y="88" width="114" height="30" rx="8" class="cartao"/><text data-passo="1" x="85" y="108" text-anchor="middle" class="mono">main()</text>
+  <text data-passo="1" x="22" y="168" class="sub">1 coisa por vez</text>
+  <rect data-passo="2" x="180" y="10" width="160" height="170" class="zona" style="--cor:var(--r-dado)" filter="url(#sombra)"/>
+  <text data-passo="2" x="192" y="32" class="titulo-zona" style="--cor:var(--r-dado)">COZINHA · LIBUV</text>
+  <use data-passo="2" href="#ic-relogio" x="192" y="50" width="22" height="22" style="color:var(--r-dado)"/>
+  <text data-passo="2" x="220" y="66" class="mono">setTimeout</text>
+  <use data-passo="2" href="#ic-nuvem" x="192" y="90" width="22" height="22" style="color:var(--r-dado)"/>
+  <text data-passo="2" x="220" y="106" class="mono">fetch()</text>
+  <path data-passo="2" d="M152 70H176" class="seta" marker-end="url(#ponta)"/>
+  <rect data-passo="3" x="10" y="210" width="330" height="80" class="zona" style="--cor:var(--r-out)" filter="url(#sombra)"/>
+  <text data-passo="3" x="22" y="232" class="titulo-zona" style="--cor:var(--r-out)">BALCÃO · FILA DE CALLBACKS</text>
+  <text data-passo="3" x="22" y="270" class="mono">cb timer → cb fetch</text>
+  <path data-passo="3" d="M260 182V206" class="seta" marker-end="url(#ponta)"/>
 </svg></figure>
 ```
 
@@ -158,6 +160,11 @@ SVG desenhado por você, no estilo das figuras, quando há uma metáfora boa. Re
 Marcador no fragmento; o build troca pelo SVG no estilo livro ilustrado. JSON em aspas simples no atributo (apóstrofo
 no texto vira `&#39;`). `legenda` é opcional e vira o `<figcaption>`; `destaque` (o `rotulo` de um item) ganha borda
 grossa.
+
+**Passo a passo.** Toda figura ganha "▶ passo a passo" na página: cada nó (fluxo, camadas, linha do tempo, ciclo,
+árvore), mensagem (sequência), variável (memória), item na ordem em que entrou (pilha) ou coluna (comparação) é um
+passo. `"passos":["…"]` dá a frase de cada um, na ordem; sem ela, a frase é o rótulo e o `sub`. Na impressão e no PDF,
+a figura sai inteira.
 
 Cada item é um texto curto ou um objeto:
 - `rotulo` (obrigatório, até ~18 caracteres por linha; mais quebra em 2);
@@ -169,7 +176,7 @@ Cada item é um texto curto ou um objeto:
 
 Fluxo (2 a 6 passos, numerados, de cima para baixo):
 ```html
-<figure data-figura='{"tipo":"fluxo","legenda":"Request até a resposta","destaque":"Middleware","nos":[{"rotulo":"Request","sub":"chega do navegador","icone":"carta","papel":"entrada","nota":"GET /pedidos"},{"rotulo":"Middleware","sub":"confere o login","icone":"escudo","papel":"processo","nota":"sem token? 401"},{"rotulo":"Controller","icone":"codigo","papel":"processo"},{"rotulo":"Resposta","sub":"volta em JSON","icone":"ok","papel":"saida"}]}'></figure>
+<figure data-figura='{"tipo":"fluxo","legenda":"Request até a resposta","destaque":"Middleware","passos":["A request chega pela rota GET /pedidos.","O middleware confere o login antes de tudo.","O controller busca os pedidos.","A resposta volta em JSON."],"nos":[{"rotulo":"Request","sub":"chega do navegador","icone":"carta","papel":"entrada","nota":"GET /pedidos"},{"rotulo":"Middleware","sub":"confere o login","icone":"escudo","papel":"processo","nota":"sem token? 401"},{"rotulo":"Controller","icone":"codigo","papel":"processo"},{"rotulo":"Resposta","sub":"volta em JSON","icone":"ok","papel":"saida"}]}'></figure>
 ```
 
 Memória (1 a 6 variáveis apontando para 1 a 6 valores; o valor apontado por mais de uma ganha o selo "N referências"):

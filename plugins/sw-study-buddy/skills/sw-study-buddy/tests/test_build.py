@@ -1,3 +1,4 @@
+import re
 import json
 
 import build_study_page
@@ -68,7 +69,7 @@ def test_topico_com_marcador_sai_com_a_figura(tema):
     build_study_page.build(str(tema))
     # Assert
     p = (tema / "topico-1.html").read_text(encoding="utf-8")
-    assert '<figure class="fig"><svg' in p and "data-figura" not in p
+    assert re.search(r'<figure class="fig"[^>]*><svg', p) and "data-figura" not in p
 
 
 def test_sem_marcador_nada_muda(tema, monkeypatch):
@@ -95,3 +96,14 @@ def test_topico_com_cena_sai_com_a_ilustracao(tema, monkeypatch):
     # Assert
     p = (tema / "topico-1.html").read_text(encoding="utf-8")
     assert '<figure class="fig fig-cena"><svg' in p and "data-cena" not in p
+
+
+def test_pagina_gerada_traz_o_player_e_a_impressao_da_figura(tema):
+    # Arrange
+    (tema / "topicos").mkdir()
+    (tema / "topicos" / "01.html").write_text(FIG, encoding="utf-8")
+    # Act
+    build_study_page.build(str(tema))
+    # Assert
+    p = (tema / "topico-1.html").read_text(encoding="utf-8")
+    assert "data-passos=" in p and ".fig[data-passos]" in p and "@media print{.fig-passos{display:none;}" in p

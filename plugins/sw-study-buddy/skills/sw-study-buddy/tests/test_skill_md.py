@@ -1,4 +1,5 @@
 """O que a SKILL.md e o blocos.md prometem sobre figuras."""
+import re
 from pathlib import Path
 
 import figura
@@ -42,3 +43,14 @@ def test_skill_e_blocos_ensinam_a_cena(monkeypatch):
     # Assert
     assert "**Cena quando há metáfora.**" in SKILL and "no máximo uma por tópico" in SKILL
     assert "<figure data-cena" in BLOCOS and avisos == []
+
+
+def test_skill_e_blocos_ensinam_o_passo_a_passo(monkeypatch):
+    # Arrange
+    import cena
+    monkeypatch.setattr(cena, "checar_svg", lambda svg: [])
+    # Act
+    saida, avisos = figura.expandir(BLOCOS)
+    # Assert
+    assert '"passos":[' in BLOCOS and 'data-passo="1"' in BLOCOS and "▶ passo a passo" in SKILL
+    assert re.search(r'<figure class="fig fig-cena" data-passos=', saida) and avisos == []

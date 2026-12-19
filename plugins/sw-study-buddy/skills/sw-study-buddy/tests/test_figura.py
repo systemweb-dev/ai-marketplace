@@ -27,7 +27,7 @@ def test_fluxo_vira_figura_com_rotulos_legenda_e_setas():
     saida, avisos = figura.expandir(FLUXO)
     # Assert
     assert avisos == []
-    assert saida.startswith("<p>antes</p><figure class=\"fig\"><svg") and saida.endswith("<p>depois</p>")
+    assert re.match(r'<p>antes</p><figure class="fig"[^>]*><svg', saida) and saida.endswith("<p>depois</p>")
     for r in ("Request", "Middleware", "Controller", "Resposta"):
         assert f">{r}</tspan>" in saida
     assert "<figcaption>Request até a resposta</figcaption>" in saida
@@ -99,7 +99,7 @@ def test_icone_ou_papel_desconhecido_avisa_e_a_figura_sai():
     # Act
     saida, avisos = figura.expandir(texto)
     # Assert
-    assert saida.startswith('<figure class="fig"><svg') and "fig-icone" not in saida
+    assert re.match(r'<figure class="fig"[^>]*><svg', saida) and "fig-icone" not in saida
     assert [a.split(" (")[0] for a in avisos] == ["ícone desconhecido: foguete", "papel desconhecido: x"]
 
 

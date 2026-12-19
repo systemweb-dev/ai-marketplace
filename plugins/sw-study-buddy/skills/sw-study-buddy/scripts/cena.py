@@ -177,6 +177,24 @@ def _numerar(svg, n):
     return svg
 
 
+def _passos(svg, bruto, avisos):
+    """data-passos da figure montada; '' quando a cena fica parada (sem marcação, ou marcação que não fecha)."""
+    numeros = sorted({int(n) for n in re.findall(r"""\sdata-passo\s*=\s*["'](\d+)["']""", svg)})
+    if not numeros and bruto is None:
+        return ""
+    try:
+        frases = json.loads(html.unescape(bruto or ""))
+    except ValueError:
+        frases = None
+    ok = (numeros and numeros == list(range(1, len(numeros) + 1)) and isinstance(frases, list)
+          and len(frases) == len(numeros) and all(isinstance(f, str) for f in frases))
+    if not ok:
+        avisos.append("cena sem passo a passo: marque data-passo de 1 a N e ponha em data-passos uma frase por passo "
+                      f"(achei {len(numeros)} passos e {len(frases) if isinstance(frases, list) else 0} frases)")
+        return ""
+    return f" data-passos='{html.escape(json.dumps(frases, ensure_ascii=False))}'"
+
+
 def _cena(attrs_figura, corpo, avisos, checar):
     so_svg = re.fullmatch(r"\s*(<svg\b.*</svg>)\s*", corpo, re.S | re.I)
     if not so_svg:
@@ -207,8 +225,9 @@ def _cena(attrs_figura, corpo, avisos, checar):
     elif motivos:
         raise ValueError("; ".join(motivos))
     svg = _numerar(svg, next(_SEQ))
+    passos = _passos(svg, attrs_figura.get("data-passos"), avisos)
     cap = f"<figcaption>{html.escape(texto)}</figcaption>" if texto else ""
-    return f'<figure class="fig fig-cena">{svg}{cap}</figure>'
+    return f'<figure class="fig fig-cena"{passos}>{svg}{cap}</figure>'
 
 
 def expandir(texto, avisos, checar=None):

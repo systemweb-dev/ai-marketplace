@@ -96,6 +96,38 @@ def _seta(d, cor="var(--muted)"):
             f'marker-end="url(#{PONTAS[cor]})"/>')
 
 
+PASSO = re.compile(r'<g data-passo="(\d+)" data-frase="([^"]*)">')
+
+
+def _passo(n, frase, conteudo):
+    """O que aparece no passo n do ▶; a frase de reserva vai junto e o _figura a recolhe."""
+    return f'<g data-passo="{n}" data-frase="{html.escape(frase)}">{conteudo}</g>'
+
+
+def _frase(no):
+    return f'{no["rotulo"]} — {no["sub"]}' if no["sub"] else no["rotulo"]
+
+
+def _passos(svg, pedidas, avisos):
+    """O svg sem as frases de reserva e o atributo data-passos da figure ('' quando a figura não tem passo)."""
+    reserva = {}
+    for n, frase in PASSO.findall(svg):
+        reserva.setdefault(int(n), html.unescape(frase))
+    svg = PASSO.sub(r'<g data-passo="\1">', svg)
+    if not reserva:
+        return svg, ""
+    frases = [reserva[n] for n in sorted(reserva)]
+    if pedidas is not None:
+        if not isinstance(pedidas, list) or not all(isinstance(p, str) for p in pedidas):
+            avisos.append("passos precisa ser uma lista de textos: usei as frases automáticas")
+        else:
+            if len(pedidas) != len(frases):
+                avisos.append(f"passos tem {len(pedidas)} e a figura tem {len(frases)} passos: o que falta usa a "
+                              "frase automática e o que sobra fica de fora")
+            frases = pedidas[:len(frases)] + frases[len(pedidas):]
+    return svg, f" data-passos='{html.escape(json.dumps(frases, ensure_ascii=False))}'"
+
+
 def _svg(largura, altura, corpo, legenda):
     rotulo = f' aria-label="{html.escape(legenda)}"' if legenda else ""
     return (f'<svg viewBox="0 0 {largura:g} {altura:g}" width="{largura:g}" role="img"{rotulo} '
@@ -189,14 +221,14 @@ def _fluxo(spec, avisos):
              f'stroke-width="2" stroke-dasharray="4 5"/>']
     for i, (no, y, nota) in enumerate(zip(nos, ys, notas)):
         meio = y + h / 2
-        if i:
-            corpo.append(_seta(f"M{cx + w / 2:g} {y - vao + 2:g}V{y - 4:g}"))
-        corpo.append(f'<circle cx="22" cy="{meio:g}" r="13" fill="{no["cor"]}"/>'
-                     + _texto(22, meio + 5, [str(i + 1)], 13, "var(--surface)", 800, ancora="middle"))
-        corpo.append(_cartao(cx, y, w, h, no, no["rotulo"] == spec.get("destaque")))
+        partes = [_seta(f"M{cx + w / 2:g} {y - vao + 2:g}V{y - 4:g}")] if i else []
+        partes.append(f'<circle cx="22" cy="{meio:g}" r="13" fill="{no["cor"]}"/>'
+                      + _texto(22, meio + 5, [str(i + 1)], 13, "var(--surface)", 800, ancora="middle"))
+        partes.append(_cartao(cx, y, w, h, no, no["rotulo"] == spec.get("destaque")))
         if nota:
-            corpo.append(f'<path d="M{cx + w + 4:g} {meio:g}h16" stroke="var(--muted)" stroke-dasharray="3 3"/>'
-                         + _texto(xn, meio + 4 - 7 * (len(nota) - 1), nota, FONTE_NOTA, no["cor"], 700, 14))
+            partes.append(f'<path d="M{cx + w + 4:g} {meio:g}h16" stroke="var(--muted)" stroke-dasharray="3 3"/>'
+                          + _texto(xn, meio + 4 - 7 * (len(nota) - 1), nota, FONTE_NOTA, no["cor"], 700, 14))
+        corpo.append(_passo(i + 1, _frase(no), "".join(partes)))
     largura = (xn + larg_nota if larg_nota else cx + w) + PAD
     return _svg(largura, ys[-1] + h + PAD, "".join(corpo), spec.get("legenda", ""))
 
@@ -224,15 +256,18 @@ def _memoria(spec, avisos):
     y_val, y = {}, PAD + (altura - alt_dir) / 2
     for k in vals:
         y_val[k], y = y, y + hs[k] + 24
+    ordem = {n: i + 1 for i, n in enumerate(variaveis)}
+    frase = {n: f"{n} aponta para {vals[alvo]['rotulo']}" for n, alvo in variaveis.items()}
     corpo = []
     for n, alvo in variaveis.items():
         x1, y1, x2, y2 = PAD + larg_tag + 2, y_tag[n] + 22, xv - 4, y_val[alvo] + hb / 2
-        corpo.append(_seta(f"M{x1:g} {y1:g}C{x1 + 60:g} {y1:g} {x2 - 60:g} {y2:g} {x2:g} {y2:g}", "var(--r-in)"))
+        corpo.append(_passo(ordem[n], frase[n], _seta(f"M{x1:g} {y1:g}C{x1 + 60:g} {y1:g} {x2 - 60:g} {y2:g} {x2:g} {y2:g}",
+                                                      "var(--r-in)")))
     for n, y in y_tag.items():
-        corpo.append(f'<g class="fig-var"><rect x="{PAD}" y="{y:g}" width="{larg_tag:g}" height="44" rx="22" '
+        corpo.append(_passo(ordem[n], frase[n], f'<g class="fig-var"><rect x="{PAD}" y="{y:g}" width="{larg_tag:g}" height="44" rx="22" '
                      f'fill="var(--surface)" stroke="var(--line)" filter="url(#fig-sombra)"/>'
                      + _icone("etiqueta", PAD + 12, y + 11, "var(--r-in)")
-                     + _texto(PAD + 42, y + 28, [n], 16, "var(--ink)", 800) + "</g>")
+                     + _texto(PAD + 42, y + 28, [n], 16, "var(--ink)", 800) + "</g>"))
     for k, v in vals.items():
         corpo.append(_cartao(xv, y_val[k], w_val, hb, v, refs[k] > 1))
         if refs[k] > 1:
@@ -248,7 +283,7 @@ def _camadas(spec, avisos):
     _limite(spec["camadas"], 2, 7, "camadas aceita de 2 a 7 faixas")
     nos = [_no(c, avisos) for c in spec["camadas"]]
     w, h = max(360, max(map(_miolo, nos))), _altura(nos)
-    corpo = "".join(_cartao(PAD, PAD + i * (h + 10), w, h, no, no["rotulo"] == spec.get("destaque"))
+    corpo = "".join(_passo(i + 1, _frase(no), _cartao(PAD, PAD + i * (h + 10), w, h, no, no["rotulo"] == spec.get("destaque")))
                     for i, no in enumerate(nos))
     return _svg(w + 2 * PAD, len(nos) * (h + 10) - 10 + 2 * PAD, corpo, spec.get("legenda", ""))
 
@@ -272,13 +307,14 @@ def _figura(bruto, avisos):
     try:
         n = next(_SEQ)
         svg = tipos[tipo](spec, avisos).replace("fig-sombra", f"fig-sombra-{n}").replace("fig-ponta", f"fig-ponta-{n}")
+        svg, passos = _passos(svg, spec.get("passos"), avisos)
         legenda = spec.get("legenda")
         cap = f"<figcaption>{html.escape(legenda)}</figcaption>" if legenda else ""
     except KeyError as e:
         raise ValueError(f"falta o campo '{e.args[0]}'")
     except (TypeError, AttributeError):
         raise ValueError("campo com tipo errado: confira o formato em references/blocos.md")
-    return f'<figure class="fig">{svg}{cap}</figure>'
+    return f'<figure class="fig"{passos}>{svg}{cap}</figure>'
 
 
 def expandir(texto):
