@@ -316,3 +316,16 @@ def test_aviso_repetido_sai_uma_vez_e_campo_estranho_avisa():
     # Assert
     assert [a.split(" (")[0].split(":")[0] for a in avisos] == ["ícone desconhecido", "sub precisa ser texto",
                                                                "nota só vale no fluxo"]
+
+
+def test_figura_expande_cena_e_tema_tem_o_kit(monkeypatch):
+    # Arrange
+    import cena
+    import theme
+    monkeypatch.setattr(cena, "checar_svg", lambda svg: [])
+    # Act
+    saida, avisos = figura.expandir('<figure data-cena><svg viewBox="0 0 10 10"><text class="rotulo">a</text></svg></figure>')
+    # Assert
+    assert avisos == [] and saida.startswith('<figure class="fig fig-cena"><svg')
+    for classe in (".rotulo", ".sub", ".nota", ".titulo-zona", ".mono", ".zona", ".cartao", ".seta"):
+        assert f".fig-cena {classe}{{" in theme.BLOCKS, classe

@@ -30,3 +30,14 @@ def test_blocos_tem_um_exemplo_valido_de_cada_tipo():
     for tipo in ("fluxo", "memoria", "camadas"):
         assert f'"tipo":"{tipo}"' in BLOCOS
     assert avisos == []
+
+
+def test_skill_e_blocos_ensinam_a_cena(monkeypatch):
+    # Arrange
+    import cena
+    monkeypatch.setattr(cena, "checar_svg", lambda svg: [])
+    # Act
+    _, avisos = figura.expandir(BLOCOS)
+    # Assert
+    assert "**Cena quando há metáfora.**" in SKILL and "no máximo uma por tópico" in SKILL
+    assert "<figure data-cena" in BLOCOS and avisos == []

@@ -117,6 +117,42 @@ Perguntas conceituais. Opções com `<ol class="options">` ganham marcadores A, 
 
 ---
 
+## Cena (ilustração livre)
+
+SVG desenhado por você, no estilo das figuras, quando há uma metáfora boa. Regras do kit:
+- `viewBox` obrigatório, largura até ~360 (no celular a figura tem ~300 px úteis e a letra de 11 não pode cair
+  abaixo de 9 px; a figura nunca é ampliada, então letra menor que 9 no `viewBox` reprova sempre);
+- dentro da figura da cena vai só o `<svg>`; a legenda vai em `data-legenda`, nunca num `<figcaption>`;
+- cores só por papel: `var(--r-in)`, `var(--r-proc)`, `var(--r-out)`, `var(--r-dado)`; em zona, título e nota,
+  passe a cor por `style="--cor:var(--r-in)"`;
+- classes: `rotulo` (15, negrito), `sub` (12), `nota` (11, na `--cor`), `titulo-zona` (11, caixa alta, na
+  `--cor`), `mono` (código), `zona` (área com borda da `--cor`), `cartao`, `seta`;
+- ícones da figura por `<use href="#ic-<nome>" x y width="22" height="22" style="color:var(--r-in)"/>`; pontas
+  `marker-end="url(#ponta)"` ou `url(#ponta-in)`; sombra `filter="url(#sombra)"`. O build injeta só o que você usar;
+- todo texto dentro da caixa onde começa (`rect`, `circle`, `ellipse` ou `polygon`; `path` não conta como caixa),
+  sem encostar em outro texto: a linha seguinte vai pelo menos 14 px abaixo (rótulo 15 e sub 12).
+
+```html
+<figure data-cena data-legenda="Event loop: garçom, cozinha e balcão"><svg viewBox="0 0 350 300">
+  <rect x="10" y="10" width="150" height="170" class="zona" style="--cor:var(--r-in)" filter="url(#sombra)"/>
+  <text x="22" y="32" class="titulo-zona" style="--cor:var(--r-in)">PILHA · O GARÇOM</text>
+  <rect x="28" y="50" width="114" height="30" rx="8" class="cartao"/><text x="85" y="70" text-anchor="middle" class="mono">log()</text>
+  <rect x="28" y="88" width="114" height="30" rx="8" class="cartao"/><text x="85" y="108" text-anchor="middle" class="mono">main()</text>
+  <text x="22" y="168" class="sub">1 coisa por vez</text>
+  <rect x="180" y="10" width="160" height="170" class="zona" style="--cor:var(--r-dado)" filter="url(#sombra)"/>
+  <text x="192" y="32" class="titulo-zona" style="--cor:var(--r-dado)">COZINHA · LIBUV</text>
+  <use href="#ic-relogio" x="192" y="50" width="22" height="22" style="color:var(--r-dado)"/>
+  <text x="220" y="66" class="mono">setTimeout</text>
+  <use href="#ic-nuvem" x="192" y="90" width="22" height="22" style="color:var(--r-dado)"/>
+  <text x="220" y="106" class="mono">fetch()</text>
+  <path d="M152 70H176" class="seta" marker-end="url(#ponta)"/>
+  <rect x="10" y="210" width="330" height="80" class="zona" style="--cor:var(--r-out)" filter="url(#sombra)"/>
+  <text x="22" y="232" class="titulo-zona" style="--cor:var(--r-out)">BALCÃO · FILA DE CALLBACKS</text>
+  <text x="22" y="270" class="mono">cb timer → cb fetch</text>
+  <path d="M260 182V206" class="seta" marker-end="url(#ponta)"/>
+</svg></figure>
+```
+
 ## Figura (fluxo, memória, camadas)
 
 Marcador no fragmento; o build troca pelo SVG no estilo livro ilustrado. JSON em aspas simples no atributo (apóstrofo

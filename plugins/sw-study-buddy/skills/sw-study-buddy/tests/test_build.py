@@ -81,3 +81,17 @@ def test_sem_marcador_nada_muda(tema, monkeypatch):
     build_study_page.build(str(tema))
     # Assert
     assert (tema / "topico-1.html").read_bytes() == com_figura
+
+
+def test_topico_com_cena_sai_com_a_ilustracao(tema, monkeypatch):
+    # Arrange
+    import cena
+    monkeypatch.setattr(cena, "checar_svg", lambda svg: [])
+    (tema / "topicos").mkdir()
+    (tema / "topicos" / "01.html").write_text(
+        '<figure data-cena data-legenda="x"><svg viewBox="0 0 10 10"><text>a</text></svg></figure>', encoding="utf-8")
+    # Act
+    build_study_page.build(str(tema))
+    # Assert
+    p = (tema / "topico-1.html").read_text(encoding="utf-8")
+    assert '<figure class="fig fig-cena"><svg' in p and "data-cena" not in p

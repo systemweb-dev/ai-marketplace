@@ -172,6 +172,15 @@ BLOCKS = r"""
   .fig svg{display:block;margin:0 auto;max-width:100%;height:auto;}
   .fig figcaption{margin-top:12px;text-align:center;font:600 14px/1.4 var(--display);color:var(--ink-soft);}
   .fig-erro{margin:24px 0;padding:14px 18px;border:1px dashed var(--line);border-radius:14px;color:var(--ink-soft);font:500 14px/1.4 var(--display);}
+  .fig-cena svg{font-family:var(--display);}
+  .fig-cena .rotulo{font-size:15px;font-weight:800;fill:var(--ink);}
+  .fig-cena .sub{font-size:12px;font-weight:500;fill:var(--ink-soft);}
+  .fig-cena .nota{font-size:11px;font-weight:700;fill:var(--cor,var(--ink-soft));}
+  .fig-cena .titulo-zona{font-size:11px;font-weight:800;letter-spacing:.06em;fill:var(--cor,var(--accent));}
+  .fig-cena .mono{font-family:var(--code);font-size:12px;font-weight:700;fill:var(--ink);}
+  .fig-cena .zona{fill:var(--surface);stroke:color-mix(in oklab,var(--cor,var(--accent)),transparent 55%);stroke-width:1.5;rx:16px;}
+  .fig-cena .cartao{fill:var(--surface);stroke:var(--line);stroke-width:1;rx:14px;}
+  .fig-cena .seta{fill:none;stroke:var(--muted);stroke-width:2;}
 """
 
 # JS comum: highlight, troca de tema, helper de copiar-pro-chat, live-reload.

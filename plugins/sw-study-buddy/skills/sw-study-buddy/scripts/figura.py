@@ -274,6 +274,9 @@ def _figura(bruto, avisos):
 
 def expandir(texto):
     avisos = []
+    import cena  # aqui dentro: cena importa figura (os ícones)
+
+    texto = cena.expandir(texto, avisos)
 
     def troca(m):
         try:
