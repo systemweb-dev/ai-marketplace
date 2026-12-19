@@ -14,8 +14,8 @@ description: >
   "gera teste unitário", "meus testes estão bons?", "diagnostica os testes", "a suíte presta?",
   "revisa a bateria de testes", "que teste está faltando", "esse teste falha às vezes",
   "teste flaky", "a suíte está lenta", "tem teste pulado aí?". NÃO use para testar uma SKILL
-  (sw-skill-test), julgar o código de produção (sw-code-review) nem caçar código não usado
-  (sw-dead-code-scan): aqui o alvo é sempre o TESTE.
+  (sw-skill-test), julgar o código de produção (sw-code-review), caçar código não usado
+  (sw-dead-code-scan) nem testar o sistema no browser agora (sw-browser-qa): o alvo é o arquivo de TESTE.
 ---
 
 # Auto Test Generator

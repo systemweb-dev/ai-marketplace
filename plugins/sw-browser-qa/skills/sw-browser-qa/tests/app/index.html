@@ -1,0 +1,10 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Clientes</title>
+<body><h1>Clientes</h1>
+<button id="novo">Novo cliente</button>
+<form id="form" hidden><input id="nome"><button type="button" id="salvar">Salvar</button></form>
+<p id="msg"></p>
+<script>
+  novo.onclick = () => { form.hidden = false; };
+  salvar.onclick = () => { msg.textContent = nome.value ? 'Cliente salvo: ' + nome.value : 'Nome obrigatório'; };
+</script></body></html>

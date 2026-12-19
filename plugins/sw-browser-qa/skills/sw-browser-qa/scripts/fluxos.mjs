@@ -1,0 +1,75 @@
+// Lê docs/e2e/fluxos.yml e recusa o que o executor não sabe rodar.
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { dep, erro } from './deps.mjs';
+
+export const VERBOS = ['abrir', 'clicar', 'preencher', 'selecionar', 'esperar', 'tecla', 'passar', 'rolar', 'conferir'];
+const CRITERIOS = ['texto', 'seletor', 'url', 'ausente'];
+const texto = (v) => typeof v === 'string' && v.trim() !== '';
+const mapa = (v) => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0;
+const ARGUMENTO = {
+  abrir: [texto, 'um texto'], clicar: [texto, 'um texto'], passar: [texto, 'um texto'], tecla: [texto, 'um texto'],
+  preencher: [mapa, 'um mapa { seletor: valor }'], selecionar: [mapa, 'um mapa { seletor: valor }'],
+  esperar: [(v) => texto(v) || typeof v === 'number', 'um seletor ou um número'],
+  rolar: [(v) => texto(v) || typeof v === 'number', 'um seletor ou um número'],
+};
+
+function validarPasso(passo, onde) {
+  const chaves = passo && typeof passo === 'object' ? Object.keys(passo) : [];
+  if (chaves.length !== 1) return `${onde}: use exatamente um verbo (veio ${chaves.join(', ') || 'nada'})`;
+  const [verbo] = chaves;
+  if (!VERBOS.includes(verbo)) return `${onde}: verbo desconhecido "${verbo}"; use ${VERBOS.join(', ')}`;
+  if (verbo !== 'conferir') {
+    const [valido, esperado] = ARGUMENTO[verbo];
+    return valido(passo[verbo]) ? null : `${onde}: ${verbo} precisa de ${esperado}`;
+  }
+  const criterio = passo.conferir && typeof passo.conferir === 'object' ? Object.keys(passo.conferir) : [];
+  if (criterio.length !== 1 || !CRITERIOS.includes(criterio[0])) return `${onde}: conferir precisa de um de ${CRITERIOS.join(', ')}`;
+  return texto(passo.conferir[criterio[0]]) ? null : `${onde}: conferir precisa de um texto em ${criterio[0]}`;
+}
+
+export function validar(cfg) {
+  if (!cfg || typeof cfg !== 'object') return ['o arquivo está vazio ou não é um mapa'];
+  const problemas = [];
+  if (cfg.tela !== undefined && !['desktop', 'mobile', 'ambas'].includes(cfg.tela)) {
+    problemas.push(`tela: use desktop, mobile ou ambas (veio ${cfg.tela})`);
+  }
+  if (cfg.tempo !== undefined && !(typeof cfg.tempo === 'number' && cfg.tempo > 0)) {
+    problemas.push('tempo: use um número de segundos maior que zero');
+  }
+  if (!Array.isArray(cfg.fluxos) || cfg.fluxos.length === 0) problemas.push('fluxos: precisa de pelo menos um fluxo');
+  (cfg.fluxos || []).forEach((fluxo, i) => {
+    const nome = fluxo?.nome || `#${i + 1}`;
+    if (!fluxo?.nome) problemas.push(`fluxo #${i + 1}: falta nome`);
+    if (!Array.isArray(fluxo?.passos) || fluxo.passos.length === 0) return problemas.push(`fluxo ${nome}: sem passos`);
+    fluxo.passos.forEach((passo, j) => {
+      const problema = validarPasso(passo, `fluxo ${nome}, passo ${j + 1}`);
+      if (problema) problemas.push(problema);
+    });
+  });
+  return problemas;
+}
+
+export function expandir(valor, rodada) {
+  if (typeof valor === 'string') return valor.replaceAll('{{rodada}}', rodada);
+  if (Array.isArray(valor)) return valor.map((v) => expandir(v, rodada));
+  if (valor && typeof valor === 'object') {
+    return Object.fromEntries(Object.entries(valor).map(([k, v]) => [expandir(k, rodada), expandir(v, rodada)]));
+  }
+  return valor;
+}
+
+export function carregar(raiz) {
+  const arquivo = join(raiz, 'docs/e2e/fluxos.yml');
+  if (!existsSync(arquivo)) throw erro(2, `não achei ${arquivo}: crie os fluxos primeiro`);
+  const yaml = dep('yaml');
+  let cfg;
+  try {
+    cfg = yaml.parse(readFileSync(arquivo, 'utf8'));
+  } catch (e) {
+    throw erro(2, `${arquivo}: YAML inválido: ${e.message.split('\n')[0]}`);
+  }
+  const problemas = validar(cfg);
+  if (problemas.length) throw erro(2, `${arquivo}:\n- ${problemas.join('\n- ')}`);
+  return { tela: 'desktop', tempo: 10, alvos: {}, ...cfg };
+}

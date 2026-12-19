@@ -1,0 +1,11 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Entrar</title>
+<body><form id="f"><input id="email"><input id="senha" type="password"><button>Entrar</button></form>
+<script>
+  f.onsubmit = (e) => {
+    e.preventDefault();
+    if (email.value === 'qa@exemplo.com' && senha.value === 'segredo') {
+      document.cookie = 'sessao=ok; path=/';
+      location = '/area.html';
+    }
+  };
+</script></body></html>
