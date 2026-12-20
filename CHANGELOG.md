@@ -8,6 +8,7 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
 ## [Não publicado]
 
 ### Alterado
+- **sw-browser-qa 0.2.0** — opção de ver no browser: toda rodada pergunta se roda sem janela ou numa janela do Chrome (e em qual tela: desktop, celular ou ambos); com janela, os passos rodam devagar, o elemento ganha contorno antes de cada ação e o fluxo que falha fica parado no erro até o usuário fechar. Novas opções `--ver` e `--tela`.
 - **sw-browser-qa 0.1.0** (nova) — testa o sistema no browser, headless e sem abrir janela: roda os fluxos de `docs/e2e/fluxos.yml` contra o ambiente escolhido (login por sessão salva ou `.env`) e devolve relatório com prints, erros de console, rede com erro e página mais larga que a tela, no desktop e no celular.
 - **sw-auto-test 0.5.1** — fronteira com a sw-browser-qa: testar o sistema no browser agora vai para ela; aqui fica o arquivo de teste.
 - **sw-explore-ideas 0.1.0** (nova) — explora uma ideia a fundo em rodadas com pesquisa na web e uma pergunta por vez, guarda tudo num documento (`docs/ideas/` no projeto ou `~/ideas/` para ideia solta) e passa para a sw-brainstorming quando vira algo para construir.

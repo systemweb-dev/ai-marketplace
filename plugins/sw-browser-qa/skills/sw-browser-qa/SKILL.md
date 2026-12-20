@@ -1,7 +1,7 @@
 ---
 name: sw-browser-qa
 description: >-
-  Testa o sistema web no browser, headless e sem abrir janela: roda os fluxos guardados em
+  Testa o sistema web no browser, sem janela ou numa janela para o usuário assistir: roda os fluxos de
   docs/e2e/fluxos.yml (abrir, clicar, preencher, conferir) contra o ambiente que o usuário escolher e
   devolve um relatório com o que passou, o que quebrou, print do passo que falhou, erros de console e
   chamadas de rede com erro, no desktop e no celular. Sem fluxos ainda, propõe os primeiros lendo as
@@ -17,8 +17,8 @@ description: >-
 # QA no browser
 
 Testar "abrindo o Playwright" do zero toda vez gasta tempo e não deixa nada para a próxima. Esta skill guarda os
-fluxos num arquivo do projeto e roda todos do mesmo jeito: headless, sem abrir janela, na largura certa da tela, com
-um relatório que diz o que quebrou e onde.
+fluxos num arquivo do projeto e roda todos do mesmo jeito, na largura certa da tela, com um relatório que diz o que
+quebrou e onde. Roda sem janela, ou numa janela para o usuário assistir, se ele quiser.
 
 **Toda pergunta é via `AskUserQuestion`.** O script é `node <skill-dir>/scripts/qa.mjs`, chamado aqui de `QA`.
 
@@ -40,14 +40,21 @@ mudar, rode `QA validar --raiz .`.
 
 1. **Sempre pergunte o alvo** antes de rodar, mesmo que só exista um: as opções são os `alvos` do YAML e o "Other"
    aceita outro endereço. Os fluxos podem criar dados: diga isso quando o alvo não for local.
-2. Rode `QA rodar --raiz . --alvo <url>` (ou `--fluxo "<nome>"` para um só). Ele imprime a pasta do relatório e sai
-   com 0 (tudo ok), 1 (algum fluxo falhou) ou 2 (YAML, dependência ou login a resolver: a mensagem diz o quê).
-3. **Login.** O script escolhe sozinho: a sessão salva em `docs/e2e/.auth/<host>.json`; senão, usuário e senha das
+2. **Pergunte se é para ver no browser**, na mesma chamada do alvo: **Sem janela** (rápido, padrão) / **Ver no
+   browser** (abre o Chrome, só serve para quem está na frente desta máquina). Com **Ver no browser**, pergunte também
+   a tela: **Desktop** / **Celular** / **Ambos** (`--tela desktop|mobile|ambas`). Com janela, os passos rodam devagar,
+   o elemento ganha um contorno vermelho antes de cada ação, o fluxo que passa fecha sozinho e **o que falha fica
+   parado no erro até o usuário fechar a janela**: avise isso antes de rodar.
+3. Rode `QA rodar --raiz . --alvo <url>`, mais `--ver` e `--tela` se escolhidos (ou `--fluxo "<nome>"` para um só).
+   Ele imprime a pasta do relatório e sai com 0 (tudo ok), 1 (algum fluxo falhou) ou 2 (YAML, dependência ou login a
+   resolver: a mensagem diz o quê). Com `--ver`, rode em segundo plano: ele espera o usuário fechar a janela da falha.
+4. **Login.** O script escolhe sozinho: a sessão salva em `docs/e2e/.auth/<host>.json`; senão, usuário e senha das
    variáveis do bloco `login.env` (no ambiente ou no `.env` da raiz), e grava a sessão; senão sai com 2 e mostra um
    comando `npx playwright@1.65.2 codegen …`. Esse comando abre janela: **quem roda é o usuário**, nunca você.
    Mostre e espere.
-4. **Nunca abra janela.** Nada de Playwright MCP nem browser com janela "para ver melhor": o executor é headless e a
-   página tem a largura da tela (1920 px no desktop, 393 px no iPhone 15).
+5. **Sem o sim, nunca abra janela.** Janela só com **Ver no browser** escolhido nesta rodada, e sempre pelo `--ver`:
+   nada de Playwright MCP. Sem janela, a página tem 1920 px no desktop e 393 px no iPhone 15; com janela, o desktop
+   tem o tamanho da janela maximizada e o celular os 393 px.
 
 ## 4. Ler o resultado
 

@@ -36,9 +36,12 @@ function carimbo() {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
 }
 
-async function rodar(raiz, alvo, soFluxo) {
+async function rodar({ raiz, alvo, fluxo: soFluxo, tela, ver }) {
   if (!alvo) throw erro(2, 'falta --alvo <url>: pergunte ao usuário qual ambiente');
   if (!/^https?:\/\//.test(alvo)) throw erro(2, `--alvo precisa começar com http:// ou https:// (veio ${alvo})`);
+  if (tela !== undefined && !['desktop', 'mobile', 'ambas'].includes(tela)) {
+    throw erro(2, `--tela: use desktop, mobile ou ambas (veio ${tela})`);
+  }
   const cfg = carregar(raiz);
   const fluxos = soFluxo ? cfg.fluxos.filter((f) => f.nome === soFluxo) : cfg.fluxos;
   if (!fluxos.length) throw erro(2, `fluxo "${soFluxo}" não existe; existem: ${cfg.fluxos.map((f) => f.nome).join(', ')}`);
@@ -55,8 +58,9 @@ async function rodar(raiz, alvo, soFluxo) {
   }
   const tempo = cfg.tempo * 1000;
   const resultados = [];
-  const browser = await abrirBrowser().catch((e) => {
-    throw erro(2, `não consegui abrir o Chrome: ${limpar(e.message)}`);
+  const browser = await abrirBrowser(ver).catch((e) => {
+    const dica = ver ? ' (com --ver precisa de uma tela: rode sem --ver)' : '';
+    throw erro(2, `não consegui abrir o Chrome${dica}: ${limpar(e.message)}`);
   });
   let pasta;
   try {
@@ -66,8 +70,8 @@ async function rodar(raiz, alvo, soFluxo) {
     const sessao = login.arquivo || login.destino || null;
     const rodada = randomBytes(3).toString('hex');
     todos: for (const fluxo of fluxos) {
-      for (const tela of telasDe(cfg.tela)) {
-        const r = await rodarFluxo(browser, fluxo, { alvo, tela, sessao, pasta, rodada, tempo });
+      for (const t of telasDe(tela ?? cfg.tela)) {
+        const r = await rodarFluxo(browser, fluxo, { alvo, tela: t, sessao, pasta, rodada, tempo, ver });
         resultados.push(r);
         if (r.fora_do_ar) break todos;
       }
@@ -87,14 +91,15 @@ try {
   let opcoes;
   try {
     ({ positionals: [comando], values: opcoes } = parseArgs({ allowPositionals: true, options: {
-      raiz: { type: 'string', default: '.' }, alvo: { type: 'string' }, fluxo: { type: 'string' } } }));
+      raiz: { type: 'string', default: '.' }, alvo: { type: 'string' }, fluxo: { type: 'string' },
+      tela: { type: 'string' }, ver: { type: 'boolean', default: false } } }));
   } catch (e) {
     throw erro(2, e.message);
   }
   if (comando === 'preparar') preparar(opcoes.raiz);
   else if (comando === 'validar') console.log(`ok: ${carregar(opcoes.raiz).fluxos.length} fluxo(s)`);
-  else if (comando === 'rodar') process.exitCode = await rodar(opcoes.raiz, opcoes.alvo, opcoes.fluxo);
-  else throw erro(2, 'use: qa.mjs preparar|validar|rodar --raiz <projeto> [--alvo <url>] [--fluxo <nome>]');
+  else if (comando === 'rodar') process.exitCode = await rodar(opcoes);
+  else throw erro(2, 'use: qa.mjs preparar|validar|rodar --raiz <projeto> [--alvo <url>] [--fluxo <nome>] [--tela desktop|mobile|ambas] [--ver]');
 } catch (e) {
   console.error(`ERRO: ${e.message}`);
   process.exitCode = e.codigo ?? 1;

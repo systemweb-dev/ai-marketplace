@@ -117,12 +117,6 @@ test('alvo fora do ar para tudo no primeiro fluxo', async () => {
   assert.deepEqual([resultados[0].motivo, resultados[0].fora_do_ar], ['navegacao', true]);
 });
 
-test('o executor só lança headless', () => {
-  const codigo = readFileSync(join(AQUI, '..', 'scripts', 'executor.mjs'), 'utf8');
-  assert.match(codigo, /headless: true/);
-  assert.doesNotMatch(codigo, /headless:\s*false/);
-});
-
 const COM_LOGIN = `tempo: 2
 login:
   env: { usuario: E2E_USUARIO, senha: E2E_SENHA, pagina: /login.html,
@@ -202,4 +196,17 @@ test('alvo sem http e opção desconhecida saem com 2', async () => {
   assert.match(semEsquema.err, /--alvo precisa começar com http:\/\/ ou https:\/\//);
   assert.equal(opcao.status, 2);
   assert.match(opcao.err, /^ERRO: .*--fluxos/);
+});
+
+test('--tela troca a tela do YAML e valor inválido sai com 2', async () => {
+  // Arrange
+  const raiz = projeto(FLUXOS);
+  // Act
+  const r = await qa(['rodar', '--raiz', raiz, '--alvo', alvo, '--tela', 'mobile', '--fluxo', 'Cadastro']);
+  const invalida = await qa(['rodar', '--raiz', raiz, '--alvo', alvo, '--tela', 'celular']);
+  // Assert
+  const { resultados } = JSON.parse(readFileSync(join(r.out, 'resultado.json'), 'utf8'));
+  assert.deepEqual(resultados.map((x) => [x.fluxo, x.tela, x.viewport]), [['Cadastro', 'mobile', 393]]);
+  assert.equal(invalida.status, 2);
+  assert.match(invalida.err, /--tela: use desktop, mobile ou ambas/);
 });

@@ -8,8 +8,8 @@ const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const plano = (arquivo) => readFileSync(join(RAIZ, arquivo), 'utf8').split(/\s+/).join(' ');
 const SKILL = plano('SKILL.md');
 
-test('pergunta o alvo, nunca abre janela e deixa o codegen para o usuário', () => {
-  for (const trecho of ['**Sempre pergunte o alvo**', '**Nunca abra janela.**', '**quem roda é o usuário**']) {
+test('pergunta o alvo e se quer ver, só abre janela com o sim e deixa o codegen para o usuário', () => {
+  for (const trecho of ['**Sempre pergunte o alvo**', '**Pergunte se é para ver no browser**', '**Sem o sim, nunca abra janela.**', '**o que falha fica parado no erro até o usuário fechar a janela**', '**quem roda é o usuário**']) {
     assert.ok(SKILL.includes(trecho), trecho);
   }
 });
