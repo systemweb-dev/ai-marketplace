@@ -120,21 +120,22 @@ carregado, a topologia (empilhado / lado a lado / grade / assimétrico / sobrepo
 tratamento de superfície (cantos, bordas, sombras, densidade de enfeite) e o tom da cópia. É a
 trava: toda variação tem que parecer a mesma marca, lado a lado.
 
-Dois modos: **mesma identidade** (padrão, ~90%) ou **nova direção** ("refaz do zero" ou sem design system). Na dúvida, mesma identidade. O detalhe: `references/direcao.md`.
+O quanto pode mudar é o **nível** da pergunta 2 do passo 3; sem design system, é **Direção nova** sem perguntar. O detalhe: `references/direcao.md`.
 
 ### 3. Perguntas de abertura
 
-Antes de gerar, **dispare um `AskUserQuestion`** com estas perguntas numa só chamada. São sempre **3 variações**:
-não pergunte quantas.
+Antes de gerar, **dispare um `AskUserQuestion`** com estas perguntas numa só chamada. São sempre **3 variações**: não pergunte quantas.
 
 1. **Tema** — **Claro** / **Escuro** / **Ambos** (sugira **Ambos**). **Ambos** abre no claro com o toggle pronto e o
    passe de polimento fotografa os dois temas; **Claro**/**Escuro** só fixam qual abre primeiro.
-2. **Revisão do mockup antes de te mostrar?** — **Não** (padrão, mais rápido) / **Sim, um revisor de fora olha as
+2. **Quanto mudar** (só quando o projeto tem padrão visual) — **Manter o padrão** (sugerido; o piso de
+   `references/visual-moderno.md` vale, cores e fontes ficam) / **Modernizar mantendo a marca** (fica a cor principal,
+   o logo e o nome) / **Direção nova**.
+3. **Revisão do mockup antes de te mostrar?** — **Não** (padrão, mais rápido) / **Sim, um revisor de fora olha as
    fotos** (+1 a 2 min). Com Sim, veja o passo 5b.
 
-Junto, no mesmo menu, **quem usa e onde** (pergunta 4 de `references/perguntas.md`): define se a tela é densa ou
-arejada. Menu clicável, nunca pergunta em texto. Isso evita gerar painéis/variações que o usuário não
-quer e mantém o preview enxuto.
+Junto, **quem usa e onde** (pergunta 4 de `references/perguntas.md`): define densidade. O menu aceita 4 perguntas; se
+a do passo 1b também entrar, ela toma o lugar desta.
 
 ### 4. Montar o mockup (scaffold)
 
@@ -156,10 +157,11 @@ Leia também `references/piso-e-recusas.md` (o que conferir no resultado e o que
 
 **Fuja do visual de IA (obrigatório, mesmo sem abrir as references).** Cada variação parte de um **referente
 concreto do mundo do assunto** (a etiqueta de envio, o prontuário, o painel do carro, a vitrine da loja) e, em nova
-direção, traz paleta e par de fontes próprios, vindos desse referente. Recuse os 4 defaults que a IA repete em
+direção, traz paleta e par de fontes próprios, vindos desse referente. Recuse os 3 defaults que a IA repete em
 qualquer assunto, salvo quando o brief pede: (1) fundo creme + serifa de alto contraste + acento terracota;
-(2) fundo quase-preto + um único acento verde-ácido ou vermelhão; (3) layout "jornal", com fios finos, raio zero e
-colunas densas; (4) slate + azul-500 + Inter, os tokens de exemplo do próprio harness. E nada de **borda de
+(2) layout "jornal", com fios finos, raio zero e colunas densas; (3) slate + azul-500 + Inter, os tokens de
+exemplo do próprio harness. O moderno tem piso: respiro, um destaque visual por tela e blocos separados por tom, não
+por contorno (`references/visual-moderno.md`). E nada de **borda de
 enfeite**: moldura grossa ou colorida em volta do card em destaque, tracejado decorativo, borda e sombra juntas;
 borda separa, não destaca (destaque é fundo, tamanho ou posição). Antes de servir, dois testes:
 **tampe o logo** (dá para dizer de que produto e de que assunto é?) e **"eu produziria isto para qualquer pedido
@@ -239,7 +241,7 @@ O primeiro render é o que o usuário julga. Não entregue a URL sem este passe,
 
 2. **Fotos**, também sem janela, de cada variação no desktop e no mobile (e no escuro, se o tema é **Ambos**); o
    comando e o que olhar nelas: `references/passe-de-polimento.md`. Além do acabamento, olhe a cara: cada variação
-   tem um traço que ninguém confundiria com template, e nenhuma caiu num dos 4 defaults do passo 4?
+   tem um traço que ninguém confundiria com template, e nenhuma caiu num dos 3 defaults do passo 4, e o piso de `references/visual-moderno.md` (respiro, destaque visual, tom em vez de contorno) se cumpre?
 
 3. **Corrija tudo de uma vez e confira de novo uma vez** (o `checar.py` e as fotos das telas afetadas). Depois pare.
 4. **Revisor** (só com **Sim** no passo 3), antes de apagar as fotos: despache um subagente com o prompt de

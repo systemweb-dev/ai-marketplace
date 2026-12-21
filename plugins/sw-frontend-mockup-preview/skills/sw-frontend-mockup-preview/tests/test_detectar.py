@@ -82,6 +82,12 @@ class RegrasDeCss(unittest.TestCase):
         self.acusa("texto-em-gradiente", ".mock h1 { background: linear-gradient(red, blue); "
                    "-webkit-background-clip: text; color: transparent; }")
 
+    def test_texto_em_gradiente_e_aviso_nao_falha(self):
+        achado = next(a for a in detectar.analisar(mockup('<div class="mock"><h1>x</h1></div>',
+                      ".mock h1 { background: linear-gradient(red, blue); background-clip: text; }"))["achados"]
+                      if a["regra"] == "texto-em-gradiente")
+        self.assertEqual(achado["severidade"], "aviso")
+
     def test_preto_puro(self):
         self.acusa("preto-puro", ".mock { color: #000; }")
         self.acusa("preto-puro", ".mock { background: #000000; }")

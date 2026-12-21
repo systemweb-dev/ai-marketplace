@@ -36,8 +36,9 @@ REGRAS = {
         "severidade": "falha",
         "dica": "nenhum elemento com a classe `variation` — nada de design foi analisado"},
     "texto-em-gradiente": {
-        "severidade": "falha",
-        "dica": "ênfase vem de peso ou tamanho; tire o background-clip: text"},
+        "severidade": "aviso",
+        "dica": "só vale num estilo que vive de gradiente (aurora, malha, iridescente); fora dele, a "
+                "ênfase vem de peso ou tamanho"},
     "preto-puro": {
         "severidade": "falha",
         "dica": "use um quase-preto tingido (ex.: #16181d) — preto puro achata a profundidade"},

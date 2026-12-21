@@ -7,14 +7,14 @@ Vale para todos os pontos de decisão:
 - **Escopo ambíguo** — qual componente/tela exatamente, quando o pedido é vago.
 - **Sem print e estrutura incerta** — confirmar o layout base / pedir referência.
 - **Tokens não detectados** — confirmar onde está o arquivo de tema.
-- **Tema e revisor** (passo 3) — sempre menu; são sempre 3 variações.
+- **Tema, nível e revisor** (passo 3) — sempre menu; são sempre 3 variações.
 - **Direção de design** — caminhos divergentes ("mais sóbrio" vs "mais ousado").
 - **Escolher a variação vencedora** (passo 6b) — liste as variações como opções.
 - **Aplicar no código** (passo 7) — SEMPRE confirmar antes de tocar em qualquer arquivo.
 
 Para perguntas mais abertas (ex.: qual o componente), ofereça as opções mais prováveis e
 conte com o campo **"Other"** do `AskUserQuestion` pra resposta livre. Dá pra juntar até 4
-perguntas numa só chamada (ex.: tema + revisor juntos) pra não perguntar duas vezes.
+perguntas numa só chamada (ex.: tema + nível + revisor juntos) pra não perguntar duas vezes.
 
 ## Perguntas de leigo (o usuário não é designer)
 
@@ -43,19 +43,19 @@ Sempre com "Other" para a resposta livre. Os modelos abaixo são o ponto de part
   {"label": "Site de hotel", "description": "Elegante, letras finas, foto grande"}]}
 ```
 
-**3. Antes de mexer numa tela que já existe (ou depois da 1 e da 2): quanto mudar?**
+**3. No começo, quando o projeto tem padrão visual: quanto mudar?** (é a pergunta 2 do passo 3)
 
 ```json
-{"question": "Quanto você quer mudar?", "header": "Tamanho",
+{"question": "Quanto o visual pode mudar?", "header": "Nível",
  "options": [
-  {"label": "Só uns retoques", "description": "Mesmo jeito, só mais caprichado"},
-  {"label": "Trocar o visual", "description": "Mesmas partes no mesmo lugar, com outra cor, letra e estilo"},
-  {"label": "Refazer do zero", "description": "Pode mudar tudo, inclusive onde cada coisa fica"}]}
+  {"label": "Manter o padrão (Rec.)", "description": "Cores, fontes e componentes do projeto; acabamento moderno"},
+  {"label": "Modernizar mantendo a marca", "description": "Fica a cor principal, o logo e o nome; o resto ganha estilo atual"},
+  {"label": "Direção nova", "description": "Visual totalmente novo"}]}
 ```
 
-Retoque = refino na mesma identidade; trocar o visual = nova direção mantendo a topologia; do zero = nova direção.
+O que cada nível libera: `references/direcao.md`.
 
-**4. No começo, junto com o tema e o revisor: quem usa e onde?**
+**4. No começo, junto com o tema, o nível e o revisor: quem usa e onde?**
 
 ```json
 {"question": "Como essa tela vai ser usada no dia a dia?", "header": "Uso",

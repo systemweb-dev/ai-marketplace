@@ -30,3 +30,18 @@ class SkillMd(unittest.TestCase):
             self.assertIn(trecho, iterar, trecho)
         self.assertNotIn("__comentarios/apagar", iterar)
         self.assertIn("no máximo 8 problemas", revisor)
+
+    def test_nivel_de_mudanca_e_visual_moderno(self):
+        raiz = Path(__file__).resolve().parent.parent
+        plano = lambda nome: " ".join((raiz / nome).read_text(encoding="utf-8").split())
+        skill, direcao, moderno = plano("SKILL.md"), plano("references/direcao.md"), plano("references/visual-moderno.md")
+
+        for nivel in ("**Manter o padrão**", "**Modernizar mantendo a marca**", "**Direção nova**"):
+            self.assertIn(nivel, skill, nivel)
+        self.assertIn('"faz diferente"', direcao)
+        self.assertIn("references/visual-moderno.md", skill)
+        self.assertFalse((raiz / "references/esteticas-2025.md").exists())
+        self.assertNotIn("esteticas-2025", skill + direcao)
+        self.assertNotIn("verde-ácido", skill)
+        for trecho in ("24 px", "Separe por tom", "destaque visual"):
+            self.assertIn(trecho, moderno, trecho)

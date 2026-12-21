@@ -50,7 +50,7 @@ padrão):**
   Hotlink direto já funciona (online). Se precisar que rode **offline** ou que as imagens
   **apareçam nas fotos do passe de polimento**, baixe pro dir do mockup
   (`curl -o img/p1.jpg "<url>"`) e referencie local. Nunca use imagens com direitos/privadas.
-- **Fuja do visual genérico de IA:** os 4 defaults e o teste estão no SKILL.md (passo 4); os dados críveis, em
+- **Fuja do visual genérico de IA:** os 3 defaults e o teste estão no SKILL.md (passo 4); os dados críveis, em
   `references/piso-e-recusas.md`.
 
 **Variações que diferem de verdade.** Cada variação escolhe **um eixo primário diferente**,

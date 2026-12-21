@@ -60,7 +60,8 @@ um juiz: pega o padrão escrito do jeito comum, e nenhum detector estático pega
   retângulo). Use imagem real, componente real, ou nada.
 
 **Superfície**
-- Texto em gradiente `[detector]`. Ênfase vem de peso ou tamanho.
+- Texto em gradiente `[detector: aviso]`. Ênfase vem de peso ou tamanho, salvo no estilo que vive de gradiente
+  (aurora, malha, iridescente: `references/visual-moderno.md`).
 - Preto puro `[detector]` — `#000` achata a profundidade. Use um quase-preto tingido. (Pega
   `#000`, `#000000`, `#000f`, `black`, `rgb(0 0 0)`, `rgba(0,0,0,1)`, `hsl(0 0% 0%)`, token
   `--x: #000` e a classe `bg-black`; preto translúcido em sombra continua permitido.)

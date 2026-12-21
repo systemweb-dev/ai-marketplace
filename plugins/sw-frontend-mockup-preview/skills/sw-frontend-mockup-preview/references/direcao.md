@@ -11,18 +11,17 @@ polir um visual que o usuário queria trocar.
 "por que isso?", "modo didático"), anexe a cada decisão uma dica curta com o nome da técnica,
 tirada de `references/tecnicas-de-design.md`, no formato de lá. Uma dica por decisão, não um parágrafo. Sem o pedido, vá direto ao ponto.
 
-**Dois modos de variação:**
-- **Mesma identidade** *(padrão, ~90% dos casos)*: varia a expressão dentro da trava. Fonte
-  nova, cor nova ou estética nova são proibidas aqui.
-- **Nova direção**: quando o usuário pede com todas as letras ("refaz do zero", "algo
-  completamente diferente", "muda tudo") — ou quando o projeto não tem design system (passo 2),
-  e aí não há identidade a preservar. Cada variação parte de um **referente concreto do
-  mundo real** derivado do assunto ("um sistema de etiquetas de museu", nunca "limpo e
-  minimalista"), e nenhuma pode caber no produto vizinho. O catálogo
-  `references/esteticas-2025.md` traz perfis de tokens prontos dos referentes mais comuns
-  (bento, vidro intencional, neo-brutalism, dark-first, soft minimal, editorial) — use-o
-  como base do referente, adaptado ao assunto, e declare a paleta e as fontes na própria
-  variação.
+**Três níveis de mudança** (pergunta 2 do passo 3; "mesma identidade" é o Manter, "nova direção" é o Direção nova):
+- **Manter o padrão** *(sugerido quando o projeto tem padrão)*: varia a expressão dentro da trava. Fonte, cor e
+  estética do projeto ficam; o piso de `references/visual-moderno.md` (respiro, destaque visual, tom em vez de
+  contorno) vale mesmo assim: manter a marca não é manter o acabamento datado.
+- **Modernizar mantendo a marca**: ficam a cor principal, o logo e o nome; tipografia, superfícies, raios,
+  espaçamento e componentes ganham estilo atual, com o catálogo de `references/visual-moderno.md`. Lado a lado com a
+  tela de hoje, é a mesma marca dois anos depois.
+- **Direção nova**: com o pedido explícito ("refaz do zero", "algo completamente diferente", "muda tudo") ou sem
+  design system (passo 2). Cada variação parte de um **referente concreto do mundo** do assunto e de uma linha
+  diferente do catálogo de `references/visual-moderno.md`, com paleta e fontes declaradas na própria variação.
 
-Na dúvida, **mesma identidade**: errar para ela custa "três variações parecidas" (corrigível);
-errar para nova direção custa três variações fora da marca (perdidas).
+**Pedido no meio do caminho:** "faz diferente", "deixa mais moderno", "tá datado", "tá sem graça" sobre um projeto
+com padrão não é "refaz do zero": ofereça via `AskUserQuestion` subir para **Modernizar mantendo a marca** (ou
+**Direção nova**), em vez de gerar mais três variações presas ao visual de hoje.
