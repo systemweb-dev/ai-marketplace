@@ -6,10 +6,11 @@ Tabela gerada por `scripts/dossie.py indice` — não edite à mão.
 <!-- DOSSIES:START -->
 | Trabalho | Estado | Criado | Tem |
 |---|---|---|---|
+| [Mapa do sistema](2026-12-21-mapa-do-sistema/spec.md) | ⚪ concluído | 2026-12-21 | plano 3/4 |
 | [Limpeza e relatório](2026-12-20-limpeza-e-relatorio/spec.md) | ⚪ concluído | 2026-12-20 | plano 6/6 |
 | [sw-study-buddy figura passo a passo](2026-12-19-sw-study-buddy-figura-passo-a-passo/spec.md) | ⚪ concluído | 2026-12-19 | plano 6/6 |
 | [sw-explore-ideas explorar ideias a fundo](2026-12-19-sw-explore-ideas-explorar-ideias-a-fundo/spec.md) | ⚪ concluído | 2026-12-19 | plano 6/6 |
-| [sw-browser-qa testar o sistema no browser](2026-12-19-sw-browser-qa-testar-o-sistema-no-browser/spec.md) | 🟢 aprovado | 2026-12-19 | mapa 2/4 |
+| [sw-browser-qa testar o sistema no browser](2026-12-19-sw-browser-qa-testar-o-sistema-no-browser/spec.md) | 🟢 aprovado | 2026-12-19 | mapa 3/4 |
 | [sw-browser-qa fluxos que rodam](2026-12-19-sw-browser-qa-fluxos-que-rodam/spec.md) | ⚪ concluído | 2026-12-19 | plano 8/8 |
 | [sw-study-buddy ilustração livre com checagem](2026-12-18-sw-study-buddy-ilustracao-livre-com-checagem/spec.md) | ⚪ concluído | 2026-12-18 | plano 5/5, 1 ref |
 | [sw-study-buddy formatos novos de figura](2026-12-18-sw-study-buddy-formatos-novos-de-figura/spec.md) | ⚪ concluído | 2026-12-18 | plano 6/6 |

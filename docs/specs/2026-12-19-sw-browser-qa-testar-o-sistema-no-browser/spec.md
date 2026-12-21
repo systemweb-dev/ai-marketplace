@@ -18,11 +18,12 @@ para repetir sempre.
 |---|---|---|---|---|---|---|
 | 1 | Fluxos que rodam | catálogo `fluxos.yml`, executor headless, alvo perguntado, login por sessão ou `.env`, relatório com prints, console e rede | — | concluido | [2026-12-19-sw-browser-qa-fluxos-que-rodam](../2026-12-19-sw-browser-qa-fluxos-que-rodam/spec.md) | |
 | 2 | Limpeza e relatório | tira o duplicado da skill; ao fim da rodada pergunta para quem é o relatório e o formato (md, html, pdf) | 1 | concluido | [2026-12-20-limpeza-e-relatorio](../2026-12-20-limpeza-e-relatorio/spec.md) | |
-| 3 | Mapa do sistema | lê rotas e telas no código, confere navegando sem janela, grava `docs/e2e/mapa.md`; só atualiza a pedido; os fluxos nascem do mapa | 1 | a fazer | | |
+| 3 | Mapa do sistema | lê rotas e telas no código, confere navegando sem janela, grava `docs/e2e/mapa.md`; só atualiza a pedido; os fluxos nascem do mapa | 1 | concluido | [2026-12-21-mapa-do-sistema](../2026-12-21-mapa-do-sistema/spec.md) | |
 | 4 | Explorar e o que mudou | comando `explorar` (clica no que não é destrutivo e anota os erros) e escolha dos fluxos pelo `git diff` | 3 | a fazer | | o campo `telas` já existe no YAML (opcional); a detecção de estouro já roda por passo; parte do mapa da fatia 3 |
 
 ## Decisões que valem para todas as fatias
 
+- Skill simples e boa de usar [usuário, 2026-12-21]: o agente escreve o texto (mapa, resumo); o script faz só o que precisa de browser ou de formato fixo.
 - Skill nova `sw-browser-qa`, não modo da sw-auto-test nem da sw-screencast [usuário].
 - Fluxos em `docs/e2e/fluxos.yml` no projeto, com o vocabulário do roteiro da sw-screencast e o verbo `conferir` [usuário].
 - Executor próprio headless (Playwright com versão fixa em `~/.cache/sw-browser-qa/node`), nunca o Playwright MCP com janela [usuário].

@@ -42,3 +42,12 @@ test('pergunta para quem é o relatório e manda escrever o resumo pela referên
 test('a versão do Playwright não fica escrita no SKILL.md', () => {
   assert.ok(!SKILL.includes('1.65.2'));
 });
+
+test('o mapa: só atualiza a pedido, parte do docs/project e usa o comando telas', () => {
+  for (const trecho of ['## Mapa do sistema', '**Só atualize quando o usuário pedir.**', 'docs/project/inventory.json',
+    'QA telas --raiz', 'references/mapa.md', 'parta do mapa']) assert.ok(SKILL.includes(trecho), trecho);
+  const ref = plano('references/mapa.md');
+  for (const trecho of ['| Tela | O que faz | Ações | Abriu | Fluxo |', 'precisa de id', 'git rev-parse --short HEAD']) {
+    assert.ok(ref.includes(trecho), trecho);
+  }
+});

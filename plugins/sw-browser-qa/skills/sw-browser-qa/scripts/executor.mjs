@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { dep, erro, limpar } from './deps.mjs';
 import { expandir } from './fluxos.mjs';
 
-const TELAS = {
+export const TELAS = {
   // com janela, a página tem o tamanho da janela maximizada: nada cortado na tela de quem assiste
   desktop: (ver) => (ver ? { viewport: null } : { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 }),
   mobile: () => dep('playwright').devices['iPhone 15'],

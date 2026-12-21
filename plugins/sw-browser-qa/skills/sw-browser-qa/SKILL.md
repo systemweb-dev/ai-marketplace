@@ -31,7 +31,7 @@ no `.gitignore`. O browser é o Chrome da máquina.
 ## 2. Os fluxos
 
 Ficam em `docs/e2e/fluxos.yml`; formato, verbos e seletores em `references/fluxos.md`: **leia antes de escrever ou
-mudar um fluxo.** Sem o arquivo, leia as rotas e telas do projeto (rotas do backend, páginas do front, menu),
+mudar um fluxo.** Sem o arquivo, parta do mapa (seção "Mapa do sistema"; sem mapa, ofereça fazê-lo) e
 proponha de 3 a 6 fluxos dos caminhos principais (login, cadastro principal, a transação do negócio) e grave só com o
 sim do usuário. Pedido de testar algo sem fluxo: escreva o fluxo novo, mostre e grave com o sim. Depois de gravar ou
 mudar, rode `QA validar --raiz .`.
@@ -77,6 +77,20 @@ Equipe técnica / Não precisa), o **formato** (multiSelect: Markdown, HTML, PDF
 caminho da imagem no "Other"). Com público escolhido, grave `resumo.json` na pasta da rodada seguindo
 `references/relatorio.md` e rode `QA relatorio --pasta <pasta> --formato md,html,pdf,slides [--logo <imagem>]`, só com
 os formatos pedidos. Mande os arquivos impressos ao usuário. O `relatorio.html` técnico continua na pasta.
+
+## Mapa do sistema
+
+`docs/e2e/mapa.md` diz quais telas o sistema tem, o que cada uma faz e quais já têm fluxo. Faça quando o usuário pedir
+("faz o mapa", "atualiza o mapa") ou ofereça antes de propor fluxos, se ele não existir. **Só atualize quando o
+usuário pedir.**
+
+1. Liste as URLs das telas. Com `docs/project/inventory.json` (sw-codebase-guide), a seção `superficie` aponta os
+   arquivos de rota: leia só esses. Sem ele, procure as rotas no código (backend e páginas do front).
+2. Pergunte o alvo e rode `QA telas --raiz . --alvo <url> --rotas /a,/b/{id}`. Ele abre cada tela sem janela (logado,
+   se o `fluxos.yml` tiver `login`) e imprime título, botões, links e campos; `{id}` é resolvido pela lista.
+3. Escreva o mapa no formato de `references/mapa.md`.
+
+Ao usar o mapa, diga de quando ele é e quantos commits tem de atraso (`git rev-list --count <commit>..HEAD`).
 
 ## Não faz
 

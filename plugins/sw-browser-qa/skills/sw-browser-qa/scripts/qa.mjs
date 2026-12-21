@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// QA no browser (sw-browser-qa): preparar · validar · rodar · relatorio. Saída 0 ok, 1 fluxo falhou, 2 algo a resolver.
+// QA no browser (sw-browser-qa): preparar · validar · rodar · relatorio · telas. Saída 0 ok, 1 fluxo falhou, 2 algo a resolver.
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -7,7 +7,8 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { CACHE, VERSOES, erro, limpar } from './deps.mjs';
 import { abrirBrowser, logarPorFormulario, rodarFluxo, telasDe } from './executor.mjs';
-import { carregar, problemaDeTela } from './fluxos.mjs';
+import { carregar, problemaDeTela, lerConfig } from './fluxos.mjs';
+import { lerTelas } from './telas.mjs';
 import { escolherLogin } from './login.mjs';
 import { html } from './relatorio.mjs';
 import { dataUrl, paraHtml, paraMarkdown, paraSlides, validarResumo } from './resumo.mjs';
@@ -37,15 +38,14 @@ function carimbo() {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
 }
 
-async function rodar({ raiz, alvo, fluxo: soFluxo, tela, ver }) {
+function conferirAlvo(alvo) {
   if (!alvo) throw erro(2, 'falta --alvo <url>: pergunte ao usuário qual ambiente');
   if (!/^https?:\/\//.test(alvo)) throw erro(2, `--alvo precisa começar com http:// ou https:// (veio ${alvo})`);
-  const problema = tela === undefined ? null : problemaDeTela(tela);
-  if (problema) throw erro(2, `--tela: ${problema}`);
-  const cfg = carregar(raiz);
-  const fluxos = soFluxo ? cfg.fluxos.filter((f) => f.nome === soFluxo) : cfg.fluxos;
-  if (!fluxos.length) throw erro(2, `fluxo "${soFluxo}" não existe; existem: ${cfg.fluxos.map((f) => f.nome).join(', ')}`);
-  const login = escolherLogin(cfg.login, alvo, raiz);
+}
+
+// sessão salva, usuário do ambiente/.env, ou sai com 2 mostrando o codegen
+function escolherEntrada(cfgLogin, alvo, raiz) {
+  const login = escolherLogin(cfgLogin, alvo, raiz);
   if (login.tipo === 'pedir') {
     throw erro(2, `sem sessão salva nem usuário no ambiente. O usuário roda (abre uma janela):\n  ${login.comando}`);
   }
@@ -56,18 +56,35 @@ async function rodar({ raiz, alvo, fluxo: soFluxo, tela, ver }) {
       throw erro(2, `sessão ${login.arquivo} ilegível: apague o arquivo e rode de novo`);
     }
   }
+  return login;
+}
+
+async function entrar(browser, login, alvo, tempo) {
+  if (login.tipo === 'formulario') await logarPorFormulario(browser, alvo, login, tempo);
+  return login.arquivo || login.destino || null;
+}
+
+const abrir = (ver = false) => abrirBrowser(ver).catch((e) => {
+  const dica = ver ? ' (com --ver precisa de uma tela: rode sem --ver)' : '';
+  throw erro(2, `não consegui abrir o Chrome${dica}: ${limpar(e.message)}`);
+});
+
+async function rodar({ raiz, alvo, fluxo: soFluxo, tela, ver }) {
+  conferirAlvo(alvo);
+  const problema = tela === undefined ? null : problemaDeTela(tela);
+  if (problema) throw erro(2, `--tela: ${problema}`);
+  const cfg = carregar(raiz);
+  const fluxos = soFluxo ? cfg.fluxos.filter((f) => f.nome === soFluxo) : cfg.fluxos;
+  if (!fluxos.length) throw erro(2, `fluxo "${soFluxo}" não existe; existem: ${cfg.fluxos.map((f) => f.nome).join(', ')}`);
+  const login = escolherEntrada(cfg.login, alvo, raiz);
   const tempo = cfg.tempo * 1000;
   const resultados = [];
-  const browser = await abrirBrowser(ver).catch((e) => {
-    const dica = ver ? ' (com --ver precisa de uma tela: rode sem --ver)' : '';
-    throw erro(2, `não consegui abrir o Chrome${dica}: ${limpar(e.message)}`);
-  });
+  const browser = await abrir(ver);
   let pasta;
   try {
-    if (login.tipo === 'formulario') await logarPorFormulario(browser, alvo, login, tempo);
+    const sessao = await entrar(browser, login, alvo, tempo);
     pasta = join(raiz, 'docs/e2e/relatorios', carimbo());
     mkdirSync(pasta, { recursive: true });
-    const sessao = login.arquivo || login.destino || null;
     const rodada = randomBytes(3).toString('hex');
     todos: for (const fluxo of fluxos) {
       for (const t of telasDe(tela ?? cfg.tela)) {
@@ -134,6 +151,22 @@ async function relatorio({ pasta, formato, logo }) {
   console.log(gravados.join('\n'));
 }
 
+async function telas({ raiz, alvo, rotas }) {
+  conferirAlvo(alvo);
+  if (!rotas) throw erro(2, 'falta --rotas /a,/b/{id}: as telas que o mapa vai conferir');
+  const cfg = lerConfig(raiz);
+  const login = cfg.login ? escolherEntrada(cfg.login, alvo, raiz) : { tipo: 'nenhum' };
+  const tempo = cfg.tempo * 1000;
+  const browser = await abrir();
+  try {
+    const sessao = await entrar(browser, login, alvo, tempo);
+    const lista = rotas.split(',').map((r) => r.trim()).filter(Boolean);
+    console.log(JSON.stringify(await lerTelas(browser, lista, { alvo, sessao, tempo }), null, 2));
+  } finally {
+    await browser.close();
+  }
+}
+
 try {
   let comando;
   let opcoes;
@@ -141,7 +174,7 @@ try {
     ({ positionals: [comando], values: opcoes } = parseArgs({ allowPositionals: true, options: {
       raiz: { type: 'string', default: '.' }, alvo: { type: 'string' }, fluxo: { type: 'string' },
       tela: { type: 'string' }, ver: { type: 'boolean', default: false },
-      pasta: { type: 'string' }, formato: { type: 'string' }, logo: { type: 'string' } } }));
+      pasta: { type: 'string' }, formato: { type: 'string' }, logo: { type: 'string' }, rotas: { type: 'string' } } }));
   } catch (e) {
     throw erro(2, e.message);
   }
@@ -149,8 +182,9 @@ try {
   else if (comando === 'validar') console.log(`ok: ${carregar(opcoes.raiz).fluxos.length} fluxo(s)`);
   else if (comando === 'rodar') process.exitCode = await rodar(opcoes);
   else if (comando === 'relatorio') await relatorio(opcoes);
-  else throw erro(2, 'use: qa.mjs preparar|validar|rodar|relatorio --raiz <projeto> [--alvo <url>] [--fluxo <nome>] '
-    + '[--tela desktop|mobile|ambas] [--ver] [--pasta <p> --formato md,html,pdf,slides --logo <img>]');
+  else if (comando === 'telas') await telas(opcoes);
+  else throw erro(2, 'use: qa.mjs preparar|validar|rodar|relatorio|telas --raiz <projeto> [--alvo <url>] [--fluxo <nome>] '
+    + '[--tela desktop|mobile|ambas] [--ver] [--pasta <p> --formato md,html,pdf,slides --logo <img>] [--rotas /a,/b/{id}]');
 } catch (e) {
   console.error(`ERRO: ${e.message}`);
   process.exitCode = e.codigo ?? 1;

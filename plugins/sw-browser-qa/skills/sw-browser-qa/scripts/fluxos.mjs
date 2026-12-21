@@ -61,17 +61,28 @@ export function expandir(valor, rodada) {
   return valor;
 }
 
-export function carregar(raiz) {
-  const arquivo = join(raiz, 'docs/e2e/fluxos.yml');
-  if (!existsSync(arquivo)) throw erro(2, `não achei ${arquivo}: crie os fluxos primeiro`);
-  const yaml = dep('yaml');
-  let cfg;
+const ARQUIVO = 'docs/e2e/fluxos.yml';
+
+function lerYaml(arquivo) {
   try {
-    cfg = yaml.parse(readFileSync(arquivo, 'utf8'));
+    return dep('yaml').parse(readFileSync(arquivo, 'utf8'));
   } catch (e) {
     throw erro(2, `${arquivo}: YAML inválido: ${limpar(e.message)}`);
   }
+}
+
+export function carregar(raiz) {
+  const arquivo = join(raiz, ARQUIVO);
+  if (!existsSync(arquivo)) throw erro(2, `não achei ${arquivo}: crie os fluxos primeiro`);
+  const cfg = lerYaml(arquivo);
   const problemas = validar(cfg);
   if (problemas.length) throw erro(2, `${arquivo}:\n- ${problemas.join('\n- ')}`);
   return { tela: 'desktop', tempo: 10, alvos: {}, ...cfg };
+}
+
+// só login e tempo, sem exigir fluxos: é o que o `telas` usa; sem arquivo, sem login
+export function lerConfig(raiz) {
+  const arquivo = join(raiz, ARQUIVO);
+  const cfg = (existsSync(arquivo) && lerYaml(arquivo)) || {};
+  return { login: cfg.login, tempo: typeof cfg.tempo === 'number' && cfg.tempo > 0 ? cfg.tempo : 10 };
 }
