@@ -1,10 +1,13 @@
 // Lê docs/e2e/fluxos.yml e recusa o que o executor não sabe rodar.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { dep, erro } from './deps.mjs';
+import { dep, erro, limpar } from './deps.mjs';
 
 export const VERBOS = ['abrir', 'clicar', 'preencher', 'selecionar', 'esperar', 'tecla', 'passar', 'rolar', 'conferir'];
 const CRITERIOS = ['texto', 'seletor', 'url', 'ausente'];
+export const TELAS_VALIDAS = ['desktop', 'mobile', 'ambas'];
+export const problemaDeTela = (valor) => (TELAS_VALIDAS.includes(valor) ? null
+  : `use desktop, mobile ou ambas (veio ${valor})`);
 const texto = (v) => typeof v === 'string' && v.trim() !== '';
 const mapa = (v) => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length > 0;
 const ARGUMENTO = {
@@ -31,9 +34,8 @@ function validarPasso(passo, onde) {
 export function validar(cfg) {
   if (!cfg || typeof cfg !== 'object') return ['o arquivo está vazio ou não é um mapa'];
   const problemas = [];
-  if (cfg.tela !== undefined && !['desktop', 'mobile', 'ambas'].includes(cfg.tela)) {
-    problemas.push(`tela: use desktop, mobile ou ambas (veio ${cfg.tela})`);
-  }
+  const tela = cfg.tela === undefined ? null : problemaDeTela(cfg.tela);
+  if (tela) problemas.push(`tela: ${tela}`);
   if (cfg.tempo !== undefined && !(typeof cfg.tempo === 'number' && cfg.tempo > 0)) {
     problemas.push('tempo: use um número de segundos maior que zero');
   }
@@ -67,7 +69,7 @@ export function carregar(raiz) {
   try {
     cfg = yaml.parse(readFileSync(arquivo, 'utf8'));
   } catch (e) {
-    throw erro(2, `${arquivo}: YAML inválido: ${e.message.split('\n')[0]}`);
+    throw erro(2, `${arquivo}: YAML inválido: ${limpar(e.message)}`);
   }
   const problemas = validar(cfg);
   if (problemas.length) throw erro(2, `${arquivo}:\n- ${problemas.join('\n- ')}`);

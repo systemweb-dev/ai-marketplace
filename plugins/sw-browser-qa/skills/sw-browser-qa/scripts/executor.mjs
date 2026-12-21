@@ -1,7 +1,7 @@
 // Executor: roda um fluxo numa tela e devolve o que aconteceu. Headless; com `ver`, numa janela para o usuário assistir.
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { dep, erro } from './deps.mjs';
+import { dep, erro, limpar } from './deps.mjs';
 import { expandir } from './fluxos.mjs';
 
 const TELAS = {
@@ -16,8 +16,6 @@ export const opcoesDoChrome = (ver) => (ver
   : { channel: 'chrome', headless: true });
 export const abrirBrowser = (ver = false) => dep('playwright').chromium.launch(opcoesDoChrome(ver));
 
-// primeira linha da mensagem do Playwright, sem as cores do terminal
-export const limpar = (msg) => msg.split('\n')[0].replace(/\x1b\[[0-9;]*m/g, '');
 const falha = (motivo, msg, extra = {}) => Object.assign(new Error(msg), { motivo, ...extra });
 
 async function achar(page, seletor, ver) {
@@ -97,7 +95,7 @@ export async function rodarFluxo(browser, fluxo, { alvo, tela, sessao, pasta, ro
       }
     }
   } catch (e) {
-    const print = `${fluxo.nome.normalize('NFD').replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}-${tela}-passo${atual}.png`;
+    const print = `${fluxo.nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}-${tela}-passo${atual}.png`;
     Object.assign(r, { ok: false, passo: atual, motivo: e.motivo || 'tempo', erro: limpar(e.message),
       url: page.url(), print, fora_do_ar: Boolean(e.foraDoAr) });
     await page.screenshot({ path: join(pasta, print) }).catch(() => { r.print = null; });

@@ -8,6 +8,7 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
 ## [Não publicado]
 
 ### Alterado
+- **sw-browser-qa 0.3.0** — relatório por público: no fim da rodada pergunta para quem é (quem decide, cliente, equipe técnica), o formato (Markdown, HTML, PDF, slides Marp) e a logomarca; o agente escreve o `resumo.json` e `qa.mjs relatorio` monta os arquivos, com o PDF impresso pelo Chrome headless. Limpeza das 7 duplicações (lista de telas, larguras, ordem do login, versão do Playwright, `mobile` × celular); o nome do print não troca mais acento por hífen.
 - **sw-browser-qa 0.2.0** — opção de ver no browser: toda rodada pergunta se roda sem janela ou numa janela do Chrome (e em qual tela: desktop, celular ou ambos); com janela, os passos rodam devagar, o elemento ganha contorno antes de cada ação e o fluxo que falha fica parado no erro até o usuário fechar. Novas opções `--ver` e `--tela`.
 - **sw-browser-qa 0.1.0** (nova) — testa o sistema no browser, headless e sem abrir janela: roda os fluxos de `docs/e2e/fluxos.yml` contra o ambiente escolhido (login por sessão salva ou `.env`) e devolve relatório com prints, erros de console, rede com erro e página mais larga que a tela, no desktop e no celular.
 - **sw-auto-test 0.5.1** — fronteira com a sw-browser-qa: testar o sistema no browser agora vai para ela; aqui fica o arquivo de teste.

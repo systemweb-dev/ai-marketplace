@@ -6,6 +6,8 @@ import { join } from 'node:path';
 export const CACHE = join(homedir(), '.cache/sw-browser-qa');
 export const VERSOES = { playwright: '1.65.2', yaml: '2.9.1' };
 export const erro = (codigo, msg) => Object.assign(new Error(msg), { codigo });
+// primeira linha da mensagem do Playwright, sem as cores do terminal
+export const limpar = (msg) => msg.split('\n')[0].replace(/\x1b\[[0-9;]*m/g, '');
 
 export function dep(nome) {
   try {

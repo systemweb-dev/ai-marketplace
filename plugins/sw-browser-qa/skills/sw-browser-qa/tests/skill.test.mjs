@@ -29,3 +29,16 @@ test('a referência traz todos os verbos e os critérios do conferir', () => {
   for (const verbo of ['abrir', 'clicar', 'preencher', 'selecionar', 'esperar', 'tecla', 'passar', 'rolar', 'conferir',
     'texto', 'seletor', 'url', 'ausente']) assert.ok(ref.includes(`\`${verbo}\``), verbo);
 });
+
+test('pergunta para quem é o relatório e manda escrever o resumo pela referência', () => {
+  for (const trecho of ['**Relatório.**', '**para quem**', 'QA relatorio --pasta', 'references/relatorio.md']) {
+    assert.ok(SKILL.includes(trecho), trecho);
+  }
+  assert.ok(!SKILL.includes('**Celular**'));
+  const ref = plano('references/relatorio.md');
+  for (const trecho of ['`gestor`', '`cliente`', '`tecnico`', '`nao liberar`', 'sem jargão']) assert.ok(ref.includes(trecho), trecho);
+});
+
+test('a versão do Playwright não fica escrita no SKILL.md', () => {
+  assert.ok(!SKILL.includes('1.65.2'));
+});

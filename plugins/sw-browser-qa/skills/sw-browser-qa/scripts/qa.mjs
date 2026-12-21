@@ -1,15 +1,16 @@
 #!/usr/bin/env node
-// QA no browser (sw-browser-qa): preparar · validar · rodar. Saída 0 ok, 1 fluxo falhou, 2 algo a resolver.
+// QA no browser (sw-browser-qa): preparar · validar · rodar · relatorio. Saída 0 ok, 1 fluxo falhou, 2 algo a resolver.
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { CACHE, VERSOES, erro } from './deps.mjs';
-import { abrirBrowser, limpar, logarPorFormulario, rodarFluxo, telasDe } from './executor.mjs';
-import { carregar } from './fluxos.mjs';
+import { CACHE, VERSOES, erro, limpar } from './deps.mjs';
+import { abrirBrowser, logarPorFormulario, rodarFluxo, telasDe } from './executor.mjs';
+import { carregar, problemaDeTela } from './fluxos.mjs';
 import { escolherLogin } from './login.mjs';
 import { html } from './relatorio.mjs';
+import { dataUrl, paraHtml, paraMarkdown, paraSlides, validarResumo } from './resumo.mjs';
 
 const IGNORAR = ['docs/e2e/relatorios/', 'docs/e2e/.auth/'];
 
@@ -39,9 +40,8 @@ function carimbo() {
 async function rodar({ raiz, alvo, fluxo: soFluxo, tela, ver }) {
   if (!alvo) throw erro(2, 'falta --alvo <url>: pergunte ao usuário qual ambiente');
   if (!/^https?:\/\//.test(alvo)) throw erro(2, `--alvo precisa começar com http:// ou https:// (veio ${alvo})`);
-  if (tela !== undefined && !['desktop', 'mobile', 'ambas'].includes(tela)) {
-    throw erro(2, `--tela: use desktop, mobile ou ambas (veio ${tela})`);
-  }
+  const problema = tela === undefined ? null : problemaDeTela(tela);
+  if (problema) throw erro(2, `--tela: ${problema}`);
   const cfg = carregar(raiz);
   const fluxos = soFluxo ? cfg.fluxos.filter((f) => f.nome === soFluxo) : cfg.fluxos;
   if (!fluxos.length) throw erro(2, `fluxo "${soFluxo}" não existe; existem: ${cfg.fluxos.map((f) => f.nome).join(', ')}`);
@@ -86,20 +86,71 @@ async function rodar({ raiz, alvo, fluxo: soFluxo, tela, ver }) {
   return resultados.every((r) => r.ok) ? 0 : 1;
 }
 
+const FORMATOS = ['md', 'html', 'pdf', 'slides'];
+
+function lerJson(pasta, nome) {
+  try {
+    return JSON.parse(readFileSync(join(pasta, nome), 'utf8'));
+  } catch {
+    throw erro(2, `não consegui ler ${join(pasta, nome)}`);
+  }
+}
+
+async function relatorio({ pasta, formato, logo }) {
+  if (!pasta) throw erro(2, 'falta --pasta <pasta da rodada>');
+  const formatos = (formato || '').split(',').filter(Boolean);
+  if (!formatos.length || formatos.some((f) => !FORMATOS.includes(f))) {
+    throw erro(2, `--formato: use um ou mais de ${FORMATOS.join(', ')} (veio ${formato ?? 'nada'})`);
+  }
+  const resultado = lerJson(pasta, 'resultado.json');
+  const resumo = lerJson(pasta, 'resumo.json');
+  const problemas = validarResumo(resumo);
+  if (problemas.length) throw erro(2, `resumo.json:\n- ${problemas.join('\n- ')}`);
+  if (logo && !existsSync(logo)) throw erro(2, `logo não existe: ${logo}`);
+  const marca = logo ? dataUrl(logo) : null;
+  if (logo && !marca) throw erro(2, `logo: use png, jpg, svg ou webp (veio ${logo})`);
+  const base = join(pasta, `relatorio-${resumo.publico}`);
+  const pagina = formatos.some((f) => f === 'html' || f === 'pdf') ? paraHtml(resumo, resultado, { pasta, logo: marca }) : null;
+  const textos = { md: [`${base}.md`, () => paraMarkdown(resumo, resultado)],
+    slides: [`${base}-slides.md`, () => paraSlides(resumo, resultado)], html: [`${base}.html`, () => pagina] };
+  const gravados = [];
+  for (const f of ['md', 'slides', 'html'].filter((f) => formatos.includes(f))) {
+    writeFileSync(textos[f][0], textos[f][1]());
+    gravados.push(textos[f][0]);
+  }
+  if (formatos.includes('pdf')) {
+    const browser = await abrirBrowser().catch((e) => {
+      throw erro(2, `não consegui abrir o Chrome para o PDF (os outros formatos já foram gravados): ${limpar(e.message)}`);
+    });
+    try {
+      const page = await browser.newPage();
+      await page.setContent(pagina, { waitUntil: 'load' });
+      await page.pdf({ path: `${base}.pdf`, format: 'A4', printBackground: true });
+      gravados.push(`${base}.pdf`);
+    } finally {
+      await browser.close();
+    }
+  }
+  console.log(gravados.join('\n'));
+}
+
 try {
   let comando;
   let opcoes;
   try {
     ({ positionals: [comando], values: opcoes } = parseArgs({ allowPositionals: true, options: {
       raiz: { type: 'string', default: '.' }, alvo: { type: 'string' }, fluxo: { type: 'string' },
-      tela: { type: 'string' }, ver: { type: 'boolean', default: false } } }));
+      tela: { type: 'string' }, ver: { type: 'boolean', default: false },
+      pasta: { type: 'string' }, formato: { type: 'string' }, logo: { type: 'string' } } }));
   } catch (e) {
     throw erro(2, e.message);
   }
   if (comando === 'preparar') preparar(opcoes.raiz);
   else if (comando === 'validar') console.log(`ok: ${carregar(opcoes.raiz).fluxos.length} fluxo(s)`);
   else if (comando === 'rodar') process.exitCode = await rodar(opcoes);
-  else throw erro(2, 'use: qa.mjs preparar|validar|rodar --raiz <projeto> [--alvo <url>] [--fluxo <nome>] [--tela desktop|mobile|ambas] [--ver]');
+  else if (comando === 'relatorio') await relatorio(opcoes);
+  else throw erro(2, 'use: qa.mjs preparar|validar|rodar|relatorio --raiz <projeto> [--alvo <url>] [--fluxo <nome>] '
+    + '[--tela desktop|mobile|ambas] [--ver] [--pasta <p> --formato md,html,pdf,slides --logo <img>]');
 } catch (e) {
   console.error(`ERRO: ${e.message}`);
   process.exitCode = e.codigo ?? 1;

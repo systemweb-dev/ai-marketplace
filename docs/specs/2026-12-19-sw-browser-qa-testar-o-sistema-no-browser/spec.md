@@ -17,7 +17,9 @@ para repetir sempre.
 | # | Fatia | Entrega | Depende de | Estado | Dossiê | Impacto |
 |---|---|---|---|---|---|---|
 | 1 | Fluxos que rodam | catálogo `fluxos.yml`, executor headless, alvo perguntado, login por sessão ou `.env`, relatório com prints, console e rede | — | concluido | [2026-12-19-sw-browser-qa-fluxos-que-rodam](../2026-12-19-sw-browser-qa-fluxos-que-rodam/spec.md) | |
-| 2 | Explorar e o que mudou | comando `explorar` (clica no que não é destrutivo e anota os erros) e escolha dos fluxos pelo `git diff` | 1 | a fazer | | o campo `telas` já existe no YAML (opcional); a detecção de estouro já roda por passo |
+| 2 | Limpeza e relatório | tira o duplicado da skill; ao fim da rodada pergunta para quem é o relatório e o formato (md, html, pdf) | 1 | concluido | [2026-12-20-limpeza-e-relatorio](../2026-12-20-limpeza-e-relatorio/spec.md) | |
+| 3 | Mapa do sistema | lê rotas e telas no código, confere navegando sem janela, grava `docs/e2e/mapa.md`; só atualiza a pedido; os fluxos nascem do mapa | 1 | a fazer | | |
+| 4 | Explorar e o que mudou | comando `explorar` (clica no que não é destrutivo e anota os erros) e escolha dos fluxos pelo `git diff` | 3 | a fazer | | o campo `telas` já existe no YAML (opcional); a detecção de estouro já roda por passo; parte do mapa da fatia 3 |
 
 ## Decisões que valem para todas as fatias
 
@@ -30,7 +32,12 @@ para repetir sempre.
 - Ação destrutiva (excluir, remover, cancelar, pagar) nunca é clicada na exploração sem perguntar.
 - Relatório e sessão (`docs/e2e/relatorios/`, `docs/e2e/.auth/`) ficam fora do git.
 - Comando `qa.mjs` (Node), dependências em `~/.cache/sw-browser-qa/node`; teste com `node --test`. O `resultado.json` e os motivos (`seletor`, `conferir`, `navegacao`, `tempo`) são o contrato que a fatia 2 reaproveita.
+- Relatório por público: o agente escreve `resumo.json` (`references/relatorio.md`) e `qa.mjs relatorio` monta md, html, pdf e slides; o `relatorio.html` técnico sai sempre. A tela do celular se chama `mobile` em tudo, menos na `description`.
 
 ## Fora do mapa
 
 Gerar `.spec.ts` (sw-auto-test), gravar vídeo (sw-screencast), teste de carga, auditoria completa de acessibilidade.
+
+## Revisões do spec
+
+- **2026-12-20** — Vindas da exploração de ideias de 2026-12-20: entram as fatias 2 (limpeza e relatório) e 3 (mapa do sistema); a antiga fatia 2 vira a 4 e passa a depender do mapa.

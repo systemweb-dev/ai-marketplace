@@ -1,6 +1,7 @@
 // Escolhe como entrar no sistema: sessão salva, usuário do ambiente/.env, ou pedir ao dono.
 import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { VERSOES } from './deps.mjs';
 
 function lerDotenv(raiz) {
   const arquivo = join(raiz, '.env');
@@ -25,5 +26,5 @@ export function escolherLogin(login, alvo, raiz, ambiente = process.env) {
       return { tipo: 'formulario', usuario, senha, campos: login.env.campos, pagina: login.env.pagina || '/', destino };
     }
   }
-  return { tipo: 'pedir', comando: `npx playwright@1.65.2 codegen --save-storage=${relative(raiz, destino)} ${alvo}` };
+  return { tipo: 'pedir', comando: `npx playwright@${VERSOES.playwright} codegen --save-storage=${relative(raiz, destino)} ${alvo}` };
 }

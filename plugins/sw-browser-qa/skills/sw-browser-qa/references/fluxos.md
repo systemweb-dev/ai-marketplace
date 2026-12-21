@@ -2,10 +2,10 @@
 
 ```yaml
 alvos: { local: http://localhost:8080, homologacao: https://homolog.exemplo.com }
-tela: ambas          # desktop (1920x1080, padrão) | mobile (iPhone 15, 393 px) | ambas
+tela: ambas          # desktop (1920x1080, padrão; com --ver, a janela maximizada) | mobile (iPhone 15, 393 px) | ambas
 tempo: 10            # segundos de espera por elemento (padrão 10)
 login:               # opcional
-  sessao: docs/e2e/.auth/{host}.json                   # padrão; se o arquivo existe, usa
+  sessao: docs/e2e/.auth/{host}.json                   # padrão
   env:
     usuario: E2E_USUARIO                               # nomes das variáveis, nunca o valor
     senha: E2E_SENHA

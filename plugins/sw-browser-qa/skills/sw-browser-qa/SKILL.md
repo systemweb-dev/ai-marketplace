@@ -42,7 +42,7 @@ mudar, rode `QA validar --raiz .`.
    aceita outro endereço. Os fluxos podem criar dados: diga isso quando o alvo não for local.
 2. **Pergunte se é para ver no browser**, na mesma chamada do alvo: **Sem janela** (rápido, padrão) / **Ver no
    browser** (abre o Chrome, só serve para quem está na frente desta máquina). Com **Ver no browser**, pergunte também
-   a tela: **Desktop** / **Celular** / **Ambos** (`--tela desktop|mobile|ambas`). Com janela, os passos rodam devagar,
+   a tela: **Desktop** / **Mobile** / **Ambas** (`--tela desktop|mobile|ambas`). Com janela, os passos rodam devagar,
    o elemento ganha um contorno vermelho antes de cada ação, o fluxo que passa fecha sozinho e **o que falha fica
    parado no erro até o usuário fechar a janela**: avise isso antes de rodar.
 3. Rode `QA rodar --raiz . --alvo <url>`, mais `--ver` e `--tela` se escolhidos (ou `--fluxo "<nome>"` para um só).
@@ -50,16 +50,16 @@ mudar, rode `QA validar --raiz .`.
    resolver: a mensagem diz o quê). Com `--ver`, rode em segundo plano: ele espera o usuário fechar a janela da falha.
 4. **Login.** O script escolhe sozinho: a sessão salva em `docs/e2e/.auth/<host>.json`; senão, usuário e senha das
    variáveis do bloco `login.env` (no ambiente ou no `.env` da raiz), e grava a sessão; senão sai com 2 e mostra um
-   comando `npx playwright@1.65.2 codegen …`. Esse comando abre janela: **quem roda é o usuário**, nunca você.
+   comando `npx playwright@<versão> codegen …`. Esse comando abre janela: **quem roda é o usuário**, nunca você.
    Mostre e espere.
 5. **Sem o sim, nunca abra janela.** Janela só com **Ver no browser** escolhido nesta rodada, e sempre pelo `--ver`:
-   nada de Playwright MCP. Sem janela, a página tem 1920 px no desktop e 393 px no iPhone 15; com janela, o desktop
-   tem o tamanho da janela maximizada e o celular os 393 px.
+   nada de Playwright MCP. As larguras de cada tela estão em `references/fluxos.md`; com janela, o desktop usa a
+   janela maximizada.
 
 ## 4. Ler o resultado
 
 Leia o `resultado.json` da pasta impressa. Por fluxo e tela: `ok`; na falha, `passo`, `motivo`, `erro`, `url` e
-`print`; sempre `console`, `rede` e `estouros`. Mostre no chat uma tabela curta (fluxo · desktop · celular) e mande os
+`print`; sempre `console`, `rede` e `estouros`. Mostre no chat uma tabela curta (fluxo · desktop · mobile) e mande os
 prints das falhas. Depois, por motivo:
 
 - **`seletor`** (não achou o elemento): olhe o print e a URL e diga se **a tela mudou** (o botão mudou de nome ou de
@@ -70,7 +70,13 @@ prints das falhas. Depois, por motivo:
 - **`tempo`**: algo demorou mais que `tempo` segundos. Sugira aumentar só se a tela é lenta de verdade.
 
 Mesmo com o fluxo ok, erro de `console`, `rede` com 4xx/5xx e `estouros` (página mais larga que a tela) são
-achados: liste. O `relatorio.html` da mesma pasta é a versão legível; relatório e sessão nunca vão para o git.
+achados: liste. O `relatorio.html` da mesma pasta é a versão legível.
+
+**Relatório.** Depois de mostrar o resultado, sempre pergunte numa chamada só: **para quem** (Quem decide / Cliente /
+Equipe técnica / Não precisa), o **formato** (multiSelect: Markdown, HTML, PDF, Slides) e se há **logomarca** (o
+caminho da imagem no "Other"). Com público escolhido, grave `resumo.json` na pasta da rodada seguindo
+`references/relatorio.md` e rode `QA relatorio --pasta <pasta> --formato md,html,pdf,slides [--logo <imagem>]`, só com
+os formatos pedidos. Mande os arquivos impressos ao usuário. O `relatorio.html` técnico continua na pasta.
 
 ## Não faz
 

@@ -49,3 +49,10 @@ test('sem ver, a falha não espera nem destaca', async () => {
   // Assert
   assert.deepEqual([r.ok, r.viewport], [false, 1920]);
 });
+
+test('o nome do print tira o acento em vez de trocar por hífen', async () => {
+  const fluxo = { nome: 'Botão sumiu', passos: [{ abrir: 'index.html' }, { clicar: '#nao-existe' }] };
+  const r = await rodarFluxo(browser, fluxo, { alvo: ALVO, tela: 'desktop', sessao: null,
+    pasta: mkdtempSync(join(tmpdir(), 'qa-ver-')), rodada: 'x', tempo: 500 });
+  assert.equal(r.print, 'botao-sumiu-desktop-passo2.png');
+});
