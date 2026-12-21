@@ -16,3 +16,17 @@ class SkillMd(unittest.TestCase):
 
         faltando = [c for c in sorted(citadas) if not (RAIZ / c).exists()]
         self.assertEqual(faltando, [])
+
+    def test_abertura_sempre_3_com_revisor_e_a_escuta_da_tela(self):
+        raiz = Path(__file__).resolve().parent.parent
+        plano = lambda nome: " ".join((raiz / nome).read_text(encoding="utf-8").split())
+        skill, iterar, revisor = plano("SKILL.md"), plano("references/iterar.md"), plano("references/revisor.md")
+
+        self.assertNotIn("Quantas variações", skill)
+        for trecho in ("sempre **3 variações**", "Revisão do mockup antes de te mostrar?", "references/revisor.md",
+                       "scripts/esperar.py", "Aplicar tudo"):
+            self.assertIn(trecho, skill, trecho)
+        for trecho in ("__comentarios/feito", '{"parar": true}', "30 minutos", "__aplicar"):
+            self.assertIn(trecho, iterar, trecho)
+        self.assertNotIn("__comentarios/apagar", iterar)
+        self.assertIn("no máximo 8 problemas", revisor)

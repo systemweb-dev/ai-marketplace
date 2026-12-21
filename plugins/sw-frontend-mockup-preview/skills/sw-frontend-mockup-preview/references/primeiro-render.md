@@ -92,8 +92,8 @@ intercambiáveis significam refazer.
       (`references/animacoes.md`) — durações, curvas, guard?
 - [ ] **Responsivo** com `@container` e conferido no **mobile** (toggle 📱), não só desktop?
 - [ ] **Porta e PID** lidos da saída do `serve.py` (não assumiu 8765)?
-- [ ] **Leu `.mockup/comentarios.json` e `.mockup/escolha.json`** antes de responder a cada
-      turno de iteração?
+- [ ] **Ouviu a tela** (`esperar.py`) depois de entregar a URL, e leu `.mockup/escolha.json` antes de
+      convergir?
 - [ ] **Toda ação com destino** (tela, gaveta, modal, aba ou toast de próxima tela), 1 nível?
 - [ ] **Passe de polimento** (passo 5b): `checar.py` saiu 0 e as fotos foram olhadas antes de entregar a URL?
 

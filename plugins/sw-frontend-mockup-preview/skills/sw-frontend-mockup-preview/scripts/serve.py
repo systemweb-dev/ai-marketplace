@@ -16,6 +16,7 @@ import argparse
 import http.server
 import json
 import os
+import shutil
 import socket
 import socketserver
 import sys
@@ -23,7 +24,7 @@ import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 # O que o usuário diz pela tela (comentários num elemento, a variação escolhida) vai para
 # esta pasta, dentro do diretório do mockup, e o agente lê de lá. Fica fora do live-reload.
@@ -33,7 +34,8 @@ MAX_TEXTO = 4000
 # Só estes campos são gravados; o resto do JSON enviado é descartado. Valor: (tipo, limite).
 CAMPOS_COMENTARIO = {"variacao": (int, None), "titulo": (str, 200), "seletor": (str, 500),
                      "trecho": (str, 200), "texto": (str, MAX_TEXTO), "vw": (str, 20),
-                     "theme": (str, 10)}
+                     "theme": (str, 10), "acao": (str, 10)}
+ACOES = {"texto", "refazer", "remover"}
 CAMPOS_ESCOLHA = {"variacao": (int, None), "titulo": (str, 200), "knobs": (dict, None),
                   "vw": (str, 20), "theme": (str, 10), "fonte_titulo": (str, 80),
                   "fonte_corpo": (str, 80), "nota": (str, MAX_TEXTO)}
@@ -102,8 +104,17 @@ def limpar(dados, campos, obrigatorios):
     return limpo
 
 
+def id_de(dados):
+    if not isinstance(dados, dict) or isinstance(dados.get("id"), bool) or not isinstance(dados.get("id"), int):
+        raise Recusa(400, "'id' precisa ser número inteiro")
+    return dados["id"]
+
+
 def make_handler(root):
     feedback = Path(root) / PASTA_FEEDBACK
+    # O lote: "Aplicar tudo" marca os pedidos da fila como enviados e acorda quem espera em /__esperar.
+    cond = threading.Condition(_trava_arquivo)
+    espera = {"vez": 0, "dono": None, "parar": None, "entregue": False}
 
     def ler_json(nome, padrao):
         try:
@@ -132,6 +143,18 @@ def make_handler(root):
             if self.path.split("?")[0] == "/__detector":
                 self._serve_detector()
                 return
+            if self.path.split("?")[0] == "/__ouvindo":
+                self._json(200, {"ouvindo": espera["dono"] is not None, "entregue": espera["entregue"],
+                                 "desfazer": (feedback / "antes.html").exists()})
+                return
+            if self.path.split("?")[0] == "/__esperar":
+                try:
+                    self._json(200, self._esperar())
+                except Recusa as recusa:
+                    self._json(recusa.status, {"erro": str(recusa)})
+                except (BrokenPipeError, ConnectionResetError):
+                    pass  # o comando foi cortado: o lote continua lá para o próximo esperar
+                return
             if self.path.split("?")[0] == "/__comentarios":
                 self._json(200, ler_json("comentarios.json", []))
                 return
@@ -153,7 +176,8 @@ def make_handler(root):
 
         def do_POST(self):
             rotas = {"/__comentarios": self._comentar, "/__comentarios/apagar": self._apagar,
-                     "/__escolha": self._escolher}
+                     "/__comentarios/feito": self._feito, "/__aplicar": self._aplicar,
+                     "/__desfazer": self._desfazer, "/__parar": self._parar, "/__escolha": self._escolher}
             rota = rotas.get(self.path.split("?")[0])
             try:
                 if rota is None:
@@ -180,11 +204,16 @@ def make_handler(root):
                 raise Recusa(400, "JSON inválido")
 
         def _comentar(self, dados):
-            novo = limpar(dados, CAMPOS_COMENTARIO, ["texto"])
+            novo = limpar(dados, CAMPOS_COMENTARIO, [])
+            novo.setdefault("acao", "texto")
+            if novo["acao"] not in ACOES:
+                raise Recusa(400, "'acao' precisa ser texto, refazer ou remover")
+            if novo["acao"] == "texto" and not novo.get("texto"):
+                raise Recusa(400, "'texto' é obrigatório")
             with _trava_arquivo:
                 lista = ler_json("comentarios.json", [])
                 estado = ler_json("estado.json", {"proximo_id": 1})
-                novo = {"id": estado["proximo_id"], **novo,
+                novo = {"id": estado["proximo_id"], **novo, "estado": "fila",
                         "criado": datetime.now(timezone.utc).isoformat(timespec="seconds")}
                 lista.append(novo)
                 gravar_json("comentarios.json", lista)
@@ -192,12 +221,83 @@ def make_handler(root):
             return novo
 
         def _apagar(self, dados):
-            if not isinstance(dados, dict) or isinstance(dados.get("id"), bool) \
-                    or not isinstance(dados.get("id"), int):
-                raise Recusa(400, "'id' precisa ser número inteiro")
+            alvo = id_de(dados)
             with _trava_arquivo:
-                lista = [c for c in ler_json("comentarios.json", []) if c.get("id") != dados["id"]]
+                lista = [c for c in ler_json("comentarios.json", []) if c.get("id") != alvo]
                 gravar_json("comentarios.json", lista)
+            return {"ok": True}
+
+        def _aplicar(self, dados):
+            with cond:
+                lista = ler_json("comentarios.json", [])
+                if any(c.get("estado") == "enviado" for c in lista):
+                    raise Recusa(409, "o lote anterior ainda está sendo aplicado")
+                fila = [c for c in lista if c.get("estado", "fila") == "fila"]
+                if not fila:
+                    raise Recusa(400, "nenhum pedido na fila")
+                espera["parar"] = None if espera["parar"] == "proximo" else espera["parar"]
+                espera["entregue"] = False
+                for c in fila:
+                    c["estado"] = "enviado"
+                feedback.mkdir(exist_ok=True)
+                shutil.copyfile(Path(root) / "index.html", feedback / "antes.html")
+                gravar_json("comentarios.json", lista)
+                cond.notify_all()
+            return {"enviados": len(fila)}
+
+        def _feito(self, dados):
+            alvo = id_de(dados)
+            with cond:
+                lista = ler_json("comentarios.json", [])
+                pedido = next((c for c in lista if c.get("id") == alvo), None)
+                if pedido is None:
+                    raise Recusa(404, "pedido não existe")
+                pedido["estado"] = "feito"
+                gravar_json("comentarios.json", lista)
+            return {"ok": True}
+
+        def _desfazer(self, dados):
+            antes = feedback / "antes.html"
+            with cond:
+                if any(c.get("estado") == "enviado" for c in ler_json("comentarios.json", [])):
+                    raise Recusa(409, "espere o lote terminar")
+                if not antes.exists():
+                    raise Recusa(409, "nada para desfazer")
+                antes.replace(Path(root) / "index.html")
+            return {"ok": True}
+
+        def _esperar(self):
+            try:
+                prazo = min(max(int(parse_qs(urlsplit(self.path).query).get("prazo", ["90"])[0]), 1), 600)
+            except ValueError:
+                raise Recusa(400, "'prazo' precisa ser um número de segundos")
+            fim = time.monotonic() + prazo
+            with cond:
+                if espera["parar"] == "proximo":  # Parar clicado entre duas esperas
+                    espera["parar"] = None
+                    return {"parar": True}
+                espera["vez"] += 1
+                minha = espera["vez"]
+                espera["dono"] = minha
+                cond.notify_all()  # o esperar anterior acorda e vê que perdeu a vez
+                try:
+                    while True:
+                        if espera["dono"] != minha:
+                            return {"parar": True} if espera["parar"] == minha else []
+                        lote = [c for c in ler_json("comentarios.json", []) if c.get("estado") == "enviado"]
+                        resto = fim - time.monotonic()
+                        if lote or resto <= 0:
+                            espera["entregue"] = espera["entregue"] or bool(lote)
+                            return lote
+                        cond.wait(resto)
+                finally:
+                    if espera["dono"] == minha:
+                        espera["dono"] = None
+
+        def _parar(self, dados):
+            with cond:
+                espera["parar"], espera["dono"] = espera["dono"] or "proximo", None
+                cond.notify_all()
             return {"ok": True}
 
         def _escolher(self, dados):

@@ -7,14 +7,14 @@ Vale para todos os pontos de decisão:
 - **Escopo ambíguo** — qual componente/tela exatamente, quando o pedido é vago.
 - **Sem print e estrutura incerta** — confirmar o layout base / pedir referência.
 - **Tokens não detectados** — confirmar onde está o arquivo de tema.
-- **Quantas variações e qual tema** (passo 3) — sempre menu.
+- **Tema e revisor** (passo 3) — sempre menu; são sempre 3 variações.
 - **Direção de design** — caminhos divergentes ("mais sóbrio" vs "mais ousado").
 - **Escolher a variação vencedora** (passo 6b) — liste as variações como opções.
 - **Aplicar no código** (passo 7) — SEMPRE confirmar antes de tocar em qualquer arquivo.
 
 Para perguntas mais abertas (ex.: qual o componente), ofereça as opções mais prováveis e
 conte com o campo **"Other"** do `AskUserQuestion` pra resposta livre. Dá pra juntar até 4
-perguntas numa só chamada (ex.: variações + tema juntos) pra não perguntar duas vezes.
+perguntas numa só chamada (ex.: tema + revisor juntos) pra não perguntar duas vezes.
 
 ## Perguntas de leigo (o usuário não é designer)
 
@@ -55,7 +55,7 @@ Sempre com "Other" para a resposta livre. Os modelos abaixo são o ponto de part
 
 Retoque = refino na mesma identidade; trocar o visual = nova direção mantendo a topologia; do zero = nova direção.
 
-**4. No começo, junto com variações e tema: quem usa e onde?**
+**4. No começo, junto com o tema e o revisor: quem usa e onde?**
 
 ```json
 {"question": "Como essa tela vai ser usada no dia a dia?", "header": "Uso",

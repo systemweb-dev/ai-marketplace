@@ -306,6 +306,10 @@ class Tela(unittest.TestCase):
 
         self.assertNotIn("#010203", r)
 
+    def test_sem_servidor_o_rodape_de_lote_some(self):
+        r = self.sondar(pagina(*TRES), "return $('hz-lote').hidden;")
+        self.assertTrue(r)
+
     def test_sem_servidor_comentar_e_escolher_ficam_desligados(self):
         r = self.sondar(pagina(*TRES), """return {comentar: $('hz-comentar').disabled,
             escolher: document.querySelector('#hz-escolha button').disabled};""")
@@ -477,6 +481,46 @@ class Conversa(unittest.TestCase):
                             "--window-size=1400,900", "--virtual-time-budget=4000", "--dump-dom",
                             self.base + consulta], capture_output=True, text=True, timeout=60)
         return resposta(r.stdout)
+
+    def test_refazer_no_balao_vira_pedido_na_fila(self):
+        r = self.sondar(pagina(secao(1, '<p class="alvo">card</p>', ativa=True)), """
+            setComentando(true);
+            variations[0].querySelector('.alvo').click();
+            $('hz-balao-refazer').click();
+            await new Promise(ok => setTimeout(ok, 300));
+            return {lista: $('hz-com-lista').textContent, aplicar: $('hz-aplicar').textContent};""")
+
+        gravado = json.loads((self.pasta / ".mockup" / "comentarios.json").read_text(encoding="utf-8"))
+        self.assertEqual((gravado[0]["acao"], gravado[0]["estado"]), ("refazer", "fila"))
+        self.assertIn("Refazer esta parte", r["lista"])
+        self.assertIn("na fila", r["lista"])
+        self.assertEqual(r["aplicar"], "Aplicar tudo (1)")
+
+    def test_aplicar_tudo_envia_o_lote_e_mostra_aplicando(self):
+        (self.pasta / ".mockup").mkdir()
+        (self.pasta / ".mockup" / "comentarios.json").write_text(json.dumps(
+            [{"id": 1, "variacao": 1, "acao": "texto", "texto": "maior", "estado": "fila"}]), encoding="utf-8")
+        r = self.sondar(pagina(secao(1, ativa=True)), """
+            const antes = $('hz-ouvindo').textContent;
+            $('hz-aplicar').click();
+            await new Promise(ok => setTimeout(ok, 300));
+            return {antes, depois: $('hz-ouvindo').textContent, desligado: $('hz-aplicar').disabled};""")
+
+        gravado = json.loads((self.pasta / ".mockup" / "comentarios.json").read_text(encoding="utf-8"))
+        self.assertEqual(gravado[0]["estado"], "enviado")
+        self.assertEqual(r, {"antes": '○ ninguém ouvindo · escreva "aplica" no chat',
+                             "depois": 'enviado · escreva "aplica" no chat', "desligado": True})
+
+    def test_consulta_sem_mudanca_nao_redesenha_a_lista(self):
+        (self.pasta / ".mockup").mkdir()
+        (self.pasta / ".mockup" / "comentarios.json").write_text(json.dumps(
+            [{"id": 1, "variacao": 1, "acao": "refazer", "texto": "", "estado": "fila"}]), encoding="utf-8")
+        r = self.sondar(pagina(secao(1, ativa=True)), """
+            const antes = $('hz-com-lista').firstChild;
+            await new Promise(ok => setTimeout(ok, 2200));
+            return {mesmo: antes === $('hz-com-lista').firstChild, pino: $('hz-pinos').firstChild?.title ?? null};""")
+
+        self.assertEqual(r, {"mesmo": True, "pino": "Refazer esta parte"})
 
     def test_comentario_feito_na_tela_chega_ao_arquivo_com_o_alvo_certo(self):
         corpo = '<div class="lista"><p>primeiro</p><p class="destaque">segundo</p></div>'

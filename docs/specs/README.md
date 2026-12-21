@@ -6,6 +6,7 @@ Tabela gerada por `scripts/dossie.py indice` — não edite à mão.
 <!-- DOSSIES:START -->
 | Trabalho | Estado | Criado | Tem |
 |---|---|---|---|
+| [Mockup: pedir na tela e o agente ouvir](2026-12-21-mockup-pedir-na-tela-e-o-agente-ouvir/spec.md) | ⚪ concluído | 2026-12-21 | plano 5/6 |
 | [Mapa do sistema](2026-12-21-mapa-do-sistema/spec.md) | ⚪ concluído | 2026-12-21 | plano 3/4 |
 | [Limpeza e relatório](2026-12-20-limpeza-e-relatorio/spec.md) | ⚪ concluído | 2026-12-20 | plano 6/6 |
 | [sw-study-buddy figura passo a passo](2026-12-19-sw-study-buddy-figura-passo-a-passo/spec.md) | ⚪ concluído | 2026-12-19 | plano 6/6 |

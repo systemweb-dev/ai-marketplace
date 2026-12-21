@@ -16,6 +16,9 @@ O que a casca do harness oferece, para citar ao usuário, e os knobs. Lida no pa
     **Corpo**, que aceitam **qualquer família do Google Fonts** e carregam na hora), **Notas**
     (os comentários) e **Detector** (clicar num achado rola o canvas até o elemento e o
     destaca). No comparar, clicar numa coluna a põe em foco e o painel mostra só ela.
+  - **Pedir na tela:** o balão do **Comentar** tem **Refazer** e **Remover** de um clique, além do texto. Na aba
+    Notas, cada pedido mostra o estado (na fila, aplicando…, ✓ feito) e o rodapé tem **Aplicar tudo (n)**, o selo
+    **● ouvindo** / **○ ninguém ouvindo**, **Parar de ouvir** e, depois de um lote, **Desfazer**.
   - **Atalhos:** ← → variação · C comparar · 1-4 largura · L livre · K comentar · T tema · P painel.
 - **Fontes.** Os campos Título e Corpo pedem a família ao Google Fonts na hora: qualquer
   nome que exista lá funciona, sem configurar nada. **Título** troca `h1`-`h6` e o que tiver

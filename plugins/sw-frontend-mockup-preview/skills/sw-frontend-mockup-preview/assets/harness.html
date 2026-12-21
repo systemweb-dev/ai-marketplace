@@ -233,6 +233,10 @@
   .hz-balao small { color: var(--hz-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hz-balao textarea { font: inherit; min-height: 76px; resize: vertical; padding: 0.5rem; border: 1px solid var(--hz-line); border-radius: 6px; }
   .hz-balao div { display: flex; justify-content: flex-end; gap: 0.4rem; }
+  .hz-lote { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.75rem; }
+  .hz-lote[hidden] { display: none; }
+  .hz-ouvindo { flex: 1 0 100%; color: var(--hz-muted); font-size: 0.8rem; }
+  .hz-estado { color: var(--hz-muted); font-size: 0.75rem; margin-left: auto; }
 
   /* ---- painel lateral ("inspetor"): a variação no topo, abas com ícone e contador, o conteúdo
      da aba, e o Seguir com esta fixo no rodapé ---- */
@@ -505,6 +509,12 @@
     <section class="hz-pane" role="tabpanel" id="hz-pane-comentarios" aria-labelledby="hz-aba-comentarios" hidden>
       <p class="hz-vazio" id="hz-com-vazio">Nenhum comentário. Ligue <b>Comentar</b> (tecla K) e clique num elemento.</p>
       <ul class="hz-lista" id="hz-com-lista"></ul>
+      <div class="hz-lote" id="hz-lote">
+        <span class="hz-ouvindo" id="hz-ouvindo"></span>
+        <button class="hz-btn is-on" id="hz-aplicar" type="button">Aplicar tudo</button>
+        <button class="hz-btn" id="hz-desfazer" type="button" hidden>Desfazer</button>
+        <button class="hz-link" id="hz-parar" type="button" hidden>Parar de ouvir</button>
+      </div>
     </section>
     <section class="hz-pane" role="tabpanel" id="hz-pane-detector" aria-labelledby="hz-aba-detector" hidden>
       <p class="hz-resumo" id="hz-det-resumo">Consultando…</p>
@@ -517,9 +527,11 @@
   </aside>
 </div>
 
-<div class="hz-balao" id="hz-balao" hidden role="dialog" aria-label="Novo comentário">
+<div class="hz-balao" id="hz-balao" hidden role="dialog" aria-label="Novo pedido">
   <small id="hz-balao-alvo"></small>
-  <textarea id="hz-balao-texto" placeholder="O que ajustar aqui?"></textarea>
+  <div><button class="hz-btn" id="hz-balao-refazer" type="button">Refazer</button>
+       <button class="hz-btn" id="hz-balao-remover" type="button">Remover</button></div>
+  <textarea id="hz-balao-texto" placeholder="Ou escreva o que ajustar aqui"></textarea>
   <div><button class="hz-btn" id="hz-balao-cancelar" type="button">Cancelar</button>
        <button class="hz-btn is-on" id="hz-balao-salvar" type="button">Salvar</button></div>
 </div>
@@ -1049,7 +1061,10 @@
   const balaoTexto = $('hz-balao-texto');
   const pinos = $('hz-pinos');
   let comentarios = [];
+  let ultimaLista = null;
   let alvoAtual = null, alvoBalao = null;
+  const ESTADO = { fila: 'na fila', enviado: 'aplicando…', feito: '✓ feito' };
+  const ACAO = { refazer: 'Refazer esta parte', remover: 'Remover esta parte' };
 
   if (!servido) { comentarBtn.disabled = true; comentarBtn.title = 'Comentar precisa do scripts/serve.py'; }
 
@@ -1109,14 +1124,14 @@
 
   function fecharBalao() { balao.hidden = true; alvoBalao = null; }
   $('hz-balao-cancelar').addEventListener('click', () => { fecharBalao(); marcarAlvo(null); });
-  async function salvarComentario() {
-    const texto = balaoTexto.value.trim();
-    if (!texto || !alvoBalao) return;
+  async function salvarComentario(acao = 'texto') {
+    const texto = acao === 'texto' ? balaoTexto.value.trim() : '';
+    if ((acao === 'texto' && !texto) || !alvoBalao) return;
     const section = alvoBalao.closest('.variation');
     const i = variations.indexOf(section);
     try {
       await api('/__comentarios', {
-        variacao: i + 1, titulo: section.dataset.title || 'Variação ' + (i + 1),
+        acao, variacao: i + 1, titulo: section.dataset.title || 'Variação ' + (i + 1),
         seletor: seletorDe(alvoBalao, section),
         trecho: (alvoBalao.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 200),
         texto, vw: stage.dataset.vw, theme: frame.dataset.theme });
@@ -1126,7 +1141,9 @@
       $('hz-balao-alvo').textContent = 'Não gravou: ' + e.message;
     }
   }
-  $('hz-balao-salvar').addEventListener('click', salvarComentario);
+  $('hz-balao-salvar').addEventListener('click', () => salvarComentario());
+  $('hz-balao-refazer').addEventListener('click', () => salvarComentario('refazer'));
+  $('hz-balao-remover').addEventListener('click', () => salvarComentario('remover'));
   balaoTexto.addEventListener('keydown', e => {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) salvarComentario();
     if (e.key === 'Escape') { fecharBalao(); marcarAlvo(null); }
@@ -1134,7 +1151,12 @@
 
   async function carregarComentarios() {
     if (!servido) return;
-    try { comentarios = await api('/__comentarios'); } catch (e) { comentarios = []; }
+    let novos;
+    try { novos = await api('/__comentarios'); } catch (e) { novos = []; }
+    const chave = JSON.stringify(novos);
+    if (chave === ultimaLista) return desenharLote();   // nada mudou: não recria a lista nem tira o foco
+    ultimaLista = chave;
+    comentarios = novos;
     desenharComentarios();
   }
   function alvoDoComentario(c) {
@@ -1149,7 +1171,8 @@
     comentarios.forEach((c, n) => {
       const li = el('li');
       const topo = el('span', 'hz-li-topo');
-      topo.append(el('span', '', (n + 1) + '. ' + (c.titulo || 'Variação ' + c.variacao)));
+      topo.append(el('span', '', (n + 1) + '. ' + (c.titulo || 'Variação ' + c.variacao)),
+                  el('span', 'hz-estado', ESTADO[c.estado || 'fila']));
       const resolver = el('button', 'hz-link', 'Resolver');
       resolver.type = 'button';
       resolver.addEventListener('click', async ev => {
@@ -1160,7 +1183,7 @@
       topo.appendChild(resolver);
       li.append(topo);
       if (c.trecho) li.append(el('code', '', '"' + c.trecho.slice(0, 80) + '"'));
-      li.append(el('span', 'hz-li-texto', c.texto));
+      li.append(el('span', 'hz-li-texto', c.texto || ACAO[c.acao] || ''));
       if (alvoDoComentario(c)) {
         li.dataset.local = '';
         li.title = 'Mostrar no canvas';
@@ -1169,7 +1192,36 @@
       lista.appendChild(li);
     });
     posicionarPinos();
+    desenharLote();
   }
+
+  // ---- lote: "Aplicar tudo" entrega os pedidos ao agente parado no scripts/esperar.py ----
+  let lote = { ouvindo: false, entregue: false, desfazer: false };
+  let enviados = new Set();
+  function desenharLote() {
+    const fila = comentarios.filter(c => (c.estado || 'fila') === 'fila').length;
+    const agora = new Set(comentarios.filter(c => c.estado === 'enviado').map(c => c.id));
+    $('hz-ouvindo').textContent = agora.size
+      ? (lote.ouvindo || lote.entregue ? 'aplicando…' : 'enviado · escreva "aplica" no chat')
+      : lote.ouvindo ? '● ouvindo' : '○ ninguém ouvindo · escreva "aplica" no chat';
+    $('hz-aplicar').textContent = 'Aplicar tudo' + (fila ? ' (' + fila + ')' : '');
+    $('hz-aplicar').disabled = !fila || agora.size > 0;
+    $('hz-desfazer').hidden = !lote.desfazer || agora.size > 0;
+    $('hz-parar').hidden = !lote.ouvindo;
+    const prontos = [...enviados].filter(id => !agora.has(id)).length;
+    if (prontos && !agora.size) mkToast(prontos + (prontos > 1 ? ' pedidos aplicados' : ' pedido aplicado'));
+    enviados = agora;
+  }
+  async function atualizarLote() {
+    try { lote = await api('/__ouvindo'); } catch (e) { lote = { ouvindo: false, entregue: false, desfazer: false }; }
+    await carregarComentarios();
+  }
+  $('hz-aplicar').addEventListener('click', async () => {
+    try { await api('/__aplicar', {}); } catch (e) { mkToast('Não enviou: ' + e.message); }
+    atualizarLote();
+  });
+  $('hz-desfazer').addEventListener('click', () => api('/__desfazer', {}).catch(e => mkToast(e.message)));
+  $('hz-parar').addEventListener('click', () => api('/__parar', {}).catch(() => {}).then(atualizarLote));
   function posicionarPinos() {
     pinos.replaceChildren();
     const base = stage.getBoundingClientRect();
@@ -1178,7 +1230,7 @@
       if (!alvo || !alvo.getClientRects().length) return;   // variação escondida
       const r = alvo.getBoundingClientRect();
       const pino = el('span', 'hz-pino', String(n + 1));
-      pino.title = c.texto;
+      pino.title = c.texto || ACAO[c.acao] || '';
       pino.style.left = (r.left - base.left) + 'px';
       pino.style.top = (r.top - base.top) + 'px';
       pino.addEventListener('click', () => mostrarNoCanvas(alvo));
@@ -1552,7 +1604,7 @@
   pronto = true;
   if (p.get('font')) aplicarFonte('corpo', p.get('font'));
   if (p.get('font-titulo')) aplicarFonte('titulo', p.get('font-titulo'));
-  carregarComentarios();
+  if (servido) { atualizarLote(); setInterval(atualizarLote, 2000); } else $('hz-lote').hidden = true;
   depoisDeMudar();
   if (p.has('checar')) checarVariacoes();
 </script>

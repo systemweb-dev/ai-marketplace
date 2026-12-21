@@ -52,7 +52,7 @@ render falhou.
 
 **Toda pergunta que você fizer ao usuário nesta skill usa a ferramenta `AskUserQuestion`
 (menu clicável) — nunca texto solto pedindo pra ele digitar a opção, e NUNCA termine um
-turno com uma pergunta em texto** (tipo "quer 3 ou 5 variações?" / "aplico no `X.vue`?").
+turno com uma pergunta em texto** (tipo "qual tema?" / "aplico no `X.vue`?").
 Errar o palpite desperdiça o tempo do usuário; e uma pergunta em texto solto trava o
 fluxo. Pergunta curta clicável é barata; refazer não é.
 
@@ -122,17 +122,15 @@ trava: toda variação tem que parecer a mesma marca, lado a lado.
 
 Dois modos: **mesma identidade** (padrão, ~90%) ou **nova direção** ("refaz do zero" ou sem design system). Na dúvida, mesma identidade. O detalhe: `references/direcao.md`.
 
-### 3. Perguntar quantas variações e qual tema
+### 3. Perguntas de abertura
 
-Antes de gerar, **dispare um `AskUserQuestion`** com as duas perguntas de abertura numa só
-chamada (o tool aceita até 4 perguntas juntas):
+Antes de gerar, **dispare um `AskUserQuestion`** com estas perguntas numa só chamada. São sempre **3 variações**:
+não pergunte quantas.
 
-1. **Quantas variações** o usuário quer ver — opções ex.: **1** / **3** / **5** (sugira 3).
-   Com 1, não há etapa de escolha depois — é só refinar sob demanda.
-2. **Tema** — opções: **Claro** / **Escuro** / **Ambos** (sugira **Ambos**). O canvas tem
-   toggle de tema sempre disponível na barra: **Ambos** abre no claro já com o toggle pronto
-   pra alternar (e o passe de polimento fotografa os dois temas); **Claro**/**Escuro**
-   apenas fixam qual abre primeiro.
+1. **Tema** — **Claro** / **Escuro** / **Ambos** (sugira **Ambos**). **Ambos** abre no claro com o toggle pronto e o
+   passe de polimento fotografa os dois temas; **Claro**/**Escuro** só fixam qual abre primeiro.
+2. **Revisão do mockup antes de te mostrar?** — **Não** (padrão, mais rápido) / **Sim, um revisor de fora olha as
+   fotos** (+1 a 2 min). Com Sim, veja o passo 5b.
 
 Junto, no mesmo menu, **quem usa e onde** (pergunta 4 de `references/perguntas.md`): define se a tela é densa ou
 arejada. Menu clicável, nunca pergunta em texto. Isso evita gerar painéis/variações que o usuário não
@@ -148,8 +146,7 @@ Copie `assets/harness.html` para o diretório de trabalho (passo 5) e preencha:
 - O `<link>` da fonte, se diferente.
 - Uma **`<section class="variation">` por variação** (passo 3), cada uma com
   `data-title` (rótulo da aba) e `data-desc` (a frase de trade-off). O harness as
-  exibe como **abas no topo — uma tela por vez, sem empilhar**. Com uma variação só,
-  a barra de abas some sozinha. Cada variação = ideia genuinamente distinta, não
+  exibe como **abas no topo — uma tela por vez, sem empilhar**. Cada variação = ideia genuinamente distinta, não
   quase-iguais — ver "Variações que diferem de verdade" em `references/primeiro-render.md`.
 - **Não mexa na casca do harness** (barra, painel, knobs, comentários e detector já vêm prontos). O que ela oferece, para citar ao usuário, as fontes e o estado na URL: `references/tela-do-preview.md`.
 
@@ -245,7 +242,9 @@ O primeiro render é o que o usuário julga. Não entregue a URL sem este passe,
    tem um traço que ninguém confundiria com template, e nenhuma caiu num dos 4 defaults do passo 4?
 
 3. **Corrija tudo de uma vez e confira de novo uma vez** (o `checar.py` e as fotos das telas afetadas). Depois pare.
-4. Entregue a URL com uma linha do que o passe conferiu (ex.: "3 variações, 41 cliques, 390 a 1920 px, sem falha").
+4. **Revisor** (só com **Sim** no passo 3), antes de apagar as fotos: despache um subagente com o prompt de
+   `references/revisor.md`, corrija o que fizer sentido e confira de novo uma vez. Sem subagente na ferramenta, pule e diga.
+5. Entregue a URL com uma linha do que o passe conferiu (ex.: "3 variações, 41 cliques, 390 a 1920 px, sem falha").
 
 Sem Chrome na máquina (`checar.py` sai 1), diga ao usuário que o passe ficou sem prova automática; não pule em
 silêncio. Não use o Playwright MCP aqui: ele abre janela e atrapalha quem está usando a máquina. Apague as fotos
@@ -258,7 +257,9 @@ O usuário olha no navegador e pede ajustes. Para cada pedido, **edite o
 (o usuário não precisa fazer nada). Pode misturar ideias ("a 2 com o rodapé da
 1") — refine no mesmo arquivo.
 
-**Leia os comentários da tela a cada turno** (`/tmp/mockup-preview/<slug>/.mockup/comentarios.json`), aplique cada um e diga em uma linha o que mudou. Formato e como resolver: `references/iterar.md`.
+**Ouça a tela.** Depois de entregar a URL, rode `python3 <skill-dir>/scripts/esperar.py <MOCKUP_PREVIEW_URL>` e diga
+ao usuário que ele pode marcar partes (Refazer, Remover ou um pedido) e clicar em **Aplicar tudo**. O ciclo, cada
+pedido e quando parar: `references/iterar.md`.
 
 **Knobs antes de regenerar.** Se o pedido é "um pouco mais..." num eixo que a variação já
 expõe, aponte o knob em vez de gerar de novo.
@@ -270,7 +271,7 @@ a direção técnica: `references/iterar.md`.
 
 ### 6b. Convergir numa variação (funil)
 
-Quando havia **mais de uma variação**, confira primeiro
+Confira primeiro
 `/tmp/mockup-preview/<slug>/.mockup/escolha.json`: se o usuário clicou **Seguir com esta** na
 tela, ali estão a `variacao` (1-based), o `titulo`, os valores dos `knobs` naquele momento, a
 largura, o tema e as fontes que ele testou. Com a escolha gravada, **confirme em uma linha** e

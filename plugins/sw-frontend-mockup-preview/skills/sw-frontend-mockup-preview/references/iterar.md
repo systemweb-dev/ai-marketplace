@@ -54,12 +54,24 @@ O `DESIGN.md` é curto e concreto:
 numa interface grande (um painel inteiro), é ele que torna a direção **regra** para todas as
 telas, em vez de um capricho por tela.
 
-**Leia os comentários da tela a cada turno.** O usuário pode apontar o ajuste direto no
-elemento (botão **Comentar**, ou tecla K). Antes de responder, leia
-`/tmp/mockup-preview/<slug>/.mockup/comentarios.json`: cada item traz `variacao` (1-based),
-`titulo`, `seletor` (caminho do elemento dentro da `<section>`), `trecho` (o texto dele),
-`texto` (o pedido), `vw` e `theme`. Aplique cada um no `index.html` e diga, em uma linha por
-comentário, o que mudou. Ao terminar um, apague-o com
-`curl -s -X POST -H 'Content-Type: application/json' localhost:<porta>/__comentarios/apagar -d '{"id":<id>}'`
-(ou deixe o usuário clicar em Resolver). O arquivo fica fora do live-reload: gravar
-comentário não recarrega a página.
+**Ouvir a tela (passo 6).** `scripts/esperar.py <url> [--prazo 90]` fica parado até o usuário clicar em **Aplicar
+tudo** e imprime os pedidos do lote em JSON. Cada um traz `id`, `acao` (`texto`, `refazer` ou `remover`), `variacao`
+(1-based), `titulo`, `seletor` (caminho do elemento dentro da `<section>`), `trecho` (o texto dele), `texto` (o
+pedido), `vw` e `theme`.
+
+- **refazer:** troque aquela parte por outra versão, na mesma direção · **remover:** tire a parte e feche o vão ·
+  **texto:** faça o que o pedido diz.
+- Depois de cada um, marque como feito e diga no chat, em uma linha, o que mudou. Não apague: o usuário vê o ✓ e
+  clica em Resolver.
+  ```bash
+  curl -s -X POST -H 'Content-Type: application/json' <url>__comentarios/feito -d '{"id":<id>}'
+  ```
+- Rode o `esperar.py` de novo. `[]` = nada no prazo: rode de novo. `{"parar": true}` (o usuário clicou em **Parar de
+  ouvir**) ou 30 minutos sem pedido: pare e avise que a escuta parou e que "aplica" no chat retoma.
+- Dê ao comando um timeout de pelo menos `prazo + 30` segundos na ferramenta de terminal. Saída 2 = o preview caiu:
+  suba o `serve.py` de novo.
+- **"aplica" no chat** (sem escuta): `curl -s -X POST -H 'Content-Type: application/json' <url>__aplicar -d '{}'` e
+  depois o `esperar.py`, que devolve o lote na hora (e o Desfazer ganha a cópia de antes). O `curl` responder 409 (a
+  tela já mandou o lote) ou 400 (nada na fila) não é erro: siga para o `esperar.py`.
+- O **Desfazer** da tela volta o `index.html` de antes do último lote; não é com você. O arquivo de comentários fica
+  fora do live-reload: gravar pedido não recarrega a página.

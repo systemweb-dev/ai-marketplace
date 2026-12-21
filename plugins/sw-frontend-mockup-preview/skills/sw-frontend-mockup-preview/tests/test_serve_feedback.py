@@ -10,6 +10,7 @@ import json
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -181,6 +182,138 @@ class Travas(Base):
         (self.pasta / "outro.css").write_text("p{}", encoding="utf-8")
 
         self.assertNotEqual(serve.snapshot(self.pasta), antes)
+
+
+class Lote(Base):
+    """Pedidos marcados na tela viram um lote que o agente recebe pelo esperar.py."""
+
+    def esperar(self, prazo=5):
+        with urllib.request.urlopen(f"{self.base}/__esperar?prazo={prazo}", timeout=prazo + 5) as r:
+            return json.loads(r.read())
+
+    def em_paralelo(self, funcao):
+        resultado = {}
+        fio = threading.Thread(target=lambda: resultado.setdefault("r", funcao()))
+        fio.start()
+        return fio, resultado
+
+    def esperar_ouvir(self):
+        for _ in range(100):
+            if self.ler("/__ouvindo")["ouvindo"]:
+                return
+            time.sleep(0.05)
+        self.fail("o esperar não abriu")
+
+    def test_pedido_entra_na_fila_e_refazer_dispensa_texto(self):
+        _, refazer = self.enviar("/__comentarios", dict(COMENTARIO, acao="refazer", texto=""))
+        sem_texto, _ = self.enviar("/__comentarios", dict(COMENTARIO, acao="texto", texto=""))
+        acao_invalida, _ = self.enviar("/__comentarios", dict(COMENTARIO, acao="apagar"))
+
+        self.assertEqual((refazer["acao"], refazer["estado"]), ("refazer", "fila"))
+        self.assertEqual((sem_texto, acao_invalida), (400, 400))
+
+    def test_aplicar_sem_fila_da_400_e_com_lote_pendente_da_409(self):
+        vazio, _ = self.enviar("/__aplicar", {})
+        self.enviar("/__comentarios", COMENTARIO)
+        primeiro = self.enviar("/__aplicar", {})
+        self.enviar("/__comentarios", dict(COMENTARIO, texto="outro"))
+        pendente, _ = self.enviar("/__aplicar", {})
+
+        self.assertEqual(vazio, 400)
+        self.assertEqual(primeiro, (200, {"enviados": 1}))
+        self.assertEqual(pendente, 409)
+        self.assertEqual((self.pasta / ".mockup" / "antes.html").read_text(encoding="utf-8"), "<p>oi</p>")
+
+    def test_desfazer_volta_o_antes_do_ultimo_lote(self):
+        sem_copia, _ = self.enviar("/__desfazer", {})
+        _, pedido = self.enviar("/__comentarios", COMENTARIO)
+        self.enviar("/__aplicar", {})
+        (self.pasta / "index.html").write_text("<p>mudou</p>", encoding="utf-8")
+        com_lote_pendente, _ = self.enviar("/__desfazer", {})
+        self.enviar("/__comentarios/feito", {"id": pedido["id"]})
+
+        status, _ = self.enviar("/__desfazer", {})
+
+        self.assertEqual((sem_copia, com_lote_pendente, status), (409, 409, 200))
+        self.assertEqual((self.pasta / "index.html").read_text(encoding="utf-8"), "<p>oi</p>")
+        self.assertEqual(self.ler("/__comentarios")[0]["estado"], "feito")
+
+    def test_feito_de_pedido_que_nao_existe_da_404(self):
+        self.assertEqual(self.enviar("/__comentarios/feito", {"id": 99})[0], 404)
+
+    def test_esperar_sem_lote_volta_vazio_no_prazo(self):
+        self.assertEqual(self.esperar(prazo=1), [])
+
+    def test_aplicar_entrega_o_lote_a_quem_espera(self):
+        self.enviar("/__comentarios", COMENTARIO)
+        fio, r = self.em_paralelo(self.esperar)
+        self.esperar_ouvir()
+
+        self.enviar("/__aplicar", {})
+        fio.join(5)
+
+        self.assertEqual([c["texto"] for c in r["r"]], [COMENTARIO["texto"]])
+        self.assertEqual(self.ler("/__ouvindo"), {"ouvindo": False, "entregue": True, "desfazer": True})
+
+    def test_esperar_cortado_recebe_o_mesmo_lote_ate_o_feito(self):
+        _, pedido = self.enviar("/__comentarios", COMENTARIO)
+        self.enviar("/__aplicar", {})
+
+        primeiro, segundo = self.esperar(1), self.esperar(1)
+        self.enviar("/__comentarios/feito", {"id": pedido["id"]})
+
+        self.assertEqual([c["id"] for c in primeiro], [pedido["id"]])
+        self.assertEqual(primeiro, segundo)
+        self.assertEqual(self.esperar(1), [])
+
+    def test_esperar_novo_libera_o_antigo(self):
+        antigo, r = self.em_paralelo(lambda: self.esperar(20))
+        self.esperar_ouvir()
+
+        novo, _ = self.em_paralelo(lambda: self.esperar(1))
+        antigo.join(5)
+        novo.join(5)
+
+        self.assertFalse(antigo.is_alive())
+        self.assertEqual(r["r"], [])
+
+    def test_parar_libera_quem_espera(self):
+        fio, r = self.em_paralelo(lambda: self.esperar(20))
+        self.esperar_ouvir()
+
+        self.enviar("/__parar", {})
+        fio.join(5)
+
+        self.assertEqual(r["r"], {"parar": True})
+        self.assertFalse(self.ler("/__ouvindo")["ouvindo"])
+
+    def test_parar_entre_duas_esperas_vale_para_a_proxima(self):
+        self.enviar("/__parar", {})
+
+        self.assertEqual(self.esperar(2), {"parar": True})
+        self.assertEqual(self.esperar(1), [])
+
+    def test_aplicar_desfaz_um_parar_pendente(self):
+        self.enviar("/__parar", {})
+        self.enviar("/__comentarios", COMENTARIO)
+        self.enviar("/__aplicar", {})
+
+        self.assertEqual(len(self.esperar(1)), 1)
+
+    def test_com_esperar_aberto_a_pagina_continua_respondendo(self):
+        fio, _ = self.em_paralelo(lambda: self.esperar(3))
+        self.esperar_ouvir()
+
+        with urllib.request.urlopen(self.base + "/", timeout=2) as r:
+            status = r.status
+        fio.join(5)
+
+        self.assertEqual(status, 200)
+
+    def test_prazo_que_nao_e_numero_da_400(self):
+        with self.assertRaises(urllib.error.HTTPError) as erro:
+            urllib.request.urlopen(f"{self.base}/__esperar?prazo=x", timeout=5)
+        self.assertEqual(erro.exception.code, 400)
 
 
 if __name__ == "__main__":
