@@ -161,3 +161,7 @@ SKILL.md enxuta (mover para `references/`).
   Playwright pelo Chrome headless no setup opcional.
 - **Pendências, sem correção:** (1) `borda-lateral-colorida` acusa seta e divisor desenhados com borda;
   (2) o `checar.py` quebra em mockup que redesenha listas e diz "harness antigo" quando o tempo acaba.
+
+## Revisões do spec
+
+- **2026-12-21** — 0.9.1: limpeza de duplicação (11 repetições, ~67 linhas a menos) e 3 contradições corrigidas — o painel se chama Telas do fluxo (era Ir para a tela nos docs), sem tokens não manda usar os defaults do harness, e os 4 defaults de IA ficam só no SKILL.md. Teste tests/test_sem_duplicacao.py segura cada regra no lugar canônico. Ver a tela atual pelo browser foi descartado pelo dono: o contexto e o código bastam.

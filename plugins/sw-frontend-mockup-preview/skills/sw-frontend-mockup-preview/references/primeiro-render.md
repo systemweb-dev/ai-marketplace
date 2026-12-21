@@ -50,15 +50,8 @@ padrão):**
   Hotlink direto já funciona (online). Se precisar que rode **offline** ou que as imagens
   **apareçam nas fotos do passe de polimento**, baixe pro dir do mockup
   (`curl -o img/p1.jpg "<url>"`) e referencie local. Nunca use imagens com direitos/privadas.
-- **Fuja do visual genérico de IA.** Além do catálogo de `references/piso-e-recusas.md`,
-  reconheça os três defaults que IA produz independente do assunto: (1) fundo creme + serifa
-  de alto contraste + acento terracota; (2) fundo quase-preto + um único acento verde-ácido
-  ou vermelhão; (3) layout "jornal", com fios finos, raio zero e colunas densas; (4) slate +
-  azul-500 + Inter — os tokens de exemplo do próprio harness. São legítimos quando o brief pede — viram clichê quando aparecem sozinhos. Onde o eixo está livre, faça uma
-  escolha específica para ESTE caso, vinda do mundo do assunto. O objetivo é parecer
-  projetado, não gerado.
-- **Dados críveis, não "Jane Doe".** Nome, empresa e e-mail do lugar e do setor; números
-  bagunçados como os reais (`47,2%`, `R$ 1.847,30`), nunca `99,99%` ou `1234567`.
+- **Fuja do visual genérico de IA:** os 4 defaults e o teste estão no SKILL.md (passo 4); os dados críveis, em
+  `references/piso-e-recusas.md`.
 
 **Variações que diferem de verdade.** Cada variação escolhe **um eixo primário diferente**,
 dentro da trava de identidade (passo 2b):
@@ -79,9 +72,7 @@ comparação: escolha o eixo que o pedido mais pede, e o resto é refino (passo 
 **Teste do olhar semicerrado**, antes de servir: (1) compare cada variação com a trava —
 paleta, voz tipográfica ou retórica que vazou é variação que atravessou para "nova direção"
 sem querer: refaça; (2) confirme três eixos diferentes; (3) as três frases de `data-desc`,
-lado a lado, não podem rimar; (4) a pergunta mais barata de todas: **"eu produziria isto para
-qualquer pedido parecido?"** — se sim, é o default, não uma escolha: refaça a parte que é
-default. No modo *nova direção*, dê a cada variação um rótulo de família próprio — rótulos
+lado a lado, não podem rimar. No modo *nova direção*, dê a cada variação um rótulo de família próprio — rótulos
 intercambiáveis significam refazer.
 
 **Ao montar/servir o mockup:**
@@ -105,12 +96,6 @@ intercambiáveis significam refazer.
       turno de iteração?
 - [ ] **Toda ação com destino** (tela, gaveta, modal, aba ou toast de próxima tela), 1 nível?
 - [ ] **Passe de polimento** (passo 5b): `checar.py` saiu 0 e as fotos foram olhadas antes de entregar a URL?
-
-**Antes de escrever o markup, leia `references/piso-e-recusas.md`.** Ele traz o que
-verificar no resultado (contraste, estados, medida de linha, superfícies do navegador,
-cópia) e o que recusar por ser padrão de categoria (cards iguais como estrutura, texto em
-gradiente, borda colorida lateral, emoji como ícone, dados "Jane Doe", travessão no texto de
-interface...). O brief vence qualquer recusa; o eixo livre, não.
 
 **Responsivo de verdade (novo).** O canvas (`.hz-frame`) é um *container* CSS.
 Escreva os breakpoints com `@container (max-width: 480px) { … }` (não `@media`) —

@@ -92,5 +92,4 @@ variação, em palavras visíveis.
 ```
 
 Sempre entram, sem perguntar, o estado inicial e o "carregando" do botão. Outros comuns: campo vazio, sem internet,
-e-mail não confirmado, entrar com Google. Cada estado vira um `data-tela` com `data-nome` ("Senha errada"); o painel
-mostra **Ir para a tela** com todos eles, e o caminho real também leva a cada um.
+e-mail não confirmado, entrar com Google. A marcação de cada estado está no SKILL.md (passo 4).

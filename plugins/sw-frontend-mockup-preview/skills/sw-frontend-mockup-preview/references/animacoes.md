@@ -78,20 +78,13 @@ No mockup (HTML), sempre CSS/JS vanilla.
 - Na dúvida: **menos**. Uma transição de estado bem feita (150ms) vale mais que
   cinco cascatas malfeitas.
 
-**Animações (quando pedidas ou quando agregam):**
-
-Toda animação no mockup deve vir embrulhada num guard de acessibilidade:
+**Guard:** toda animação no mockup deve vir embrulhada num guard de acessibilidade:
 
 ```css
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 ```
-
-Prefira movimento sutil e com propósito (entrada em cascata, transição de estado,
-indicador "ao vivo") a animação chamativa contínua. O catálogo pronto (durações,
-curvas, padrões, movimento de KPI/gráfico/skeleton, CSS vs framer-motion) está em
-`references/animacoes.md` — quando houver movimento, não chute os valores.
 
 > **Animação de entrada × abas:** todas as variações moram no DOM e as abas alternam com
 > `is-active`. Uma animação de **entrada** roda no primeiro render e pode **não repetir** ao

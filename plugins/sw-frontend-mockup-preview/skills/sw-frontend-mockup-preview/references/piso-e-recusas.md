@@ -106,14 +106,4 @@ um juiz: pega o padrão escrito do jeito comum, e nenhum detector estático pega
 
 ## Quando o brief pede a exceção
 
-Declare no próprio HTML, com a justificativa depois da lista, entre parênteses. A exceção vale
-para o arquivo inteiro, e os achados suprimidos continuam listados, com linha, sob
-**IGNORADAS** — nunca somem:
-
-```html
-<!-- detector: ignorar sombra-dura, tres-colunas-iguais (mundo neobrutalista; tabela de preços) -->
-```
-
-Só para exceção que o pedido justifica (um mundo neobrutalista pede sombra dura; uma tabela de
-preços em três planos pede três colunas). Ignorar para o detector ficar verde é o mesmo que
-não rodar.
+Declare no próprio HTML, como está em `references/detector.md`.

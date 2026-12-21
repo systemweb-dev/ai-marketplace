@@ -101,9 +101,9 @@ Descubra a família real e replique no harness:
 
 ## Quando não encontrar nada
 
-Use defaults neutros (já presentes no harness) e diga ao usuário que os tokens
-não foram detectados — o mockup fica utilizável, porém menos fiel. Ofereça que
-ele aponte o arquivo de tema se souber onde está.
+Diga ao usuário que os tokens não foram detectados e ofereça que ele aponte o arquivo de tema,
+se souber onde está. Sem resposta, trate como projeto sem design system (abaixo): os tokens do
+harness não viram o design.
 
 **Projeto sem design system.** Os tokens que vêm no harness (slate, azul `#3b82f6`, Inter)
 são **de exemplo** — um placeholder para o canvas funcionar, **nunca** um design. Usá-los como
@@ -117,13 +117,3 @@ que você não decidiu nada. Sem design system:
   escura em `[data-theme="dark"] .variation.v2 { … }`).
 - Diga ao usuário, em uma linha, que o projeto não tem tokens e que a escolha da variação
   vai **definir** a direção.
-
-- **CSS variables** — arquivo de estilo global (`src/style.css`, `app.css`,
-  `:root {}`, blocos `[data-theme="dark"]`). Extraia cores, `--spacing-*`,
-  `--radius-*`, `--font-*`, sombras. Pegue os dois temas (claro/escuro).
-- **Tailwind** — `tailwind.config.{js,ts}` → `theme.extend` (colors, spacing,
-  borderRadius, fontFamily). Traduza para CSS vars equivalentes no mockup.
-- **SCSS/Sass** — arquivos `_variables.scss`/`_tokens.scss` com `$cor: ...`.
-- **Fonte** — descubra a família real (link do Google Fonts no `index.html`,
-  `font-family` no CSS, `fontFamily` no Tailwind). Ajuste o `<link>` e o
-  `--font-sans` do harness se não for Inter.

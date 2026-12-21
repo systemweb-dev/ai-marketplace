@@ -184,7 +184,7 @@ item de menu, aba e linha clicável. Cada uma ganha um destino real, **1 nível*
 **Fluxo** (login, cadastro, checkout, recuperar senha): o pedido é ver os **estados**, não só a tela feliz. Antes de
 montar, pergunte via `AskUserQuestion` quais estados ver (multiSelect, com os prováveis já listados: erro, sucesso,
 carregando, bloqueado...; modelo em `references/perguntas.md`). Cada estado é um `data-tela` com `data-nome` em
-português (e `data-tom="erro"` ou `"ok"` no erro e no sucesso, que colore a miniatura); o caminho real funciona (senha errada leva ao erro) e o painel ganha **Ir para a tela** sozinho.
+português (e `data-tom="erro"` ou `"ok"` no erro e no sucesso, que colore a miniatura); o caminho real funciona (senha errada leva ao erro) e o painel ganha **Telas do fluxo** sozinho.
 
 O harness faz o roteamento: `data-ir` mostra a tela e marca o botão com `aria-current="page"`; `data-abre` abre a
 gaveta ou o modal sobre um fundo; o fundo, `Esc` e qualquer `[data-fecha]` fecham. A primeira tela fica sem

@@ -63,8 +63,3 @@ comentário, o que mudou. Ao terminar um, apague-o com
 `curl -s -X POST -H 'Content-Type: application/json' localhost:<porta>/__comentarios/apagar -d '{"id":<id>}'`
 (ou deixe o usuário clicar em Resolver). O arquivo fica fora do live-reload: gravar
 comentário não recarrega a página.
-
-Ajuda a renderizá-la com vários itens de exemplo (estados variados) pra refinar
-no contexto real. Iterar com 3 variações vivas depois da escolha só dispersa.
-Com **uma só variação** desde o início, não há esse passo — vá refinando sob
-demanda.
