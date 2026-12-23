@@ -8,18 +8,27 @@ O que a casca do harness oferece, para citar ao usuário, e os knobs. Lida no pa
   - **Barra (uma linha):** abas das variações · larguras 📱 390 / tablet 768 / desktop 1280 / **largura total**
     (o padrão: sem margem, moldura nem padding, de borda a borda; um componente isolado traz o próprio respiro) · tema · menu **⋯** com **Comparar** (cada coluna é um
     container próprio, então `@container` vale por coluna), **Largura livre** (arrasta a borda do canvas e mostra
-    os px), **Comentar** e o selo do **Detector**; o ponto no ⋯ mostra o estado do detector · painel (abre fechado
+    os px), **Editar** e o selo do **Detector**; o ponto no ⋯ mostra o estado do detector · painel (abre fechado
     na primeira visita e lembra a escolha).
   - **Painel lateral:** no topo, fixos, a variação em foco (título, trade-off e **Seguir com
     esta**). Embaixo, abas com contador, uma por vez: **Ajustes** (knobs, com Restaurar; com 2+ telas, também **Telas do fluxo**, miniaturas que pulam direto para cada estado; `data-tom="erro"`/`"ok"` na tela pinta a miniatura de vermelho ou verde). O **Seguir com esta** fica fixo no rodapé do painel,
     **Direção** (paleta e fontes lidas do CSS já renderizado, e dois campos, **Título** e
     **Corpo**, que aceitam **qualquer família do Google Fonts** e carregam na hora), **Notas**
-    (os comentários) e **Detector** (clicar num achado rola o canvas até o elemento e o
+    (os pedidos), **Partes** (as versões de cada parte e as correções gravadas) e **Detector** (clicar num achado rola o canvas até o elemento e o
     destaca). No comparar, clicar numa coluna a põe em foco e o painel mostra só ela.
-  - **Pedir na tela:** o balão do **Comentar** tem **Refazer** e **Remover** de um clique, além do texto. Na aba
-    Notas, cada pedido mostra o estado (na fila, aplicando…, ✓ feito) e o rodapé tem **Aplicar tudo (n)**, o selo
-    **● ouvindo** / **○ ninguém ouvindo**, **Parar de ouvir** e, depois de um lote, **Desfazer**.
-  - **Atalhos:** ← → variação · C comparar · 1-4 largura · L livre · K comentar · T tema · P painel.
+  - **Editar na tela:** com **Editar** ligado, clicar numa parte abre a janela. **Redesenhar** (Mudar a disposição,
+    Mudar o visual, Mudar os dois, em 1, 3 ou 5 versões) e os incômodos marcados "agente" em **Corrigir** viram
+    pedido na aba Notas e saem no **Aplicar tudo**. Os incômodos marcados "na hora" a própria tela resolve: mostra
+    o nome da técnica, o que ela faz e a correção já aplicada no lugar, e **Usar esta** grava no
+    `index.html`, sem passar pelo agente. **Tela toda** troca o alvo para a variação inteira. O pedido escrito e
+    o **Remover** continuam no rodapé da janela.
+  - **Versões e correções:** na aba **Partes**, cada parte redesenhada aparece com os botões das versões (a 1 é
+    a original) e **Usar esta**; cada correção gravada aparece com **Desfazer**. Correção cuja parte o agente
+    reescreveu mostra "perdeu o alvo".
+    Parte com versões novas e ainda sem escolha abre mostrando a primeira versão nova, com a aba Partes aberta.
+  - **Fila e escuta:** na aba Notas, cada pedido mostra o estado (na fila, aplicando…, ✓ feito) e o rodapé tem
+    **Aplicar tudo (n)**, o selo **● ouvindo** / **○ ninguém ouvindo** e, depois de um lote, **Desfazer**.
+  - **Atalhos:** ← → variação · C comparar · 1-4 largura · L livre · K editar · T tema · P painel.
 - **Fontes.** Os campos Título e Corpo pedem a família ao Google Fonts na hora: qualquer
   nome que exista lá funciona, sem configurar nada. **Título** troca `h1`-`h6` e o que tiver
   `data-titulo`; **Corpo** troca o resto e mantém os títulos. Marque com `data-titulo` o texto
@@ -49,7 +58,7 @@ direto num estado (útil no passo 5b) — o `?k=` vale para a variação **ativa
 `?v=`. Valor fora do mínimo/máximo é limitado, e opção fora da lista volta ao padrão.
 
 O servidor também responde o detector, os comentários e a escolha da tela (passos 6 e 6b).
-Aberto direto como arquivo, sem o `serve.py`, o preview funciona, mas **Comentar** e
+Aberto direto como arquivo, sem o `serve.py`, o preview funciona, mas **Editar** e
 **Seguir com esta** ficam desligados. Se ele acessa de outra
 máquina, ofereça `http://<ip-ou-host>:<porta>/` (escuta em 0.0.0.0).
 

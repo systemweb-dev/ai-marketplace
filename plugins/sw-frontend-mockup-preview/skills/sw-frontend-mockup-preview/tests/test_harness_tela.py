@@ -482,19 +482,59 @@ class Conversa(unittest.TestCase):
                             self.base + consulta], capture_output=True, text=True, timeout=60)
         return resposta(r.stdout)
 
-    def test_refazer_no_balao_vira_pedido_na_fila(self):
+    def test_janela_abre_no_clique_com_o_bloco_redesenhar(self):
         r = self.sondar(pagina(secao(1, '<p class="alvo">card</p>', ativa=True)), """
             setComentando(true);
             variations[0].querySelector('.alvo').click();
-            $('hz-balao-refazer').click();
+            return {aberta: !$('hz-balao').hidden,
+                    redesenhar: [...$('hz-j-redesenhar').children].map(b => b.textContent),
+                    versoes: $('hz-j-versoes').querySelector('.is-active').textContent,
+                    rotulo: $('hz-comentar').textContent.trim(),
+                    refazer: !!$('hz-balao-refazer')};""")
+
+        self.assertEqual(r, {"aberta": True, "refazer": False, "versoes": "3", "rotulo": "Editar",
+                             "redesenhar": ["Mudar a disposição", "Mudar o visual", "Mudar os dois"]})
+
+    def test_redesenhar_vira_pedido_na_fila_com_modo_e_quantidade(self):
+        r = self.sondar(pagina(secao(1, '<p class="alvo">card</p>', ativa=True)), """
+            setComentando(true);
+            variations[0].querySelector('.alvo').click();
+            [...$('hz-j-versoes').children].find(b => b.textContent === '5').click();
+            $('hz-j-redesenhar').children[1].click();
             await new Promise(ok => setTimeout(ok, 300));
-            return {lista: $('hz-com-lista').textContent, aplicar: $('hz-aplicar').textContent};""")
+            return {lista: $('hz-com-lista').textContent, fechou: $('hz-balao').hidden};""")
 
         gravado = json.loads((self.pasta / ".mockup" / "comentarios.json").read_text(encoding="utf-8"))
-        self.assertEqual((gravado[0]["acao"], gravado[0]["estado"]), ("refazer", "fila"))
-        self.assertIn("Refazer esta parte", r["lista"])
-        self.assertIn("na fila", r["lista"])
-        self.assertEqual(r["aplicar"], "Aplicar tudo (1)")
+        self.assertEqual((gravado[0]["acao"], gravado[0]["modo"], gravado[0]["versoes"], gravado[0]["seletor"]),
+                         ("redesenhar", "visual", 5, "p.alvo"))
+        self.assertIn("Mudar o visual · 5 versões", r["lista"])
+        self.assertTrue(r["fechou"])
+
+    def test_corrigir_lista_os_11_incomodos_e_diz_quem_resolve(self):
+        r = self.sondar(pagina(secao(1, '<p class="alvo">card</p>', ativa=True)), """
+            const itens = [...$('hz-j-corrigir').children];
+            return {total: itens.length, primeiro: itens[0].textContent,
+                    naHora: itens.filter(b => b.textContent.endsWith('na hora')).length,
+                    agente: itens.filter(b => b.textContent.endsWith('agente')).length};""")
+
+        self.assertEqual(r, {"total": 11, "primeiro": "Tá apertado, coladona hora", "naHora": 5, "agente": 6})
+
+    def test_incomodo_do_agente_mostra_a_tecnica_e_vira_pedido_com_os_passos(self):
+        r = self.sondar(pagina(secao(1, '<div class="alvo"><h2>Vendas</h2><p>12</p></div>', ativa=True)), """
+            setComentando(true);
+            variations[0].querySelector('.alvo').click();
+            [...$('hz-j-corrigir').children].find(b => b.textContent.startsWith('Tudo com o mesmo peso')).click();
+            const cartao = $('hz-j-cartao').textContent;
+            $('hz-j-usar').click();
+            await new Promise(ok => setTimeout(ok, 300));
+            return {cartao, lista: $('hz-com-lista').textContent};""")
+
+        gravado = json.loads((self.pasta / ".mockup" / "comentarios.json").read_text(encoding="utf-8"))
+        self.assertIn("Hierarquia visual (visual hierarchy)", r["cartao"])
+        self.assertIn("Pedir ao agente", r["cartao"])
+        self.assertEqual((gravado[0]["acao"], gravado[0]["tecnica"]), ("corrigir", "Hierarquia visual"))
+        self.assertIn("1. Escolha o elemento mais importante", gravado[0]["passos"])
+        self.assertIn("Corrigir: Hierarquia visual", r["lista"])
 
     def test_aplicar_tudo_envia_o_lote_e_mostra_aplicando(self):
         (self.pasta / ".mockup").mkdir()
@@ -601,6 +641,285 @@ class Conversa(unittest.TestCase):
                         "return document.querySelectorAll('#hz-det-lista li[data-local]').length;")
 
         self.assertEqual(r, 1)
+
+
+    CARTOES = secao(1, """
+      <div class="grupo" style="display:flex;gap:8px;padding:8px">
+        <div class="cartao" style="border:1px solid #999;padding:8px"><h3>Vendas</h3><p>R$ 1.204,50</p></div>
+        <div class="cartao" style="border:1px solid #999;padding:8px"><h3>Pedidos</h3><p>87</p></div>
+      </div>
+      <p class="solto">sem título nem borda</p>""", ativa=True)
+
+    GRAVADA = '<style data-hz-correcoes>\n[data-hz="h1"] { padding: 10px !important; }\n</style>\n'
+
+    def com_correcao_gravada(self):
+        html = pagina(self.CARTOES.replace('class="grupo"', 'class="grupo" data-hz="h1"'))
+        return html.replace("</body>", self.GRAVADA + "</body>")
+
+    def test_cada_tecnica_da_tela_devolve_a_regra_esperada(self):
+        r = self.sondar(pagina(self.CARTOES), """
+            const grupo = variations[0].querySelector('.grupo');
+            return Object.fromEntries(Object.keys(MOTOR).map(id => [id, MOTOR[id](grupo)]));""")
+
+        titulos = " :is(h1, h2, h3, h4, h5, h6, [data-titulo])"
+        self.assertEqual(r["respiro"], [{"sufixo": "", "declaracoes": {"padding": "12px min(12px, 8vw)", "gap": "12px"}}])
+        self.assertEqual(r["tom"], [{"sufixo": " > *", "declaracoes": {
+            "border-color": "transparent", "background-color": "color-mix(in srgb, currentColor 7%, transparent)"}}])
+        self.assertEqual(r["sombra"], [{"sufixo": "", "declaracoes": {"box-shadow": "0 6px 18px rgb(0 0 0 / .12)"}}])
+        self.assertEqual(r["tipo"], [{"sufixo": titulos, "declaracoes": {
+            "font-weight": "800", "letter-spacing": "-0.015em", "line-height": "1.15"}}])
+        self.assertEqual(r["tabular"], [{"sufixo": "", "declaracoes": {"font-variant-numeric": "tabular-nums"}}])
+
+    def test_motor_nao_grava_cor_fixa(self):
+        r = self.sondar(pagina(self.CARTOES), """
+            const grupo = variations[0].querySelector('.grupo');
+            return Object.keys(MOTOR).flatMap(id => MOTOR[id](grupo));""")
+
+        valores = " ".join(v for regra in r for v in regra["declaracoes"].values())
+        self.assertNotIn("#", valores)
+        self.assertNotRegex(valores, r"rgb\((?!0 0 0 /)")
+
+    def test_correcao_repetida_parte_do_original_e_nao_da_ja_gravada(self):
+        r = self.sondar(self.com_correcao_gravada(), """
+            alvoBalao = variations[0].querySelector('.grupo');
+            const comCorrecao = getComputedStyle(alvoBalao).paddingTop;
+            return {comCorrecao, nova: regrasDe(TECNICAS[0])[0].declaracoes.padding};""")
+
+        self.assertEqual(r, {"comCorrecao": "10px", "nova": "12px min(12px, 8vw)"})
+
+    def test_previa_aparece_mesmo_em_parte_que_ja_tem_correcao_gravada(self):
+        r = self.sondar(self.com_correcao_gravada(), """
+            const grupo = variations[0].querySelector('.grupo');
+            setComentando(true);
+            grupo.click();
+            [...$('hz-j-corrigir').children].find(b => b.textContent.startsWith('Tá apertado')).click();
+            return getComputedStyle(grupo).paddingTop;""")
+
+        self.assertEqual(r, "12px")
+
+    def test_clicar_em_outra_parte_com_o_cartao_aberto_volta_ao_menu_e_tira_a_previa(self):
+        r = self.sondar(pagina(self.CARTOES), """
+            const grupo = variations[0].querySelector('.grupo');
+            setComentando(true);
+            grupo.click();
+            [...$('hz-j-corrigir').children].find(b => b.textContent.startsWith('Tá apertado')).click();
+            variations[0].querySelector('.solto').click();
+            return {cartao: !$('hz-j-cartao').hidden, menu: !$('hz-j-menu').hidden,
+                    grupo: getComputedStyle(grupo).paddingTop, alvo: alvoBalao.className};""")
+
+        self.assertEqual(r, {"cartao": False, "menu": True, "grupo": "8px", "alvo": "solto hz-alvo"})
+
+    def test_esc_fecha_a_janela_com_o_cartao_aberto(self):
+        r = self.sondar(pagina(self.CARTOES), """
+            const grupo = variations[0].querySelector('.grupo');
+            setComentando(true);
+            grupo.click();
+            [...$('hz-j-corrigir').children].find(b => b.textContent.startsWith('Tá apertado')).click();
+            $('hz-j-usar').focus();
+            document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+            return {aberta: !$('hz-balao').hidden, grupo: getComputedStyle(grupo).paddingTop};""")
+
+        self.assertEqual(r, {"aberta": False, "grupo": "8px"})
+
+    def test_tecnica_sem_efeito_na_parte_diz_que_nao_ha_o_que_mudar(self):
+        r = self.sondar(pagina(self.CARTOES), """
+            setComentando(true);
+            variations[0].querySelector('.solto').click();
+            [...$('hz-j-corrigir').children].find(b => b.textContent.startsWith('Cheio de borda')).click();
+            return {texto: $('hz-j-cartao').textContent, usar: !!$('hz-j-usar')};""")
+
+        self.assertIn("Nada para mudar aqui", r["texto"])
+        self.assertFalse(r["usar"])
+
+    def test_previa_muda_a_parte_na_hora_e_voltar_desfaz(self):
+        r = self.sondar(pagina(self.CARTOES), """
+            const grupo = variations[0].querySelector('.grupo');
+            const medir = () => getComputedStyle(grupo).paddingTop;
+            setComentando(true);
+            grupo.click();
+            const antes = medir();
+            [...$('hz-j-corrigir').children].find(b => b.textContent.startsWith('Tá apertado')).click();
+            const comPrevia = medir();
+            [...$('hz-j-cartao').querySelectorAll('button')].find(b => b.textContent === 'Voltar').click();
+            return {antes, comPrevia, depois: medir(), botoes: [...$('hz-j-cartao').querySelectorAll('button')].map(b => b.textContent)};""")
+
+        self.assertEqual(r, {"antes": "8px", "comPrevia": "12px", "depois": "8px", "botoes": ["Voltar", "Usar esta"]})
+
+    def test_usar_esta_carimba_o_cartao_clicado_e_grava_a_regra(self):
+        r = self.sondar(pagina(self.CARTOES), """
+            setComentando(true);
+            variations[0].querySelectorAll('.cartao')[1].click();
+            [...$('hz-j-corrigir').children].find(b => b.textContent.startsWith('Tá apertado')).click();
+            $('hz-j-usar').click();
+            await new Promise(ok => setTimeout(ok, 400));
+            return {fechou: $('hz-balao').hidden, previa: !!document.getElementById('hz-previa')};""")
+
+        html = (self.pasta / "index.html").read_text(encoding="utf-8")
+        gravado = json.loads((self.pasta / ".mockup" / "correcoes.json").read_text(encoding="utf-8"))
+        self.assertEqual(r, {"fechou": True, "previa": False})
+        self.assertEqual((gravado[0]["tecnica"], gravado[0]["variacao"]), ("Respiro", 1))
+        self.assertRegex(html, r'<div data-hz="h\d+" class="cartao"[^>]*><h3>Pedidos</h3>')
+        self.assertIn('{ padding: 12px min(12px, 8vw) !important; }', html)
+
+    def test_gaveta_aberta_nao_atrapalha_o_carimbo(self):
+        corpo = """<div class="cartao"><p>um</p></div><button data-abre="f">Filtros</button>
+                   <aside data-gaveta="f" hidden><div class="cartao"><p>dentro</p></div></aside>
+                   <div class="cartao"><p>ultimo</p></div>"""
+        r = self.sondar(pagina(secao(1, corpo, ativa=True)), """
+            variations[0].querySelector('[data-abre]').click();
+            const alvo = [...variations[0].querySelectorAll('.cartao')].pop();
+            return contagem(alvo, variations[0]);""")
+
+        self.assertEqual(r, {"tag": "div", "ordem": 3, "total": 3, "classes": ["cartao"]})
+
+    def test_recusa_do_servidor_aparece_no_cartao_e_nada_e_gravado(self):
+        r = self.sondar(pagina(self.CARTOES), """
+            setComentando(true);
+            const alvo = variations[0].querySelector('.grupo');
+            alvo.click();
+            [...$('hz-j-corrigir').children].find(b => b.textContent.startsWith('Tá chapado')).click();
+            alvo.insertAdjacentHTML('afterend', '<div class="extra">criado por script</div>');
+            $('hz-j-usar').click();
+            await new Promise(ok => setTimeout(ok, 400));
+            return {aberta: !$('hz-balao').hidden, texto: $('hz-j-cartao').textContent};""")
+
+        self.assertTrue(r["aberta"])
+        self.assertIn("Não consegui gravar aqui", r["texto"])
+        self.assertFalse((self.pasta / ".mockup" / "correcoes.json").exists())
+
+    VERSOES = secao(1, """
+      <header class="topo" data-parte="p7" data-versao="1"><b>Painel original</b></header>
+      <header class="topo" data-parte="p7" data-versao="2" hidden><b>Painel novo</b></header>
+      <header class="topo" data-parte="p7" data-versao="3" hidden><b>Painel outro</b></header>
+      <p>resto</p>""", ativa=True)
+
+    def test_versao_escondida_nao_aparece_mesmo_com_display_do_mockup(self):
+        r = self.sondar(pagina(self.VERSOES, estilo=".topo { display: flex; }"), """
+            await carregarPartes();
+            return [...variations[0].querySelectorAll('.topo')].map(n => getComputedStyle(n).display);""")
+
+        self.assertEqual(r, ["none", "flex", "none"])
+
+    def test_versoes_novas_sem_escolha_ja_aparecem_e_abrem_a_aba_partes(self):
+        r = self.sondar(pagina(self.VERSOES), """
+            await carregarPartes();
+            return {visivel: [...variations[0].querySelectorAll('.topo')].find(n => !n.hidden).textContent,
+                    painel: document.body.dataset.painel, aba: $('hz-pane-partes').hidden,
+                    botao: $('hz-partes-lista').querySelector('.hz-link').textContent};""", "?painel=0")
+
+        self.assertEqual(r, {"visivel": "Painel novo", "painel": "aberto", "aba": False, "botao": "Usar esta"})
+
+    def test_aba_partes_troca_a_versao_no_lugar_e_grava_a_escolhida(self):
+        r = self.sondar(pagina(self.VERSOES), """
+            await carregarPartes();
+            const visivel = () => [...variations[0].querySelectorAll('.topo')].find(n => !n.hidden).textContent;
+            const linha = $('hz-partes-lista').children[0];
+            const antes = {visivel: visivel(), rotulo: linha.querySelector('.hz-li-topo').textContent,
+                           botoes: [...linha.querySelectorAll('.hz-seg button')].map(b => b.textContent)};
+            linha.querySelectorAll('.hz-seg button')[2].click();
+            const trocou = visivel();
+            [...$('hz-partes-lista').querySelectorAll('.hz-link')].find(b => b.textContent === 'Usar esta').click();
+            await new Promise(ok => setTimeout(ok, 300));
+            return {antes, trocou, conta: $('hz-conta-partes').textContent,
+                    estado: $('hz-partes-lista').querySelector('.hz-link').textContent};""")
+
+        self.assertEqual(r["antes"], {"visivel": "Painel novo", "rotulo": "Painel original", "botoes": ["1", "2", "3"]})
+        self.assertEqual((r["trocou"], r["conta"], r["estado"]), ("Painel outro", "1", "✓ em uso"))
+        self.assertEqual(json.loads((self.pasta / ".mockup" / "partes.json").read_text(encoding="utf-8")), {"p7": 3})
+
+    def test_versao_escolhida_volta_depois_de_recarregar(self):
+        (self.pasta / ".mockup").mkdir()
+        (self.pasta / ".mockup" / "partes.json").write_text('{"p7": 3}', encoding="utf-8")
+
+        r = self.sondar(pagina(self.VERSOES), """
+            await carregarPartes();
+            return [...variations[0].querySelectorAll('.topo')].find(n => !n.hidden).textContent;""")
+
+        self.assertEqual(r, "Painel outro")
+
+
+    def test_correcao_gravada_aparece_em_partes_e_o_desfazer_tira_a_regra(self):
+        r = self.sondar(pagina(self.CARTOES), """
+            setComentando(true);
+            variations[0].querySelector('.grupo').click();
+            [...$('hz-j-corrigir').children].find(b => b.textContent.startsWith('Tá chapado')).click();
+            $('hz-j-usar').click();
+            await new Promise(ok => setTimeout(ok, 300));
+            await carregarPartes();
+            const linha = $('hz-partes-lista').children[0];
+            const texto = linha.textContent;
+            [...linha.querySelectorAll('.hz-link')].find(b => b.textContent === 'Desfazer').click();
+            await new Promise(ok => setTimeout(ok, 300));
+            return {texto, sobrou: $('hz-partes-lista').children.length};""")
+
+        html = (self.pasta / "index.html").read_text(encoding="utf-8")
+        self.assertIn("Sombra direcional", r["texto"])
+        self.assertEqual(r["sobrou"], 0)
+        self.assertNotIn("<style data-hz-correcoes>", html)
+
+    def test_correcao_sem_alvo_avisa_e_oferece_apagar(self):
+        (self.pasta / ".mockup").mkdir()
+        (self.pasta / ".mockup" / "correcoes.json").write_text(json.dumps([
+            {"id": 4, "variacao": 1, "titulo": "V1", "trecho": "Vendas", "tecnica": "Respiro",
+             "alvo": "h4", "perdida": False, "regras": [{"sufixo": "", "declaracoes": {"gap": "16px"}}]}]),
+            encoding="utf-8")
+
+        r = self.sondar(pagina(self.CARTOES), """
+            await carregarPartes();
+            const linha = $('hz-partes-lista').children[0];
+            return {texto: linha.textContent, botoes: [...linha.querySelectorAll('.hz-link')].map(b => b.textContent)};""")
+
+        self.assertIn("perdeu o alvo", r["texto"])
+        self.assertEqual(r["botoes"], ["Apagar"])
+
+    def test_tela_toda_redesenha_a_variacao_inteira(self):
+        r = self.sondar(pagina(self.CARTOES), """
+            setComentando(true);
+            variations[0].querySelector('.cartao').click();
+            $('hz-j-tela').click();
+            const alvo = $('hz-balao-alvo').textContent, remover = $('hz-balao-remover').hidden;
+            $('hz-j-redesenhar').children[2].click();
+            await new Promise(ok => setTimeout(ok, 300));
+            return {alvo, remover};""")
+
+        gravado = json.loads((self.pasta / ".mockup" / "comentarios.json").read_text(encoding="utf-8"))
+        self.assertEqual(r, {"alvo": "V1 · tela toda", "remover": True})
+        self.assertEqual((gravado[0]["acao"], gravado[0]["modo"], gravado[0]["seletor"]), ("redesenhar", "tudo", ""))
+
+    def test_tela_toda_corrigida_carimba_a_propria_variacao(self):
+        self.sondar(pagina(self.CARTOES), """
+            setComentando(true);
+            variations[0].querySelector('.cartao').click();
+            $('hz-j-tela').click();
+            [...$('hz-j-corrigir').children].find(b => b.textContent.startsWith('Números bagunçados')).click();
+            $('hz-j-usar').click();
+            await new Promise(ok => setTimeout(ok, 400));
+            return true;""")
+
+        html = (self.pasta / "index.html").read_text(encoding="utf-8")
+        self.assertRegex(html, r'<section data-hz="h\d+" class="variation is-active"')
+        self.assertIn("font-variant-numeric: tabular-nums !important;", html)
+
+    def test_mockup_com_as_cinco_correcoes_passa_no_checar(self):
+        corpo = """<div class="grupo" style="display:flex;flex-wrap:wrap;gap:8px;padding:8px">
+          <div class="cartao" style="border:1px solid #999;padding:8px;flex:1 1 140px"><h3>Vendas</h3><p>R$ 1.204,50</p></div>
+          <div class="cartao" style="border:1px solid #999;padding:8px;flex:1 1 140px"><h3>Pedidos</h3><p>87</p></div></div>"""
+        gravadas = self.sondar(pagina(secao(1, corpo, ativa=True)), """
+            const grupo = variations[0].querySelector('.grupo');
+            for (const t of TECNICAS.filter(x => x.tela)) {
+              alvoBalao = grupo;
+              regrasAtuais = regrasDe(t);
+              await usarCorrecao(t);
+            }
+            return (await api('/__correcoes')).length;""")
+        limpo = re.sub(r"<script>setTimeout\(async.*?</script>\n", "", (self.pasta / "index.html").read_text(encoding="utf-8"), flags=re.S)
+        (self.pasta / "index.html").write_text(limpo, encoding="utf-8")
+
+        r = subprocess.run([sys.executable, str(RAIZ / "scripts" / "checar.py"), str(self.pasta / "index.html")],
+                           capture_output=True, text=True, timeout=120)
+
+        self.assertEqual(gravadas, 5)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 
 if __name__ == "__main__":

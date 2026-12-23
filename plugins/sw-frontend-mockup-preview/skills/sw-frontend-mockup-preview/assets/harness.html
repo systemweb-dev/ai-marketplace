@@ -13,7 +13,7 @@
 
   Built-in chrome (no need to touch it):
     • Top bar     — variation tabs · compare side by side · viewport (+ free width switch) ·
-                    comment mode · theme · detector badge · side panel toggle
+                    edit mode · theme · detector badge · side panel toggle
     • Side panel  — the active variation (title, trade-off, "Seguir com esta"), its knobs, its
                     direction (palette + fonts read from the rendered CSS, and title/body font
                     fields that take ANY Google Fonts family), the comments, and the detector
@@ -22,9 +22,10 @@
                     above the first variation.
     • Compare     — every variation side by side; each column is its own CSS container,
                     so @container rules still work (📱 + compare = the mobile versions side by side)
-    • Feedback    — with scripts/serve.py, comments on an element and the chosen variation are
-                    saved to .mockup/comentarios.json and .mockup/escolha.json for the agent to read.
-    • Keys        — ← → variation · C compare · 1-4 width · L free width · K comment · T theme · P panel
+    • Feedback    — with scripts/serve.py, the Edit window (redesign, fix, free request) and the chosen
+                    variation are saved under .mockup/ for the agent; fixes the page can do alone are
+                    written to a style[data-hz-correcoes] block in this file.
+    • Keys        — ← → variation · C compare · 1-4 width · L free width · K edit · T theme · P panel
 
   Title font field overrides h1-h6 inside the variations; the body field overrides the rest.
   Mark display text that isn't a heading with data-titulo to have it follow the title font.
@@ -233,6 +234,22 @@
   .hz-balao small { color: var(--hz-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hz-balao textarea { font: inherit; min-height: 76px; resize: vertical; padding: 0.5rem; border: 1px solid var(--hz-line); border-radius: 6px; }
   .hz-balao div { display: flex; justify-content: flex-end; gap: 0.4rem; }
+  .hz-balao { width: 320px; max-height: 84vh; overflow: auto; grid-template-columns: minmax(0, 1fr); }
+  .hz-balao .hz-j-topo { justify-content: space-between; align-items: baseline; }
+  /* a regra geral dos div da janela alinha à direita: as grades da janela voltam ao normal */
+  .hz-balao .hz-j-menu, .hz-balao .hz-j-cartao { display: grid; gap: 0.5rem; justify-content: normal; grid-template-columns: minmax(0, 1fr); }
+  .hz-balao .hz-j-menu[hidden], .hz-balao .hz-j-cartao[hidden] { display: none; }
+  .hz-balao .hz-j-lista { display: grid; gap: 2px; justify-content: normal; grid-template-columns: minmax(0, 1fr); }
+  .hz-balao .hz-j-topo small { min-width: 0; }
+  .hz-balao .hz-j-topo .hz-link { flex: none; white-space: nowrap; }
+  .hz-balao b { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--hz-muted); }
+  .hz-j-item { display: flex; justify-content: space-between; gap: 0.5rem; width: 100%; padding: 0.4rem 0.5rem; border: 0;
+               border-radius: 6px; background: none; font: inherit; color: var(--hz-ink); text-align: left; cursor: pointer; }
+  .hz-j-item:hover { background: var(--hz-hover); }
+  .hz-j-item small { color: var(--hz-muted); font-weight: 600; }
+  .hz-balao .hz-j-linha { justify-content: space-between; align-items: center; color: var(--hz-soft); }
+  .hz-balao .hz-j-cartao b { font-size: 15px; letter-spacing: 0; text-transform: none; color: var(--hz-ink); }
+  .hz-balao .hz-j-cartao p { color: var(--hz-soft); }
   .hz-lote { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.75rem; }
   .hz-lote[hidden] { display: none; }
   .hz-ouvindo { flex: 1 0 100%; color: var(--hz-muted); font-size: 0.8rem; }
@@ -377,6 +394,8 @@
   [data-modal] { position: absolute; top: calc(var(--mk-topo, 0px) + 4rem); left: 50%; z-index: 41; width: min(560px, calc(100% - 2rem)); transform: translateX(-50%); }
   /* o roteador esconde com hidden; um display do mockup (.gaveta{display:flex}) não pode desfazer isso */
   section.variation :is([data-tela], [data-gaveta], [data-modal])[hidden] { display: none !important; }
+  /* versões de uma parte: só a escolhida aparece, mesmo que o mockup dê display à classe */
+  section.variation [data-parte][hidden] { display: none !important; }
   #mk-toast { position: fixed; left: 50%; bottom: 1.25rem; z-index: 80; transform: translateX(-50%);
     padding: 0.55rem 0.9rem; border-radius: 10px; background: var(--hz-ink); color: #fff;
     font: 600 13px/1.3 system-ui, -apple-system, 'Segoe UI', sans-serif; box-shadow: 0 8px 24px rgb(0 0 0 / 0.2); }
@@ -422,15 +441,15 @@
   <button class="hz-btn" id="hz-theme" title="Alternar tema do canvas · T"><svg class="hz-ico"><use href="#hz-i-sol"/></svg></button>
   <span class="hz-sep"></span>
   <div class="hz-mais">
-    <button class="hz-btn" id="hz-mais" title="Mais: comparar, largura livre, comentar, detector" aria-haspopup="menu" aria-expanded="false">
+    <button class="hz-btn" id="hz-mais" title="Mais: comparar, largura livre, editar, detector" aria-haspopup="menu" aria-expanded="false">
       <svg class="hz-ico"><use href="#hz-i-mais"/></svg><i class="hz-ponto" id="hz-ponto-mais"></i></button>
     <div class="hz-menu" id="hz-menu" hidden>
       <button class="hz-btn" id="hz-comparar" title="Comparar as variações lado a lado · C" aria-pressed="false">
         <svg class="hz-ico"><use href="#hz-i-comparar"/></svg><span class="hz-label-longa">Comparar</span></button>
       <label class="hz-switch" title="Largura livre: arraste a borda do canvas · L">
         <input type="checkbox" role="switch" id="hz-livre"><i></i><span class="hz-label-longa">Largura livre</span></label>
-      <button class="hz-btn" id="hz-comentar" title="Comentar: clique num elemento e escreva o ajuste · K" aria-pressed="false">
-        <svg class="hz-ico"><use href="#hz-i-comentar"/></svg><span class="hz-label-longa">Comentar</span></button>
+      <button class="hz-btn" id="hz-comentar" title="Editar: clique numa parte para redesenhar, corrigir ou pedir um ajuste · K" aria-pressed="false">
+        <svg class="hz-ico"><use href="#hz-i-comentar"/></svg><span class="hz-label-longa">Editar</span></button>
       <button class="hz-btn hz-selo" id="hz-detector-selo" data-estado="carregando" title="Detector anti-slop"><i></i><span>Detector</span></button>
     </div>
   </div>
@@ -488,6 +507,7 @@
       <button class="hz-aba" role="tab" id="hz-aba-ajustes" data-aba="ajustes" aria-controls="hz-pane-ajustes"><svg class="hz-ico"><use href="#hz-i-ajustes"/></svg><span>Ajustes<span class="hz-conta" id="hz-conta-ajustes"></span></span></button>
       <button class="hz-aba" role="tab" id="hz-aba-direcao" data-aba="direcao" aria-controls="hz-pane-direcao"><svg class="hz-ico"><use href="#hz-i-direcao"/></svg><span>Direção</span></button>
       <button class="hz-aba" role="tab" id="hz-aba-comentarios" data-aba="comentarios" aria-controls="hz-pane-comentarios"><svg class="hz-ico"><use href="#hz-i-notas"/></svg><span>Notas<span class="hz-conta" id="hz-conta-comentarios"></span></span></button>
+      <button class="hz-aba" role="tab" id="hz-aba-partes" data-aba="partes" aria-controls="hz-pane-partes"><svg class="hz-ico"><use href="#hz-i-comparar"/></svg><span>Partes<span class="hz-conta" id="hz-conta-partes"></span></span></button>
       <button class="hz-aba" role="tab" id="hz-aba-detector" data-aba="detector" aria-controls="hz-pane-detector"><svg class="hz-ico"><use href="#hz-i-detector"/></svg><span>Detector<i class="hz-ponto" id="hz-ponto-detector"></i></span></button>
     </div>
     <section class="hz-pane" role="tabpanel" id="hz-pane-ajustes" aria-labelledby="hz-aba-ajustes">
@@ -507,14 +527,17 @@
       <datalist id="hz-fontes-sugestoes"></datalist>
     </section>
     <section class="hz-pane" role="tabpanel" id="hz-pane-comentarios" aria-labelledby="hz-aba-comentarios" hidden>
-      <p class="hz-vazio" id="hz-com-vazio">Nenhum comentário. Ligue <b>Comentar</b> (tecla K) e clique num elemento.</p>
+      <p class="hz-vazio" id="hz-com-vazio">Nenhum comentário. Ligue <b>Editar</b> (tecla K) e clique numa parte.</p>
       <ul class="hz-lista" id="hz-com-lista"></ul>
       <div class="hz-lote" id="hz-lote">
         <span class="hz-ouvindo" id="hz-ouvindo"></span>
         <button class="hz-btn is-on" id="hz-aplicar" type="button">Aplicar tudo</button>
         <button class="hz-btn" id="hz-desfazer" type="button" hidden>Desfazer</button>
-        <button class="hz-link" id="hz-parar" type="button" hidden>Parar de ouvir</button>
       </div>
+    </section>
+    <section class="hz-pane" role="tabpanel" id="hz-pane-partes" aria-labelledby="hz-aba-partes" hidden>
+      <p class="hz-vazio" id="hz-partes-vazio">Nada por aqui ainda. Ligue <b>Editar</b> (tecla K), clique numa parte e escolha Redesenhar ou Corrigir.</p>
+      <ul class="hz-lista" id="hz-partes-lista"></ul>
     </section>
     <section class="hz-pane" role="tabpanel" id="hz-pane-detector" aria-labelledby="hz-aba-detector" hidden>
       <p class="hz-resumo" id="hz-det-resumo">Consultando…</p>
@@ -527,13 +550,21 @@
   </aside>
 </div>
 
-<div class="hz-balao" id="hz-balao" hidden role="dialog" aria-label="Novo pedido">
-  <small id="hz-balao-alvo"></small>
-  <div><button class="hz-btn" id="hz-balao-refazer" type="button">Refazer</button>
-       <button class="hz-btn" id="hz-balao-remover" type="button">Remover</button></div>
-  <textarea id="hz-balao-texto" placeholder="Ou escreva o que ajustar aqui"></textarea>
-  <div><button class="hz-btn" id="hz-balao-cancelar" type="button">Cancelar</button>
-       <button class="hz-btn is-on" id="hz-balao-salvar" type="button">Salvar</button></div>
+<div class="hz-balao" id="hz-balao" hidden role="dialog" aria-label="Editar esta parte">
+  <div class="hz-j-topo"><small id="hz-balao-alvo"></small>
+    <button class="hz-link" id="hz-j-tela" type="button">Tela toda</button></div>
+  <div class="hz-j-menu" id="hz-j-menu">
+    <b>Redesenhar</b>
+    <div class="hz-j-lista" id="hz-j-redesenhar"></div>
+    <div class="hz-j-linha"><span>Versões</span><span class="hz-seg" id="hz-j-versoes"></span></div>
+    <b>Corrigir</b>
+    <div class="hz-j-lista" id="hz-j-corrigir"></div>
+    <textarea id="hz-balao-texto" placeholder="Ou escreva o que ajustar aqui"></textarea>
+    <div><button class="hz-btn" id="hz-balao-remover" type="button">Remover</button>
+         <button class="hz-btn" id="hz-balao-cancelar" type="button">Cancelar</button>
+         <button class="hz-btn is-on" id="hz-balao-salvar" type="button">Salvar</button></div>
+  </div>
+  <div class="hz-j-cartao" id="hz-j-cartao" hidden></div>
 </div>
 
 <div id="mk-toast" role="status" hidden></div>
@@ -816,7 +847,7 @@
   if (variations[0]) { showCaption(variations[0]); desenharKnobs([variations[0]]); }
 
   // ---- abas do painel: uma seção por vez; a última aberta fica lembrada neste navegador ----
-  const ABAS = ['ajustes', 'direcao', 'comentarios', 'detector'];
+  const ABAS = ['ajustes', 'direcao', 'comentarios', 'partes', 'detector'];
   function abrirAba(nome) {
     if (!ABAS.includes(nome)) nome = 'ajustes';
     ABAS.forEach(a => {
@@ -1065,8 +1096,199 @@
   let alvoAtual = null, alvoBalao = null;
   const ESTADO = { fila: 'na fila', enviado: 'aplicando…', feito: '✓ feito' };
   const ACAO = { refazer: 'Refazer esta parte', remover: 'Remover esta parte' };
+  const REDESENHAR = [['disposicao', 'Mudar a disposição'], ['visual', 'Mudar o visual'], ['tudo', 'Mudar os dois']];
+  let versoes = 3;
+  function rotuloDoPedido(c) {
+    if (c.acao === 'redesenhar') {
+      const modo = REDESENHAR.find(m => m[0] === c.modo)[1];
+      return modo + ' · ' + c.versoes + (c.versoes > 1 ? ' versões' : ' versão');
+    }
+    if (c.acao === 'corrigir') return 'Corrigir: ' + c.tecnica;
+    return c.texto || ACAO[c.acao] || '';
+  }
+  function itemDaJanela(texto, selo, aoClicar) {
+    const b = el('button', 'hz-j-item');
+    b.type = 'button';
+    b.append(el('span', '', texto));
+    if (selo) b.append(el('small', '', selo));
+    b.addEventListener('click', aoClicar);
+    return b;
+  }
+  REDESENHAR.forEach(([modo, texto]) =>
+    $('hz-j-redesenhar').appendChild(itemDaJanela(texto, '', () => salvarComentario('redesenhar', { modo, versoes }))));
+  [1, 3, 5].forEach(n => {
+    const b = el('button', 'hz-btn', String(n));
+    b.type = 'button';
+    b.classList.toggle('is-active', n === versoes);
+    b.addEventListener('click', () => {
+      versoes = n;
+      $('hz-j-versoes').querySelectorAll('button').forEach(x => x.classList.toggle('is-active', x === b));
+    });
+    $('hz-j-versoes').appendChild(b);
+  });
+  // A fonte única das técnicas: o que a janela mostra e o que vai no pedido ao agente.
+  const TECNICAS = [
+    { id: 'respiro', incomodo: 'Tá apertado, colado', nome: 'Respiro', termo: 'whitespace', tela: true,
+      oque: 'Mais espaço em volta e entre os itens.',
+      porque: 'O olho separa os grupos sozinho e a tela parece mais cara.' },
+    { id: 'tom', incomodo: 'Cheio de borda', nome: 'Elevação por tom', termo: 'tonal elevation', tela: true,
+      oque: 'Troca o contorno por um fundo um pouco diferente do resto.',
+      porque: 'Some o efeito de caixinha dentro de caixinha, típico de tela feita por IA.' },
+    { id: 'sombra', incomodo: 'Tá chapado', nome: 'Sombra direcional', termo: 'directional shadow', tela: true,
+      oque: 'Uma sombra suave embaixo, como se a luz viesse de cima.',
+      porque: 'A parte sai do fundo e mostra que é mais importante ou clicável.' },
+    { id: 'tipo', incomodo: 'Letras sem personalidade', nome: 'Contraste tipográfico', termo: 'type contrast', tela: true,
+      oque: 'Títulos mais pesados e mais juntos, bem diferentes do texto.',
+      porque: 'Dá para ler a tela só pelos títulos.' },
+    { id: 'tabular', incomodo: 'Números bagunçados', nome: 'Números tabulares', termo: 'tabular figures', tela: true,
+      oque: 'Todos os algarismos com a mesma largura.',
+      porque: 'Os números ficam alinhados em coluna e param de dançar quando mudam.' },
+    { id: 'grid', incomodo: 'Tá desalinhado', nome: 'Grid de 8px e proximidade', termo: '8pt grid',
+      oque: 'Medidas em múltiplos de 8 e itens do mesmo assunto mais perto entre si.',
+      porque: 'A tela fica alinhada sem precisar de linha nenhuma.',
+      passos: '1. Troque espaços e tamanhos desta parte por múltiplos de 8 px. 2. Alinhe as bordas esquerdas dos itens na mesma linha vertical. 3. Deixe itens do mesmo assunto a 8 px e grupos diferentes a 24 px.' },
+    { id: 'destilar', incomodo: 'Tá carregado demais', nome: 'Destilar', termo: 'distill',
+      oque: 'Tira o que repete ou não ajuda a decidir.',
+      porque: 'Sobra menos coisa disputando a atenção.',
+      passos: '1. Liste o que aparece nesta parte. 2. Remova rótulo que repete o título, ícone decorativo e texto de apoio óbvio. 3. Junte informações parecidas numa linha só. 4. Não remova nenhuma ação nem dado que só existe aqui.' },
+    { id: 'hierarquia', incomodo: 'Tudo com o mesmo peso', nome: 'Hierarquia visual', termo: 'visual hierarchy',
+      oque: 'Um elemento comanda e o resto recua.',
+      porque: 'O olho sabe por onde começar.',
+      passos: '1. Escolha o elemento mais importante desta parte. 2. Aumente o tamanho ou o peso só dele. 3. Diminua o contraste do que é secundário, com cor mais apagada e peso normal. 4. Deixe no máximo 3 níveis de destaque.' },
+    { id: 'cor', incomodo: 'Tá sem cor, sem graça', nome: 'Regra 60-30-10', termo: '60-30-10 rule',
+      oque: 'Uma cor de fundo domina, uma segunda apoia e uma de destaque aparece pouco.',
+      porque: 'A cor passa a apontar o que importa.',
+      passos: '1. Use a cor de superfície dos tokens em cerca de 60% desta parte. 2. Use uma cor secundária dos tokens em cerca de 30%. 3. Use a cor de acento dos tokens só no que é ação ou número principal, perto de 10%. 4. Não invente cor fora dos tokens.' },
+    { id: 'assinatura', incomodo: 'Falta um destaque', nome: 'Elemento-assinatura', termo: 'signature element',
+      oque: 'Um detalhe marcante que só esta tela tem.',
+      porque: 'A tela deixa de parecer modelo pronto.',
+      passos: '1. Escolha UM ponto desta parte para o destaque: um número bem grande, uma faixa de cor ou uma barra de progresso. 2. Desenhe esse ponto com os tokens do projeto. 3. Não acrescente mais de um destaque.' },
+    { id: 'movimento', incomodo: 'Tá parado, sem vida', nome: 'Movimento deliberado', termo: 'purposeful motion',
+      oque: 'Transições curtas quando algo aparece ou responde ao clique.',
+      porque: 'A tela parece viva e mostra o que mudou.',
+      passos: '1. Dê transição de 150 a 200 ms ao hover e ao foco dos itens clicáveis desta parte. 2. Faça a parte entrar com opacidade e 8 px de deslocamento, em até 300 ms. 3. Envolva tudo em @media (prefers-reduced-motion: no-preference).' },
+  ];
+  TECNICAS.forEach(t =>
+    $('hz-j-corrigir').appendChild(itemDaJanela(t.incomodo, t.tela ? 'na hora' : 'agente', () => abrirCartao(t))));
 
-  if (!servido) { comentarBtn.disabled = true; comentarBtn.title = 'Comentar precisa do scripts/serve.py'; }
+  function abrirCartao(t) {
+    const cartao = $('hz-j-cartao');
+    cartao.replaceChildren(el('b', '', t.nome + ' (' + t.termo + ')'), el('p', '', t.oque), el('p', '', t.porque));
+    const pe = el('div');
+    const voltar = el('button', 'hz-btn', 'Voltar');
+    voltar.type = 'button';
+    voltar.addEventListener('click', fecharCartao);
+    pe.append(voltar);
+    regrasAtuais = t.tela ? regrasDe(t) : [];
+    if (t.tela && !regrasAtuais.length) {
+      cartao.append(el('p', 'hz-vazio', 'Nada para mudar aqui: esta parte não tem o que esta técnica ajusta.'));
+    } else {
+      const usar = el('button', 'hz-btn is-on', t.tela ? 'Usar esta' : 'Pedir ao agente');
+      usar.type = 'button';
+      usar.id = 'hz-j-usar';
+      usar.addEventListener('click', () => t.tela ? usarCorrecao(t)
+        : salvarComentario('corrigir', { tecnica: t.nome, passos: t.passos }));
+      pe.append(usar);
+    }
+    cartao.append(pe);
+    $('hz-j-menu').hidden = true;
+    cartao.hidden = false;
+    if (regrasAtuais.length) previa(regrasAtuais);     // a correção já aparece na parte; Voltar desfaz
+  }
+  function fecharCartao() {
+    limparPrevia();
+    $('hz-j-cartao').hidden = true;
+    $('hz-j-menu').hidden = false;
+  }
+  // ---- motor das correções: lê a parte como está e devolve as regras. Só medida e estilo de uma
+  //      lista fechada; cor sempre relativa, para valer nos dois temas. ----
+  const px = v => parseFloat(v) || 0;
+  const TITULOS = 'h1, h2, h3, h4, h5, h6, [data-titulo]';
+  const MOTOR = {
+    respiro(n) {
+      const s = getComputedStyle(n);
+      if (s.display === 'inline') return [];
+      const maior = v => Math.round(Math.max(px(v), 8) * 1.5);
+      const d = { padding: maior(s.paddingTop) + 'px min(' + maior(s.paddingLeft) + 'px, 8vw)' };
+      if (/flex|grid/.test(s.display)) d.gap = maior(s.rowGap) + 'px';
+      return [{ sufixo: '', declaracoes: d }];
+    },
+    tom(n) {
+      const comBorda = x => px(getComputedStyle(x).borderTopWidth) > 0;
+      const sufixo = comBorda(n) ? '' : [...n.children].some(comBorda) ? ' > *' : null;
+      if (sufixo === null) return [];
+      return [{ sufixo, declaracoes: { 'border-color': 'transparent',
+        'background-color': 'color-mix(in srgb, currentColor 7%, transparent)' } }];
+    },
+    sombra(n) {
+      if (getComputedStyle(n).display === 'inline') return [];
+      return [{ sufixo: '', declaracoes: { 'box-shadow': '0 6px 18px rgb(0 0 0 / .12)' } }];
+    },
+    tipo(n) {
+      const d = { 'font-weight': '800', 'letter-spacing': '-0.015em', 'line-height': '1.15' };
+      if (n.matches(TITULOS)) {
+        d['font-size'] = Math.round(px(getComputedStyle(n).fontSize) * 1.25) + 'px';
+        return [{ sufixo: '', declaracoes: d }];
+      }
+      return n.querySelector(TITULOS) ? [{ sufixo: ' :is(' + TITULOS + ')', declaracoes: d }] : [];
+    },
+    tabular(n) {
+      return /\d/.test(n.textContent) ? [{ sufixo: '', declaracoes: { 'font-variant-numeric': 'tabular-nums' } }] : [];
+    },
+  };
+  let regrasAtuais = [];
+
+  function previa(regras) {
+    limparPrevia();
+    const estilo = el('style');
+    estilo.id = 'hz-previa';
+    estilo.textContent = regras.map(r => '[data-hz-previa][data-hz-previa]' + r.sufixo + ' { ' +
+      Object.entries(r.declaracoes).map(([p, v]) => p + ': ' + v + ' !important;').join(' ') + ' }').join('\n');
+    document.head.appendChild(estilo);
+    alvoBalao.setAttribute('data-hz-previa', '');
+  }
+  function limparPrevia() {
+    const estilo = $('hz-previa');
+    if (estilo) estilo.remove();
+    frame.querySelectorAll('[data-hz-previa]').forEach(n => n.removeAttribute('data-hz-previa'));
+  }
+  // A medida sai sempre da parte ORIGINAL: sem a prévia e sem correção já gravada. Senão repetir a
+  // mesma correção numa parte acumularia.
+  function regrasDe(t) {
+    limparPrevia();
+    const gravadas = document.querySelector('style[data-hz-correcoes]');
+    if (gravadas) gravadas.disabled = true;
+    try {
+      return MOTOR[t.id](alvoBalao);
+    } finally {
+      if (gravadas) gravadas.disabled = false;
+    }
+  }
+  // O que o servidor precisa para achar o mesmo elemento no arquivo: a posição entre os de mesma
+  // tag DENTRO da variação e o total. O fundo que o harness põe com a gaveta aberta não conta.
+  function contagem(n, section) {
+    if (n === section) return { tag: 'section', ordem: 0, total: 0, classes: [] };
+    const tag = n.localName.toLowerCase();
+    const iguais = [...section.querySelectorAll('*')]
+      .filter(x => x.localName.toLowerCase() === tag && !x.classList.contains('mk-fundo'));
+    return { tag, ordem: iguais.indexOf(n) + 1, total: iguais.length,
+             classes: [...n.classList].filter(c => !c.startsWith('hz-') && !c.startsWith('mk-')) };
+  }
+  async function usarCorrecao(t) {
+    const section = alvoBalao.closest('.variation');
+    const i = variations.indexOf(section);
+    try {
+      await api('/__correcoes', {
+        variacao: i + 1, titulo: section.dataset.title || 'Variação ' + (i + 1),
+        trecho: (alvoBalao.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 200),
+        tecnica: t.nome, regras: regrasAtuais, ...contagem(alvoBalao, section) });
+      fecharBalao(); marcarAlvo(null);
+    } catch (e) {
+      $('hz-j-cartao').append(el('p', 'hz-vazio', 'Não consegui gravar aqui: ' + e.message));
+    }
+  }
+
+  if (!servido) { comentarBtn.disabled = true; comentarBtn.title = 'Editar precisa do scripts/serve.py'; }
 
   function setComentando(ligar) {
     if (!servido) return;
@@ -1110,8 +1332,11 @@
     const section = e.target.closest('.variation');
     if (!section) return;
     e.preventDefault(); e.stopPropagation();
+    fecharCartao();      // cartão aberto em outra parte: a prévia e as regras eram dela
     marcarAlvo(e.target);
     alvoBalao = e.target;
+    $('hz-j-tela').hidden = false;
+    $('hz-balao-remover').hidden = false;
     const trecho = (e.target.textContent || '').trim().replace(/\s+/g, ' ');
     $('hz-balao-alvo').textContent = (section.dataset.title || 'Variação') + (trecho ? ' · "' + trecho.slice(0, 60) + '"' : '');
     balao.hidden = false;
@@ -1122,9 +1347,18 @@
     balaoTexto.focus();
   }, true);
 
-  function fecharBalao() { balao.hidden = true; alvoBalao = null; }
+  function fecharBalao() { fecharCartao(); balao.hidden = true; alvoBalao = null; }
   $('hz-balao-cancelar').addEventListener('click', () => { fecharBalao(); marcarAlvo(null); });
-  async function salvarComentario(acao = 'texto') {
+  $('hz-j-tela').addEventListener('click', () => {
+    const section = alvoBalao.closest('.variation');
+    fecharCartao();
+    alvoBalao = section;
+    marcarAlvo(section);
+    $('hz-balao-alvo').textContent = (section.dataset.title || 'Variação') + ' · tela toda';
+    $('hz-j-tela').hidden = true;
+    $('hz-balao-remover').hidden = true;      // remover a tela inteira não é pedido de um clique
+  });
+  async function salvarComentario(acao = 'texto', extras = {}) {
     const texto = acao === 'texto' ? balaoTexto.value.trim() : '';
     if ((acao === 'texto' && !texto) || !alvoBalao) return;
     const section = alvoBalao.closest('.variation');
@@ -1134,7 +1368,7 @@
         acao, variacao: i + 1, titulo: section.dataset.title || 'Variação ' + (i + 1),
         seletor: seletorDe(alvoBalao, section),
         trecho: (alvoBalao.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 200),
-        texto, vw: stage.dataset.vw, theme: frame.dataset.theme });
+        texto, vw: stage.dataset.vw, theme: frame.dataset.theme, ...extras });
       fecharBalao(); marcarAlvo(null);
       carregarComentarios();
     } catch (e) {
@@ -1142,7 +1376,6 @@
     }
   }
   $('hz-balao-salvar').addEventListener('click', () => salvarComentario());
-  $('hz-balao-refazer').addEventListener('click', () => salvarComentario('refazer'));
   $('hz-balao-remover').addEventListener('click', () => salvarComentario('remover'));
   balaoTexto.addEventListener('keydown', e => {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) salvarComentario();
@@ -1183,7 +1416,7 @@
       topo.appendChild(resolver);
       li.append(topo);
       if (c.trecho) li.append(el('code', '', '"' + c.trecho.slice(0, 80) + '"'));
-      li.append(el('span', 'hz-li-texto', c.texto || ACAO[c.acao] || ''));
+      li.append(el('span', 'hz-li-texto', rotuloDoPedido(c)));
       if (alvoDoComentario(c)) {
         li.dataset.local = '';
         li.title = 'Mostrar no canvas';
@@ -1195,6 +1428,108 @@
     desenharLote();
   }
 
+  // ---- partes: as versões que o agente devolveu (data-parte / data-versao) e, na Task 13, as
+  //      correções gravadas pela tela. A escolha de versão vem do servidor na primeira carga. ----
+  let partesEscolhidas = {}, correcoesGravadas = [], partesLidas = null;
+  const rotuloDaParte = n => (n.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40) || n.localName;
+  function gruposDePartes(section) {
+    const grupos = new Map();
+    section.querySelectorAll('[data-parte]').forEach(n => {
+      if (!grupos.has(n.dataset.parte)) grupos.set(n.dataset.parte, []);
+      grupos.get(n.dataset.parte).push(n);
+    });
+    grupos.forEach(lista => lista.sort((a, b) => a.dataset.versao - b.dataset.versao));
+    return grupos;
+  }
+  function mostrarVersao(lista, versao) {
+    const existe = lista.some(n => Number(n.dataset.versao) === versao);
+    lista.forEach(n => { n.hidden = Number(n.dataset.versao) !== (existe ? versao : 1); });
+  }
+  function linhaDaParte(parte, lista) {
+    const li = el('li');
+    const atual = lista.find(n => !n.hidden) || lista[0];
+    const versao = Number(atual.dataset.versao);
+    const topo = el('span', 'hz-li-topo');
+    topo.append(el('span', '', rotuloDaParte(lista[0])));
+    const seg = el('span', 'hz-seg');
+    lista.forEach(n => {
+      const b = el('button', 'hz-btn', n.dataset.versao);
+      b.type = 'button';
+      b.classList.toggle('is-active', n === atual);
+      b.addEventListener('click', e => { e.stopPropagation(); mostrarVersao(lista, Number(n.dataset.versao)); desenharPartes(); });
+      seg.appendChild(b);
+    });
+    const emUso = (partesEscolhidas[parte] || 1) === versao;
+    const usar = el('button', 'hz-link', emUso ? '✓ em uso' : 'Usar esta');
+    usar.type = 'button';
+    usar.disabled = emUso || !servido;
+    usar.addEventListener('click', async e => {
+      e.stopPropagation();
+      try { partesEscolhidas = await api('/__partes', { parte, versao }); } catch (erro) { mkToast('Não gravou: ' + erro.message); }
+      desenharPartes();
+    });
+    li.append(topo, seg, usar);
+    li.dataset.local = '';
+    li.title = 'Mostrar no canvas';
+    li.addEventListener('click', () => mostrarNoCanvas(atual));
+    return li;
+  }
+  function linhaDaCorrecao(c) {
+    const li = el('li');
+    const topo = el('span', 'hz-li-topo');
+    topo.append(el('span', '', c.tecnica),
+                el('span', 'hz-estado', c.perdida ? 'perdeu o alvo' : ''));
+    const tirar = el('button', 'hz-link', c.perdida ? 'Apagar' : 'Desfazer');
+    tirar.type = 'button';
+    tirar.addEventListener('click', async e => {
+      e.stopPropagation();
+      try { await api('/__correcoes/apagar', { id: c.id }); } catch (erro) { mkToast('Não desfez: ' + erro.message); }
+      carregarPartes();
+    });
+    li.append(topo);
+    if (c.trecho) li.append(el('code', '', '"' + c.trecho.slice(0, 60) + '"'));
+    li.append(tirar);
+    const alvo = variations[c.variacao - 1].querySelector('[data-hz="' + c.alvo + '"]');
+    if (alvo) {
+      li.dataset.local = '';
+      li.title = 'Mostrar no canvas';
+      li.addEventListener('click', () => mostrarNoCanvas(alvo));
+    }
+    return li;
+  }
+  function desenharPartes() {
+    const lista = $('hz-partes-lista');
+    lista.replaceChildren();
+    const grupos = gruposDePartes(variations[foco]);
+    const minhas = correcoesGravadas.filter(c => c.variacao === foco + 1);
+    $('hz-partes-vazio').hidden = grupos.size + minhas.length > 0;
+    $('hz-conta-partes').textContent = (grupos.size + minhas.length) || '';
+    grupos.forEach((versoesDaParte, parte) => lista.appendChild(linhaDaParte(parte, versoesDaParte)));
+    minhas.forEach(c => lista.appendChild(linhaDaCorrecao(c)));
+  }
+  async function carregarPartes() {
+    if (servido) {
+      let novas;
+      try { novas = await api('/__correcoes'); } catch (e) { novas = []; }
+      const chave = JSON.stringify(novas);
+      const primeira = partesLidas === null;
+      if (primeira) {
+        try { partesEscolhidas = await api('/__partes'); } catch (e) { partesEscolhidas = {}; }
+        // Parte com versões e ainda sem escolha: a primeira versão NOVA já aparece e a aba Partes abre,
+        // senão a tela volta igual e o pedido parece não ter sido atendido.
+        let semEscolha = 0;
+        variations.forEach(sec => gruposDePartes(sec).forEach((lista, parte) => {
+          if (!partesEscolhidas[parte]) semEscolha++;
+          mostrarVersao(lista, partesEscolhidas[parte] || 2);
+        }));
+        if (semEscolha) { setPainel(true); abrirAba('partes'); mkToast('Versões novas: troque na aba Partes e clique em Usar esta'); }
+      }
+      if (!primeira && chave === partesLidas) return;   // nada mudou: não recria a lista sob o mouse
+      partesLidas = chave;
+      correcoesGravadas = novas;
+    }
+    desenharPartes();
+  }
   // ---- lote: "Aplicar tudo" entrega os pedidos ao agente parado no scripts/esperar.py ----
   let lote = { ouvindo: false, entregue: false, desfazer: false };
   let enviados = new Set();
@@ -1207,7 +1542,6 @@
     $('hz-aplicar').textContent = 'Aplicar tudo' + (fila ? ' (' + fila + ')' : '');
     $('hz-aplicar').disabled = !fila || agora.size > 0;
     $('hz-desfazer').hidden = !lote.desfazer || agora.size > 0;
-    $('hz-parar').hidden = !lote.ouvindo;
     const prontos = [...enviados].filter(id => !agora.has(id)).length;
     if (prontos && !agora.size) mkToast(prontos + (prontos > 1 ? ' pedidos aplicados' : ' pedido aplicado'));
     enviados = agora;
@@ -1215,13 +1549,13 @@
   async function atualizarLote() {
     try { lote = await api('/__ouvindo'); } catch (e) { lote = { ouvindo: false, entregue: false, desfazer: false }; }
     await carregarComentarios();
+    await carregarPartes();
   }
   $('hz-aplicar').addEventListener('click', async () => {
     try { await api('/__aplicar', {}); } catch (e) { mkToast('Não enviou: ' + e.message); }
     atualizarLote();
   });
   $('hz-desfazer').addEventListener('click', () => api('/__desfazer', {}).catch(e => mkToast(e.message)));
-  $('hz-parar').addEventListener('click', () => api('/__parar', {}).catch(() => {}).then(atualizarLote));
   function posicionarPinos() {
     pinos.replaceChildren();
     const base = stage.getBoundingClientRect();
@@ -1230,7 +1564,7 @@
       if (!alvo || !alvo.getClientRects().length) return;   // variação escondida
       const r = alvo.getBoundingClientRect();
       const pino = el('span', 'hz-pino', String(n + 1));
-      pino.title = c.texto || ACAO[c.acao] || '';
+      pino.title = rotuloDoPedido(c);
       pino.style.left = (r.left - base.left) + 'px';
       pino.style.top = (r.top - base.top) + 'px';
       pino.addEventListener('click', () => mostrarNoCanvas(alvo));
@@ -1361,7 +1695,7 @@
   function depoisDeMudar() {
     if (!pronto) return;
     cancelAnimationFrame(quadro);
-    quadro = requestAnimationFrame(() => { desenharDirecao(); posicionarPinos(); });
+    quadro = requestAnimationFrame(() => { desenharDirecao(); posicionarPinos(); desenharPartes(); });
   }
   new ResizeObserver(depoisDeMudar).observe(stage);
 
@@ -1554,7 +1888,8 @@
   document.addEventListener('keydown', e => {
     const sobreposto = e.key === 'Escape' && document.querySelector('section.variation [data-gaveta]:not([hidden]), section.variation [data-modal]:not([hidden])');
     if (sobreposto) { fecharSobreposto(sobreposto.closest('section.variation')); return; }
-    if (e.key === 'Escape' && document.body.hasAttribute('data-comentando') && balao.hidden) { setComentando(false); return; }
+    if (e.key === 'Escape' && !balao.hidden) { fecharBalao(); marcarAlvo(null); return; }   // vale também com o cartão aberto
+    if (e.key === 'Escape' && document.body.hasAttribute('data-comentando')) { setComentando(false); return; }
     if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input, select, textarea, [contenteditable]')) return;
     const tecla = e.key.toLowerCase();
     if ((tecla === 'arrowright' || tecla === 'arrowleft') && variations.length > 1) {
@@ -1604,7 +1939,7 @@
   pronto = true;
   if (p.get('font')) aplicarFonte('corpo', p.get('font'));
   if (p.get('font-titulo')) aplicarFonte('titulo', p.get('font-titulo'));
-  if (servido) { atualizarLote(); setInterval(atualizarLote, 2000); } else $('hz-lote').hidden = true;
+  if (servido) { atualizarLote(); setInterval(atualizarLote, 2000); } else { $('hz-lote').hidden = true; carregarPartes(); }
   depoisDeMudar();
   if (p.has('checar')) checarVariacoes();
 </script>

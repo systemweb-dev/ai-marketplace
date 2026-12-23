@@ -16,6 +16,7 @@ import argparse
 import http.server
 import json
 import os
+import re
 import shutil
 import socket
 import socketserver
@@ -26,6 +27,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import correcoes  # noqa: E402
+
 # O que o usuário diz pela tela (comentários num elemento, a variação escolhida) vai para
 # esta pasta, dentro do diretório do mockup, e o agente lê de lá. Fica fora do live-reload.
 PASTA_FEEDBACK = ".mockup"
@@ -34,8 +38,10 @@ MAX_TEXTO = 4000
 # Só estes campos são gravados; o resto do JSON enviado é descartado. Valor: (tipo, limite).
 CAMPOS_COMENTARIO = {"variacao": (int, None), "titulo": (str, 200), "seletor": (str, 500),
                      "trecho": (str, 200), "texto": (str, MAX_TEXTO), "vw": (str, 20),
-                     "theme": (str, 10), "acao": (str, 10)}
-ACOES = {"texto", "refazer", "remover"}
+                     "theme": (str, 10), "acao": (str, 10), "tecnica": (str, 60),
+                     "passos": (str, MAX_TEXTO), "modo": (str, 10), "versoes": (int, None)}
+ACOES = {"texto", "refazer", "remover", "corrigir", "redesenhar"}
+MODOS = {"disposicao", "visual", "tudo"}
 CAMPOS_ESCOLHA = {"variacao": (int, None), "titulo": (str, 200), "knobs": (dict, None),
                   "vw": (str, 20), "theme": (str, 10), "fonte_titulo": (str, 80),
                   "fonte_corpo": (str, 80), "nota": (str, MAX_TEXTO)}
@@ -114,7 +120,7 @@ def make_handler(root):
     feedback = Path(root) / PASTA_FEEDBACK
     # O lote: "Aplicar tudo" marca os pedidos da fila como enviados e acorda quem espera em /__esperar.
     cond = threading.Condition(_trava_arquivo)
-    espera = {"vez": 0, "dono": None, "parar": None, "entregue": False}
+    espera = {"vez": 0, "dono": None, "entregue": False}
 
     def ler_json(nome, padrao):
         try:
@@ -127,6 +133,43 @@ def make_handler(root):
         temporario = feedback / (nome + ".tmp")
         temporario.write_text(json.dumps(dados, ensure_ascii=False, indent=2), encoding="utf-8")
         temporario.replace(feedback / nome)
+
+    indice = Path(root) / "index.html"
+
+    def ler_indice():
+        with open(indice, encoding="utf-8", newline="") as f:      # newline="": CRLF fica como está
+            return f.read()
+
+    def gravar_indice(html):
+        feedback.mkdir(exist_ok=True)
+        temporario = feedback / "index.tmp"
+        with open(temporario, "w", encoding="utf-8", newline="") as f:
+            f.write(html)
+        temporario.replace(indice)
+
+    def lote_com_agente():
+        return espera["entregue"] and any(c.get("estado") == "enviado" for c in ler_json("comentarios.json", []))
+
+    def reconciliar():
+        """Chamado com a trava. Marca a correção cujo carimbo sumiu, refaz o bloco e esquece a escolha de
+        parte que não existe mais. Só grava o que mudou, para não disparar live-reload à toa."""
+        lista = ler_json("correcoes.json", [])
+        try:
+            html = ler_indice()
+        except OSError:
+            return lista
+        presentes = correcoes.carimbos(html)
+        marcadas = [dict(c, perdida=c["alvo"] not in presentes) for c in lista]
+        if marcadas != lista:
+            gravar_json("correcoes.json", marcadas)
+        novo = correcoes.reescrever_bloco(html, marcadas)
+        if novo != html:
+            gravar_indice(novo)
+        partes = ler_json("partes.json", {})
+        vivas = {p: v for p, v in partes.items() if f'data-parte="{p}"' in html}
+        if vivas != partes:
+            gravar_json("partes.json", vivas)
+        return marcadas
 
 
     class Handler(http.server.SimpleHTTPRequestHandler):
@@ -155,6 +198,14 @@ def make_handler(root):
                 except (BrokenPipeError, ConnectionResetError):
                     pass  # o comando foi cortado: o lote continua lá para o próximo esperar
                 return
+            if self.path.split("?")[0] == "/__correcoes":
+                with _trava_arquivo:      # com o agente no meio do lote, só lê: não regrava o index.html dele
+                    lista = ler_json("correcoes.json", []) if lote_com_agente() else reconciliar()
+                self._json(200, lista)
+                return
+            if self.path.split("?")[0] == "/__partes":
+                self._json(200, ler_json("partes.json", {}))
+                return
             if self.path.split("?")[0] == "/__comentarios":
                 self._json(200, ler_json("comentarios.json", []))
                 return
@@ -177,7 +228,9 @@ def make_handler(root):
         def do_POST(self):
             rotas = {"/__comentarios": self._comentar, "/__comentarios/apagar": self._apagar,
                      "/__comentarios/feito": self._feito, "/__aplicar": self._aplicar,
-                     "/__desfazer": self._desfazer, "/__parar": self._parar, "/__escolha": self._escolher}
+                     "/__desfazer": self._desfazer, "/__escolha": self._escolher,
+                     "/__correcoes": self._corrigir, "/__correcoes/apagar": self._apagar_correcao,
+                     "/__partes": self._escolher_parte}
             rota = rotas.get(self.path.split("?")[0])
             try:
                 if rota is None:
@@ -207,9 +260,13 @@ def make_handler(root):
             novo = limpar(dados, CAMPOS_COMENTARIO, [])
             novo.setdefault("acao", "texto")
             if novo["acao"] not in ACOES:
-                raise Recusa(400, "'acao' precisa ser texto, refazer ou remover")
+                raise Recusa(400, "'acao' precisa ser texto, refazer, remover, corrigir ou redesenhar")
             if novo["acao"] == "texto" and not novo.get("texto"):
                 raise Recusa(400, "'texto' é obrigatório")
+            if novo["acao"] == "corrigir" and not (novo.get("tecnica") and novo.get("passos")):
+                raise Recusa(400, "'tecnica' e 'passos' são obrigatórios em corrigir")
+            if novo["acao"] == "redesenhar" and (novo.get("modo") not in MODOS or novo.get("versoes") not in (1, 3, 5)):
+                raise Recusa(400, "'modo' precisa ser disposicao, visual ou tudo, e 'versoes' 1, 3 ou 5")
             with _trava_arquivo:
                 lista = ler_json("comentarios.json", [])
                 estado = ler_json("estado.json", {"proximo_id": 1})
@@ -227,6 +284,57 @@ def make_handler(root):
                 gravar_json("comentarios.json", lista)
             return {"ok": True}
 
+        def _corrigir(self, dados):
+            try:
+                nova = correcoes.validar(dados)
+            except ValueError as erro:
+                raise Recusa(400, str(erro))
+            tela = nova.pop("tela")
+            with cond:
+                if lote_com_agente():
+                    raise Recusa(409, "o agente está aplicando um lote; tente em seguida")
+                estado = ler_json("estado.json", {"proximo_id": 1})
+                numero = estado["proximo_id"]
+                try:
+                    html, carimbo = correcoes.carimbar(ler_indice(), nova["variacao"], tela["tag"], tela["ordem"],
+                                                       tela["total"], tela["classes"], f"h{numero}")
+                except (correcoes.Conflito, OSError) as erro:
+                    raise Recusa(409, str(erro))
+                nova = {"id": numero, **nova, "alvo": carimbo, "perdida": False,
+                        "criado": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+                lista = [c for c in ler_json("correcoes.json", [])
+                         if (c["alvo"], c["tecnica"]) != (carimbo, nova["tecnica"])] + [nova]
+                gravar_json("correcoes.json", lista)
+                gravar_json("estado.json", {"proximo_id": numero + 1})
+                gravar_indice(correcoes.reescrever_bloco(html, lista))
+            return nova
+
+        def _apagar_correcao(self, dados):
+            alvo = id_de(dados)
+            with cond:
+                if lote_com_agente():
+                    raise Recusa(409, "o agente está aplicando um lote; tente em seguida")
+                try:
+                    html = ler_indice()
+                except OSError:
+                    raise Recusa(409, "não achei o index.html do mockup") from None
+                lista = [c for c in ler_json("correcoes.json", []) if c.get("id") != alvo]
+                gravar_json("correcoes.json", lista)
+                gravar_indice(correcoes.reescrever_bloco(ler_indice(), lista))
+            return {"ok": True}
+
+        def _escolher_parte(self, dados):
+            parte = dados.get("parte") if isinstance(dados, dict) else None
+            versao = dados.get("versao") if isinstance(dados, dict) else None
+            if not isinstance(parte, str) or not re.fullmatch(r"p\d{1,9}", parte):
+                raise Recusa(400, "'parte' inválida")
+            if isinstance(versao, bool) or not isinstance(versao, int) or not 1 <= versao <= 6:
+                raise Recusa(400, "'versao' precisa ser de 1 a 6")
+            with _trava_arquivo:
+                partes = {**ler_json("partes.json", {}), parte: versao}
+                gravar_json("partes.json", partes)
+            return partes
+
         def _aplicar(self, dados):
             with cond:
                 lista = ler_json("comentarios.json", [])
@@ -235,7 +343,6 @@ def make_handler(root):
                 fila = [c for c in lista if c.get("estado", "fila") == "fila"]
                 if not fila:
                     raise Recusa(400, "nenhum pedido na fila")
-                espera["parar"] = None if espera["parar"] == "proximo" else espera["parar"]
                 espera["entregue"] = False
                 for c in fila:
                     c["estado"] = "enviado"
@@ -254,6 +361,7 @@ def make_handler(root):
                     raise Recusa(404, "pedido não existe")
                 pedido["estado"] = "feito"
                 gravar_json("comentarios.json", lista)
+                reconciliar()
             return {"ok": True}
 
         def _desfazer(self, dados):
@@ -264,6 +372,7 @@ def make_handler(root):
                 if not antes.exists():
                     raise Recusa(409, "nada para desfazer")
                 antes.replace(Path(root) / "index.html")
+                reconciliar()
             return {"ok": True}
 
         def _esperar(self):
@@ -273,9 +382,6 @@ def make_handler(root):
                 raise Recusa(400, "'prazo' precisa ser um número de segundos")
             fim = time.monotonic() + prazo
             with cond:
-                if espera["parar"] == "proximo":  # Parar clicado entre duas esperas
-                    espera["parar"] = None
-                    return {"parar": True}
                 espera["vez"] += 1
                 minha = espera["vez"]
                 espera["dono"] = minha
@@ -283,7 +389,7 @@ def make_handler(root):
                 try:
                     while True:
                         if espera["dono"] != minha:
-                            return {"parar": True} if espera["parar"] == minha else []
+                            return []
                         lote = [c for c in ler_json("comentarios.json", []) if c.get("estado") == "enviado"]
                         resto = fim - time.monotonic()
                         if lote or resto <= 0:
@@ -293,12 +399,6 @@ def make_handler(root):
                 finally:
                     if espera["dono"] == minha:
                         espera["dono"] = None
-
-        def _parar(self, dados):
-            with cond:
-                espera["parar"], espera["dono"] = espera["dono"] or "proximo", None
-                cond.notify_all()
-            return {"ok": True}
 
         def _escolher(self, dados):
             escolha = limpar(dados, CAMPOS_ESCOLHA, ["variacao", "titulo"])

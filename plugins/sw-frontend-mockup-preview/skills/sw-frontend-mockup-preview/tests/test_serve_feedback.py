@@ -102,6 +102,35 @@ class Comentarios(Base):
 
         self.assertNotIn("caminho", self.ler("/__comentarios")[0])
 
+    def test_redesenhar_guarda_modo_e_versoes(self):
+        status, pedido = self.enviar("/__comentarios", dict(COMENTARIO, acao="redesenhar", texto="",
+                                                            modo="disposicao", versoes=3))
+
+        self.assertEqual(status, 200)
+        self.assertEqual((pedido["acao"], pedido["modo"], pedido["versoes"]), ("redesenhar", "disposicao", 3))
+
+    def test_redesenhar_com_quantidade_fora_de_1_3_5_e_recusado(self):
+        status, corpo = self.enviar("/__comentarios", dict(COMENTARIO, acao="redesenhar", texto="",
+                                                           modo="visual", versoes=4))
+
+        self.assertEqual(status, 400)
+        self.assertIn("versoes", corpo["erro"])
+
+    def test_corrigir_leva_a_tecnica_e_os_passos_no_pedido(self):
+        status, pedido = self.enviar("/__comentarios", dict(COMENTARIO, acao="corrigir", texto="",
+                                                            tecnica="Hierarquia visual",
+                                                            passos="1. Escolha o principal. 2. Recue o resto."))
+
+        self.assertEqual(status, 200)
+        self.assertEqual(pedido["tecnica"], "Hierarquia visual")
+        self.assertIn("Recue o resto", pedido["passos"])
+
+    def test_corrigir_sem_passos_e_recusado(self):
+        status, _ = self.enviar("/__comentarios", dict(COMENTARIO, acao="corrigir", texto="",
+                                                       tecnica="Hierarquia visual"))
+
+        self.assertEqual(status, 400)
+
 
 class Escolha(Base):
     def test_escolha_grava_variacao_e_knobs(self):
@@ -277,28 +306,16 @@ class Lote(Base):
         self.assertFalse(antigo.is_alive())
         self.assertEqual(r["r"], [])
 
-    def test_parar_libera_quem_espera(self):
-        fio, r = self.em_paralelo(lambda: self.esperar(20))
+    def test_nao_existe_rota_para_desligar_a_escuta(self):
+        fio, r = self.em_paralelo(lambda: self.esperar(2))
         self.esperar_ouvir()
 
-        self.enviar("/__parar", {})
+        status, _ = self.enviar("/__parar", {})
+        ouvindo = self.ler("/__ouvindo")["ouvindo"]
         fio.join(5)
 
-        self.assertEqual(r["r"], {"parar": True})
-        self.assertFalse(self.ler("/__ouvindo")["ouvindo"])
-
-    def test_parar_entre_duas_esperas_vale_para_a_proxima(self):
-        self.enviar("/__parar", {})
-
-        self.assertEqual(self.esperar(2), {"parar": True})
-        self.assertEqual(self.esperar(1), [])
-
-    def test_aplicar_desfaz_um_parar_pendente(self):
-        self.enviar("/__parar", {})
-        self.enviar("/__comentarios", COMENTARIO)
-        self.enviar("/__aplicar", {})
-
-        self.assertEqual(len(self.esperar(1)), 1)
+        self.assertEqual((status, ouvindo), (404, True))
+        self.assertEqual(r["r"], [])
 
     def test_com_esperar_aberto_a_pagina_continua_respondendo(self):
         fio, _ = self.em_paralelo(lambda: self.esperar(3))

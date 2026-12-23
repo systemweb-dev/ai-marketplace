@@ -2,7 +2,7 @@
 """Espera o usuário clicar em "Aplicar tudo" no preview e imprime os pedidos do lote (JSON).
 
 Uso: esperar.py <url-do-preview> [--prazo 90]
-Imprime a lista de pedidos, [] (nada novo no prazo) ou {"parar": true} (o usuário clicou em Parar de ouvir).
+Imprime a lista de pedidos ou [] (nada novo no prazo: rode de novo, a escuta dura enquanto o preview está no ar).
 Saída 0 = respondeu · 2 = o preview não respondeu (suba o scripts/serve.py).
 """
 import argparse

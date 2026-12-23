@@ -27,6 +27,9 @@ regras do projeto valem integralmente**:
   (`@media` ou `@container`, conforme a convenção) — mantendo os mesmos breakpoints.
 - Aplique no arquivo real do componente localizado no passo 1.
 - Cuide das pontas: se remover algo, cheque referências órfãs antes.
+- **O que o usuário fez pela tela vai junto.** Leia `.mockup/partes.json` e o bloco `<style data-hz-correcoes>` do
+  `index.html`, e siga "Antes de levar ao código" em `references/editor-da-tela.md`: só a versão escolhida de cada
+  parte vai para o código, com as correções gravadas nela.
 
 ### 8. Verificar fidelidade (não pule)
 

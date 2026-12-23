@@ -26,7 +26,7 @@ class SkillMd(unittest.TestCase):
         for trecho in ("sempre **3 variações**", "Revisão do mockup antes de te mostrar?", "references/revisor.md",
                        "scripts/esperar.py", "Aplicar tudo"):
             self.assertIn(trecho, skill, trecho)
-        for trecho in ("__comentarios/feito", '{"parar": true}', "30 minutos", "__aplicar"):
+        for trecho in ("__comentarios/feito", "Preview no ar é agente ouvindo", "__aplicar"):
             self.assertIn(trecho, iterar, trecho)
         self.assertNotIn("__comentarios/apagar", iterar)
         self.assertIn("no máximo 8 problemas", revisor)
@@ -45,3 +45,24 @@ class SkillMd(unittest.TestCase):
         self.assertNotIn("verde-ácido", skill)
         for trecho in ("24 px", "Separe por tom", "destaque visual"):
             self.assertIn(trecho, moderno, trecho)
+
+    def test_pedidos_do_editor_da_tela_tem_instrucao_propria(self):
+        iterar = (RAIZ / "references" / "iterar.md").read_text(encoding="utf-8")
+        editor = " ".join((RAIZ / "references" / "editor-da-tela.md").read_text(encoding="utf-8").split())
+
+        self.assertIn("references/editor-da-tela.md", iterar)
+        for trecho in ('data-parte="p<id>"', 'data-versao="1"', "hidden", "data-hz-correcoes",
+                       "não copie `data-hz`", "só dentro do `seletor`"):
+            self.assertIn(trecho, editor, trecho)
+        self.assertNotIn("Por que importa:", editor)
+        self.assertEqual(len(SKILL.splitlines()), 320)
+
+    def test_documentos_falam_do_editor_e_das_correcoes(self):
+        tela = " ".join((RAIZ / "references" / "tela-do-preview.md").read_text(encoding="utf-8").split())
+        aplicar = " ".join((RAIZ / "references" / "aplicar-e-fidelidade.md").read_text(encoding="utf-8").split())
+
+        for trecho in ("**Editar**", "**Redesenhar**", "**Corrigir**", "aba **Partes**", "correção já aplicada no lugar"):
+            self.assertIn(trecho, tela, trecho)
+        self.assertNotIn("balão do **Comentar**", tela)
+        for trecho in (".mockup/partes.json", "data-hz-correcoes", "references/editor-da-tela.md"):
+            self.assertIn(trecho, aplicar, trecho)

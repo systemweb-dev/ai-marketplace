@@ -60,6 +60,17 @@ class Limpo(unittest.TestCase):
     def test_mockup_limpo_nao_acusa_nada(self):
         self.assertEqual(regras(mockup(LIMPO_HTML, LIMPO_CSS)), [])
 
+    def test_bloco_de_correcoes_da_tela_nao_vira_achado(self):
+        limpo = mockup('<div class="mock"><p>texto</p></div>')
+        sombra = "[data-hz=\"h1\"] { box-shadow: 0 14px 36px rgb(0 0 0 / .18) !important; }\n"
+        como_design = limpo.replace("</body>", "<style>\n" + sombra + "</style>\n</body>")
+        como_correcao = limpo.replace("</body>", "<style data-hz-correcoes>\n" + sombra + "</style>\n</body>")
+
+        linhas = lambda html: [bloco[0] for bloco in detectar._blocos_de_estilo(html)]
+
+        self.assertEqual(len(linhas(como_design)), len(linhas(limpo)) + 1)
+        self.assertEqual(linhas(como_correcao), linhas(limpo))
+
     def test_o_harness_sozinho_nao_acusa_nada(self):
         """A casca usa emoji nos botões e tem CSS próprio. Nada disso é design."""
         self.assertEqual(regras(CASCA), [])

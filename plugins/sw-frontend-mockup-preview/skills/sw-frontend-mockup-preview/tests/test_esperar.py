@@ -73,7 +73,7 @@ class Esperar(unittest.TestCase):
             modulos = {a.name.split(".")[0] for n in ast.walk(arvore) if isinstance(n, ast.Import) for a in n.names}
             modulos |= {n.module.split(".")[0] for n in ast.walk(arvore) if isinstance(n, ast.ImportFrom) and n.module}
             with self.subTest(nome=nome):
-                self.assertLessEqual(modulos - {"detectar"}, set(sys.stdlib_module_names))
+                self.assertLessEqual(modulos - {"detectar", "correcoes"}, set(sys.stdlib_module_names))
 
 
 if __name__ == "__main__":

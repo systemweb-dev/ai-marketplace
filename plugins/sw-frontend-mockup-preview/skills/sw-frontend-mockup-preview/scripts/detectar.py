@@ -128,6 +128,8 @@ def _blocos_de_estilo(html, sem_casca=True):
     """[(linha_inicial, css)] dos `<style>`, limpos e, por padrão, sem a casca do harness."""
     blocos = []
     for casado in _ESTILO.finditer(html):
+        if "data-hz-correcoes" in casado.group(1):
+            continue      # saída do motor de correções da tela, não escolha do desenho
         css = casado.group(2)
         # A casca sai ANTES dos comentários: os marcadores harness:inicio/fim SÃO comentários,
         # e limpá-los primeiro apagaria a própria fronteira.

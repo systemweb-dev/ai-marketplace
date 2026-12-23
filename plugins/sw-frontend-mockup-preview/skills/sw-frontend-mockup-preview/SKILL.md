@@ -260,8 +260,8 @@ O usuário olha no navegador e pede ajustes. Para cada pedido, **edite o
 1") — refine no mesmo arquivo.
 
 **Ouça a tela.** Depois de entregar a URL, rode `python3 <skill-dir>/scripts/esperar.py <MOCKUP_PREVIEW_URL>` e diga
-ao usuário que ele pode marcar partes (Refazer, Remover ou um pedido) e clicar em **Aplicar tudo**. O ciclo, cada
-pedido e quando parar: `references/iterar.md`.
+ao usuário que ele pode marcar partes (Redesenhar, Corrigir ou um pedido) e clicar em **Aplicar tudo**. Preview no ar
+é agente ouvindo: rode de novo até encerrar o mockup. O ciclo e cada pedido: `references/iterar.md`.
 
 **Knobs antes de regenerar.** Se o pedido é "um pouco mais..." num eixo que a variação já
 expõe, aponte o knob em vez de gerar de novo.
