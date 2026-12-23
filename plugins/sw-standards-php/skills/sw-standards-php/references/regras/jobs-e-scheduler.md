@@ -59,6 +59,7 @@ use App\LogicApp\Services\Billing\InvoiceEmailService;
 use SysWeb\Jobs\IJobs;
 use SysWeb\Logger\DiscordLogger;
 use SysWeb\Logger\ELogger;
+use Throwable;
 
 final class SendInvoiceEmailJob implements IJobs
 {
@@ -77,7 +78,7 @@ final class SendInvoiceEmailJob implements IJobs
             }
 
             $message->ack();
-        }catch(\Throwable $exception){
+        }catch(Throwable $exception){
             DiscordLogger::setTitle('Job send-invoice-email failed');
             DiscordLogger::send("{$this->topic}: {$exception->getMessage()}", ELogger::ERROR);
             $message->nack();
@@ -111,21 +112,33 @@ final class InvoiceReminderScheduler
 O worker (`jobs/job.php`) e o agendamento (`scheduler/scheduler.php`):
 
 ```php
+<?php
+
+use App\LogicApp\Enums\EQueue;
+use Jobs\SendInvoiceEmailJob;
+use Jobs\SendInvoiceReminderJob;
+use SysWeb\Jobs;
+
 include_once __DIR__ . '/../vendor/autoload.php';
 
-$jobs = \SysWeb\Jobs::create();
+$jobs = Jobs::create();
 $jobs->registerJobs([
-    new \Jobs\SendInvoiceEmailJob(\App\LogicApp\Enums\EQueue::SEND_INVOICE_EMAIL->queue()),
-    new \Jobs\SendInvoiceReminderJob(\App\LogicApp\Enums\EQueue::SEND_INVOICE_REMINDER->queue()),
+    new SendInvoiceEmailJob(EQueue::SEND_INVOICE_EMAIL->queue()),
+    new SendInvoiceReminderJob(EQueue::SEND_INVOICE_REMINDER->queue()),
 ]);
 $jobs->listen();
 ```
 
 ```php
+<?php
+
+use Scheduler\InvoiceReminderScheduler;
+use SysWeb\Scheduler\Scheduler;
+
 include_once __DIR__ . '/../vendor/autoload.php';
 
-$scheduler = new \SysWeb\Scheduler\Scheduler();
-$scheduler->task(\Scheduler\InvoiceReminderScheduler::class)->hours(9)->minutes(0)->log();
+$scheduler = new Scheduler();
+$scheduler->task(InvoiceReminderScheduler::class)->hours(9)->minutes(0)->log();
 $scheduler->run();
 ```
 
@@ -238,7 +251,7 @@ public function handle($message): void
         }
 
         $message->ack();
-    }catch(\Throwable $exception){
+    }catch(Throwable $exception){
         DiscordLogger::setTitle('Job send-invoice-reminder failed');
         DiscordLogger::send("{$this->topic}: {$exception->getMessage()}", ELogger::ERROR);
         $message->nack();

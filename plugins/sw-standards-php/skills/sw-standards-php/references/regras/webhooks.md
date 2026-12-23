@@ -74,7 +74,7 @@ public function __invoke(Request $request, Response $response, callable $next)
         type: $event['type'],
     ));
 
-    return $next($request, $response);
+    return $next();
 }
 ```
 

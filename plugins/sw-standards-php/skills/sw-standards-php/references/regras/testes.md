@@ -57,21 +57,22 @@ O teste de service grava pelo `Fixtures`, chama o service e confere o resultado,
 ```php
 <?php
 
+use App\LogicApp\Enums\EModelInvoiceStatus;
 use App\LogicApp\Models\Invoice;
 use App\LogicApp\Services\Billing\InvoiceCancelService;
 use Tests\Support\Fixtures;
 
 it('cancela a fatura em aberto e grava o motivo', function () {
-    $invoice = Fixtures::invoice(Fixtures::company(), ['status' => 'open']);
+    $invoice = Fixtures::invoice(Fixtures::company(), ['status' => EModelInvoiceStatus::OPEN->value]);
 
     $canceled = InvoiceCancelService::cancel($invoice, 'Pedido duplicado');
 
-    expect($canceled->status)->toBe('canceled');
+    expect($canceled->status)->toBe(EModelInvoiceStatus::CANCELED->value);
     expect(Invoice::find($invoice->id)->cancel_reason)->toBe('Pedido duplicado');
 });
 
 it('não cancela fatura paga', function () {
-    $invoice = Fixtures::invoice(Fixtures::company(), ['status' => 'paid']);
+    $invoice = Fixtures::invoice(Fixtures::company(), ['status' => EModelInvoiceStatus::PAID->value]);
 
     $canceled = InvoiceCancelService::cancel($invoice, 'Pedido duplicado');
 
@@ -84,6 +85,7 @@ O teste de endpoint cobre a borda pelo `TestServer`, sem SQL e sem token fixo:
 ```php
 <?php
 
+use App\LogicApp\Enums\EModelInvoiceStatus;
 use Tests\Support\Fixtures;
 use Tests\Support\Http;
 
@@ -94,7 +96,7 @@ it('recusa o cancelamento sem token', function () {
 });
 
 it('não acha a fatura de outra empresa', function () {
-    $invoice = Fixtures::invoice(Fixtures::company(), ['status' => 'open']);
+    $invoice = Fixtures::invoice(Fixtures::company(), ['status' => EModelInvoiceStatus::OPEN->value]);
 
     $response = Http::as(Fixtures::company())->post("/v1/invoices/{$invoice->id}/cancel", ['reason' => 'Pedido duplicado']);
 
@@ -104,7 +106,7 @@ it('não acha a fatura de outra empresa', function () {
 
 it('exige o motivo do cancelamento', function () {
     $company = Fixtures::company();
-    $invoice = Fixtures::invoice($company, ['status' => 'open']);
+    $invoice = Fixtures::invoice($company, ['status' => EModelInvoiceStatus::OPEN->value]);
 
     $response = Http::as($company)->post("/v1/invoices/{$invoice->id}/cancel", []);
 
@@ -113,7 +115,7 @@ it('exige o motivo do cancelamento', function () {
 
 it('cancela e devolve só os campos da lista', function () {
     $company = Fixtures::company();
-    $invoice = Fixtures::invoice($company, ['status' => 'open']);
+    $invoice = Fixtures::invoice($company, ['status' => EModelInvoiceStatus::OPEN->value]);
 
     $response = Http::as($company)->post("/v1/invoices/{$invoice->id}/cancel", ['reason' => 'Pedido duplicado']);
 
@@ -125,11 +127,18 @@ it('cancela e devolve só os campos da lista', function () {
 A integração entra no teste pelo fake, instalado numa linha do `Support/Fakes.php`:
 
 ```php
+<?php
+
+namespace Tests\Support;
+
+use App\LogicApp\Integrations\Acme\Acme;
+use Tests\Support\Fake\FakeAcmePayments;
+
 final class Fakes
 {
     public static function install(): void
     {
-        Acme::fake(new \Tests\Support\Fake\FakeAcmePayments());
+        Acme::fake(new FakeAcmePayments());
     }
 }
 ```
@@ -195,8 +204,8 @@ comportamento e um `expect` que não confere nada.
 ```php
 it('lista só as faturas da empresa', function () {
     $company = Fixtures::company();
-    Fixtures::invoice($company, ['status' => 'open']);
-    Fixtures::invoice(Fixtures::company(), ['status' => 'open']);
+    Fixtures::invoice($company, ['status' => EModelInvoiceStatus::OPEN->value]);
+    Fixtures::invoice(Fixtures::company(), ['status' => EModelInvoiceStatus::OPEN->value]);
 
     $invoices = Invoice::listByCompany($company->id);
 

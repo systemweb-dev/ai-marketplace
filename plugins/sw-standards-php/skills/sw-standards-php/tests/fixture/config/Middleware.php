@@ -1,10 +1,17 @@
 <?php
 
+use Middleware\AuthCompanyMiddleware;
+use Middleware\InvoiceExistsMiddleware;
+use Middleware\ValidateAcmeWebhookMiddleware;
+use Middleware\ValidateCustomerCreateMiddleware;
+use Middleware\ValidateInvoiceCancelMiddleware;
+use Middleware\ValidateInvoiceCreateMiddleware;
+
 return [
-    'authCompany' => \Middleware\AuthCompanyMiddleware::class,
-    'invoiceExists' => \Middleware\InvoiceExistsMiddleware::class,
-    'validateInvoiceCreate' => \Middleware\ValidateInvoiceCreateMiddleware::class,
-    'validateInvoiceCancel' => \Middleware\ValidateInvoiceCancelMiddleware::class,
-    'validateCustomerCreate' => \Middleware\ValidateCustomerCreateMiddleware::class,
-    'validateAcmeWebhook' => \Middleware\ValidateAcmeWebhookMiddleware::class,
+    'authCompany' => AuthCompanyMiddleware::class,
+    'invoiceExists' => InvoiceExistsMiddleware::class,
+    'validateInvoiceCreate' => ValidateInvoiceCreateMiddleware::class,
+    'validateInvoiceCancel' => ValidateInvoiceCancelMiddleware::class,
+    'validateCustomerCreate' => ValidateCustomerCreateMiddleware::class,
+    'validateAcmeWebhook' => ValidateAcmeWebhookMiddleware::class,
 ];

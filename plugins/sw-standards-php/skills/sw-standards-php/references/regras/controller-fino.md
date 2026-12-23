@@ -17,8 +17,8 @@ um erro nunca rodam.
 ```php
 namespace App\Api\Controllers;
 
-use App\LogicApp\Services\Billing\InvoiceCancelService;
 use App\LogicApp\Models\Invoice;
+use App\LogicApp\Services\Billing\InvoiceCancelService;
 use SysWeb\Api\Api;
 use SysWeb\Api\ResponseApi;
 use SysWeb\Controller;

@@ -43,6 +43,7 @@ tabela foge do formato.
 ```php
 namespace App\LogicApp\Models;
 
+use App\LogicApp\Enums\EModelInvoiceStatus;
 use SysWeb\Collection\Collection;
 use SysWeb\Database\DB;
 use SysWeb\Model\Model;
@@ -73,7 +74,7 @@ final class Invoice extends Model
         // o builder do core não faz SUM
         $sql = 'SELECT COALESCE(SUM(amount_in_cents), 0) AS total FROM invoice WHERE id_company = :id_company AND status = :status';
 
-        $row = DB::query($sql, ['id_company' => $idCompany, 'status' => 'open'])->get(true);
+        $row = DB::query($sql, ['id_company' => $idCompany, 'status' => EModelInvoiceStatus::OPEN->value])->get(true);
 
         return (int) $row['total'];
     }
@@ -92,7 +93,7 @@ $invoice = new Invoice();
 $invoice->id_company = $idCompany;
 $invoice->id_customer = $invoiceData['id_customer'];
 $invoice->amount_in_cents = $invoiceData['amount_in_cents'];
-$invoice->status = 'open';
+$invoice->status = EModelInvoiceStatus::OPEN->value;
 
 $created = $invoice->insert();
 

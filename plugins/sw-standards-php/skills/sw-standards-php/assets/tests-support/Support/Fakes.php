@@ -10,6 +10,6 @@ final class Fakes
     public static function install(): void
     {
         // uma linha por integração: Integracao::fake(new FakeIntegracao());
-        // Pagamento::fake(new \Tests\Support\Fake\FakePagamento());
+        // Pagamento::fake(new FakePagamento());
     }
 }

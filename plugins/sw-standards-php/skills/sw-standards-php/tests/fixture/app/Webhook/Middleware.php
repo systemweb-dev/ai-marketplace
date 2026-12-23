@@ -1,3 +1,5 @@
 <?php
 
-$middleware = new \SysWeb\Middleware\Middleware();
+use SysWeb\Middleware\Middleware;
+
+$middleware = new Middleware();

@@ -39,20 +39,30 @@ final class SendWelcomeEmailJob extends TemplateLoad implements IJobs
 
     public function handle($message): void
     {
-        $payload = json_decode($message->body, true, 512, JSON_THROW_ON_ERROR);
-        $customer = Customer::find($payload['id_customer']);
+        try{
+            $data = json_decode($message->body, true, 512, JSON_THROW_ON_ERROR);
+            $welcome = CustomerWelcomeEmailService::data($data['id_customer']);
 
-        if(!$customer){
+            if(isset($welcome['error'])){
+                $message->nack();
+
+                return;
+            }
+
+            $this->send($welcome['email'], 'Bem-vindo', 'welcome.twig', ['name' => $welcome['name']]);
+            $message->ack();
+        }catch(Throwable $exception){
+            DiscordLogger::setTitle('Job send-welcome-email failed');
+            DiscordLogger::send("{$this->topic}: {$exception->getMessage()}", ELogger::ERROR);
             $message->nack();
-
-            return;
         }
-
-        $this->send($customer->email, 'Bem-vindo', 'welcome.twig', ['name' => $customer->name]);
-        $message->ack();
     }
 }
 ```
+
+O job segue o molde de `jobs-e-scheduler.md`: `try/catch`, `ack` ou `nack` em todo caminho e nenhuma busca no
+banco. Quem busca o cliente é o service (`CustomerWelcomeEmailService::data` devolve `email` e `name`, ou o array
+de erro); o job só envia, porque o `send` é do `TemplateLoad`.
 
 ```php
 // app/LogicApp/Ai/Agents/Billing/InvoiceReaderAgent.php

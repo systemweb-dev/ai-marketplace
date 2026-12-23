@@ -19,13 +19,16 @@ mudou) e espalha dado pessoal pelo broker; com o id, o job lê o estado do momen
 ```php
 namespace App\LogicApp\Services\Billing;
 
+use App\LogicApp\Enums\EModelInvoiceStatus;
 use App\LogicApp\Enums\EQueue;
 use App\LogicApp\Models\Invoice;
 use App\LogicApp\Models\InvoiceItem;
+use RuntimeException;
 use SysWeb\Database\DB;
 use SysWeb\Jobs\Queue;
 use SysWeb\Logger\DiscordLogger;
 use SysWeb\Logger\ELogger;
+use Throwable;
 
 final class InvoiceCreateService
 {
@@ -38,13 +41,13 @@ final class InvoiceCreateService
             $invoice->id_company = $idCompany;
             $invoice->id_customer = $invoiceData['id_customer'];
             $invoice->amount_in_cents = $invoiceData['amount_in_cents'];
-            $invoice->status = 'open';
+            $invoice->status = EModelInvoiceStatus::OPEN->value;
 
             $created = $invoice->insert();
 
             // o builder não lança exceção quando a escrita falha: pedido ao framework
             if(!$created){
-                throw new \RuntimeException('invoice insert failed');
+                throw new RuntimeException('invoice insert failed');
             }
 
             foreach($invoiceData['items'] as $itemData){
@@ -54,12 +57,12 @@ final class InvoiceCreateService
                 $item->amount_in_cents = $itemData['amount_in_cents'];
 
                 if(!$item->insert()){
-                    throw new \RuntimeException('invoice_item_insert_failed');
+                    throw new RuntimeException('invoice_item_insert_failed');
                 }
             }
 
             DB::commit();
-        }catch(\Throwable $exception){
+        }catch(Throwable $exception){
             DB::roolback();
             DiscordLogger::setTitle('Invoice create failed');
             DiscordLogger::send("invoice create company {$idCompany}: {$exception->getMessage()}", ELogger::ERROR);
@@ -115,7 +118,7 @@ fatal justamente na hora da falha) e `getMessage()` devolvido ao cliente.
 1. Leve a transação do controller (ou do model) para o service que faz a operação inteira; se a operação está
    espalhada em dois services, crie um que orquestre os dois.
 2. Envolva só as escritas no `try`: `DB::startTransaction()` antes, `DB::commit()` como última linha do `try`.
-3. No `catch(\Throwable $exception)`: `DB::roolback()`, log no `DiscordLogger` com o contexto e `return` do array
+3. No `catch(Throwable $exception)`: `DB::roolback()`, log no `DiscordLogger` com o contexto e `return` do array
    `server_error`, sem a mensagem.
 4. Mova `Queue::send`, e-mail e webhook para depois do bloco, quando o commit já aconteceu.
 5. Reduza o payload aos ids (`['id_invoice' => $created->id]`) e faça o job buscar o registro pelo model.
@@ -125,7 +128,7 @@ fatal justamente na hora da falha) e `getMessage()` devolvido ao cliente.
 DB::startTransaction();
 
 try{
-    $order->status = 'paid';
+    $order->status = EModelOrderStatus::PAID->value;
     $order->save();
 
     $payment = new Payment();
@@ -134,7 +137,7 @@ try{
     $payment->insert();
 
     DB::commit();
-}catch(\Throwable $exception){
+}catch(Throwable $exception){
     DB::roolback();
     DiscordLogger::setTitle('Order payment failed');
     DiscordLogger::send("order {$order->id}: {$exception->getMessage()}", ELogger::ERROR);
@@ -153,6 +156,6 @@ Vale para o core até a 1.11.0, inclusive; confira o CHANGELOG do core instalado
 - **O rollback chama `roolback`.** `DB::rollback()` não existe e quebra com erro fatal. Use `DB::roolback()`
   até o core ganhar o nome certo.
 - **Erro de escrita do builder não vira exceção.** O core faz `trigger_error(E_USER_ERROR)` no `insert`, no
-  `update` e na conexão, e o `catch(\Throwable)` não vê. Confira o retorno do `insert()` (devolve `null` quando
+  `update` e na conexão, e o `catch(Throwable)` não vê. Confira o retorno do `insert()` (devolve `null` quando
   falha) e lance uma exceção dentro do `try` para cair no rollback, com o comentário do pedido ao framework. Se o
   processo morrer antes, a transação não foi confirmada e o banco a desfaz quando a conexão fecha.

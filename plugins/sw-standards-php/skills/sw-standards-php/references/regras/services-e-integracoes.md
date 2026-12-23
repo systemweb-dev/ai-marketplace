@@ -53,6 +53,7 @@ O service:
 ```php
 namespace App\LogicApp\Services\Billing;
 
+use App\LogicApp\Enums\EModelInvoiceStatus;
 use App\LogicApp\Integrations\Acme\Acme;
 use App\LogicApp\Models\Invoice;
 
@@ -60,13 +61,13 @@ final class InvoiceChargeService
 {
     public static function charge(Invoice $invoice, string $customerToken): Invoice|array
     {
-        if($invoice->status !== 'open'){
+        if($invoice->status !== EModelInvoiceStatus::OPEN->value){
             return ['error' => 'invoice_not_open', 'message' => 'Invoice is not open', 'status' => 409];
         }
 
         $charge = Acme::instance()->charge($invoice->amount_in_cents, $customerToken);
 
-        $invoice->status = 'paid';
+        $invoice->status = EModelInvoiceStatus::PAID->value;
         $invoice->gateway_charge_id = $charge['id'];
         $invoice->save();
 
@@ -105,7 +106,7 @@ final class Acme
 }
 ```
 
-No teste, o `Support/Fakes.php` instala a falsa numa linha: `Acme::fake(new \Tests\Support\Fake\FakeAcmePayments());`.
+No teste, o `Support/Fakes.php` instala a falsa numa linha: `Acme::fake(new FakeAcmePayments());`.
 
 O helper puro:
 

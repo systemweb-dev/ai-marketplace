@@ -6,6 +6,7 @@ use App\LogicApp\Services\Billing\InvoiceService;
 use SysWeb\Jobs\IJobs;
 use SysWeb\Logger\DiscordLogger;
 use SysWeb\Logger\ELogger;
+use Throwable;
 
 final class InvoiceCreatedJob implements IJobs
 {
@@ -22,7 +23,7 @@ final class InvoiceCreatedJob implements IJobs
             }
 
             $message->ack();
-        }catch(\Throwable $exception){
+        }catch(Throwable $exception){
             DiscordLogger::setTitle('Job invoice-created failed');
             DiscordLogger::send("{$this->topic}: {$exception->getMessage()}", ELogger::ERROR);
             $message->nack();

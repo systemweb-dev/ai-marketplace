@@ -1,10 +1,15 @@
 <?php
 
+use App\LogicApp\Enums\EQueue;
+use Jobs\InvoiceCreatedJob;
+use Jobs\InvoiceOverdueJob;
+use SysWeb\Jobs;
+
 include_once __DIR__ . '/../vendor/autoload.php';
 
-$jobs = \SysWeb\Jobs::create();
+$jobs = Jobs::create();
 $jobs->registerJobs([
-    new \Jobs\InvoiceCreatedJob(\App\LogicApp\Enums\EQueue::INVOICE_CREATED->queue()),
-    new \Jobs\InvoiceOverdueJob(\App\LogicApp\Enums\EQueue::INVOICE_OVERDUE->queue()),
+    new InvoiceCreatedJob(EQueue::INVOICE_CREATED->queue()),
+    new InvoiceOverdueJob(EQueue::INVOICE_OVERDUE->queue()),
 ]);
 $jobs->listen();

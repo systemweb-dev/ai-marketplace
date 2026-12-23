@@ -10,10 +10,11 @@ O estilo não tem subagente: ele sai do `bash $SKILL/scripts/formatar.sh --confe
 
 | Família | Regras (`references/regras/`) | Onde olhar |
 |---|---|---|
-| Arquitetura | `validacao-no-middleware`, `controller-fino`, `banco-no-model`, `services-e-integracoes`, `transacao-e-fila`, `dto`, `webhooks`, `email-ia-e-arquivos`, `sse` | `app/`, `middleware/`, `app/LogicApp/Dto/`, `app/LogicApp/Ai/`, `jobs/TemplateEmail/`, middlewares de webhook |
+| Arquitetura | `validacao-no-middleware`, `controller-fino`, `banco-no-model`, `services-e-integracoes`, `transacao-e-fila` | `app/`, `middleware/` |
+| Integrações e eventos | `dto`, `webhooks`, `email-ia-e-arquivos`, `sse` | `app/LogicApp/Dto/`, `app/LogicApp/Ai/`, `app/LogicApp/Services/`, `jobs/` (com `jobs/TemplateEmail/`), middlewares e rotas de webhook, rotas e controllers de SSE |
 | Código | `dados-no-topo-e-sem-cadeia`, `ruido-defensivo`, `guard-clause-sem-else`, `nomes-e-enums`, `tipos-e-comentarios`, `datas-dinheiro-pacotes`, `codigo-minimo` | cada arquivo PHP fora de `vendor/` |
-| Erro e segurança | `erro-e-resposta`, `seguranca-e-config` | `app/`, `middleware/`, `config/`, `tests/` |
-| Rotas, jobs e infra | `rotas`, `jobs-e-scheduler`, `infra`, `api-listagem-e-resposta`, `projeto-e-config` | `app/*/Rotas.php`, `config/Middleware.php`, `jobs/`, `scheduler/`, `database/`, `config/`, `bin/`, `scripts/`, `AGENTS.md` |
+| Erro e segurança | `erro-e-resposta`, `seguranca-e-config` | `app/`, `middleware/`, `config/`, `tests/`, `jobs/`, `scheduler/`, `bin/` |
+| Rotas, jobs e infra | `rotas`, `jobs-e-scheduler`, `infra`, `api-listagem-e-resposta`, `projeto-e-config` | `app/*/Rotas.php`, `config/Middleware.php`, `jobs/`, `scheduler/`, `database/`, `config/`, `bin/`, `scripts/`, `AGENTS.md`; controllers, services e middlewares de listagem |
 | Testes | `testes` | `tests/`, `phpunit.xml` |
 | Website | `website-twig` | `app/*/Views`, `macros/`, controllers do website, `SitemapController`, `www/` (robots.txt, assets/img), `webpack/` (js, css, vuejs) |
 
@@ -33,7 +34,8 @@ pode pular a leitura, e a exceção vira falso positivo.
 
 ```text
 Regras de trabalho:
-- Só leia, não edite. Não crie, não apague e não formate nenhum arquivo. Não rode composer, git, testes nem o fixer.
+- Só leia, não edite. Não crie, não apague e não formate nenhum arquivo. Não rode composer, testes nem o fixer.
+  De git, só leitura (ls-files, log, show, diff); nunca add, commit, checkout, stash, reset nem push.
 - Leia primeiro os arquivos de regra acima, inteiros. A seção "Como reconhecer" diz o que procurar; "Certo" e
   "Errado" tiram a dúvida; "Enquanto o core não corrigir" diz o que é contorno aceito.
 - Ignore vendor/, node_modules/, storage/ e tools/.
@@ -67,17 +69,42 @@ Leia estas regras:
 - <SKILL>/references/regras/banco-no-model.md
 - <SKILL>/references/regras/services-e-integracoes.md
 - <SKILL>/references/regras/transacao-e-fila.md
+
+Onde olhar: app/ e middleware/. Percorra cada controller, middleware, model, service, integração e helper.
+Procure em especial: leitura de entrada ou validação no controller; query, SQL ou escrita fora de Models/;
+consulta dentro de laço (N+1); controller com regra de negócio, try/catch ou método privado; service fora de
+Services/<Domínio>/ ou não estático; SDK ou HTTP fora de Integrations/<Fornecedor>/; integração sem fake();
+transação fora do service; Queue::send antes do commit.
+
+<bloco comum>
+```
+
+## Integrações e eventos
+
+```text
+Você audita Dto, webhooks, e-mail, IA, arquivos privados e SSE de um projeto PHP do framework da systemweb, em
+<RAIZ>.
+
+Leia estas regras:
 - <SKILL>/references/regras/dto.md
 - <SKILL>/references/regras/webhooks.md
 - <SKILL>/references/regras/email-ia-e-arquivos.md
 - <SKILL>/references/regras/sse.md
 
-Onde olhar: app/ e middleware/. Percorra cada controller, middleware, model, service, integração e helper, e
-também app/LogicApp/Dto/, app/LogicApp/Ai/, jobs/TemplateEmail/ e os middlewares de webhook.
-Procure em especial: leitura de entrada ou validação no controller; query, SQL ou escrita fora de Models/;
-consulta dentro de laço (N+1); controller com regra de negócio, try/catch ou método privado; service fora de
-Services/<Domínio>/ ou não estático; SDK ou HTTP fora de Integrations/<Fornecedor>/; integração sem fake();
-transação fora do service; Queue::send antes do commit.
+Onde olhar: app/LogicApp/Dto/, app/LogicApp/Ai/, app/LogicApp/Services/ e app/LogicApp/Integrations/; jobs/ e
+jobs/TemplateEmail/; os middlewares, as rotas e a migration da tabela de evento de cada webhook; as rotas e os
+controllers de SSE; o composer.json (SDK de IA ou de e-mail). Ache os pontos com
+grep -rnE "Dto|webhook|hash_equals|SendGrid|PHPMailer|mail\(|TemplateLoad|Agent|openai|anthropic|listen\(|publish\(|getObjectUrl|public-read" <RAIZ>/app <RAIZ>/middleware <RAIZ>/jobs.
+Procure em especial: Dto sem o sufixo, fora de app/LogicApp/Dto/, sem final readonly, com toArray()/fromArray()
+ou com model, service, fila ou HTTP dentro; new <Nome>Dto( com argumento posicional; service que navega no JSON
+cru de fornecedor, IA ou webhook; assinatura ou token de webhook comparados sem hash_equals, segredo vazio
+aceito, rota de webhook sem middlewareBefore ou dentro de tema com auth; webhook processado na requisição, sem
+gravar o evento e publicar na fila; tabela de evento sem UNIQUE no id do fornecedor; e-mail enviado fora de job,
+job de e-mail sem TemplateLoad ou template fora de jobs/TemplateEmail/template/; chamada direta a provedor de IA
+ou SDK de IA fora do core, agente fora de Ai/Agents/<Domínio>/ ou com banco dentro, prompt montado no service,
+timeout de IA fixo; getObjectUrl ou public-read em documento privado (risco, segundo as respostas); rota de SSE
+em authJwt sem tokenFromQuery(), listen( sem closure, canal montado com dado da request ou escrito à mão em vez
+do EChannel, publish( antes do commit, stream próprio com text/event-stream.
 
 <bloco comum>
 ```
@@ -116,8 +143,8 @@ Leia estas regras:
 - <SKILL>/references/regras/erro-e-resposta.md
 - <SKILL>/references/regras/seguranca-e-config.md
 
-Onde olhar: app/, middleware/, config/ e tests/; também www/index.php e config/ExceptionHandler.php (tratador
-global), .gitignore e os .env*
+Onde olhar: app/, middleware/, config/, tests/, jobs/, scheduler/ e bin/; também www/index.php e
+config/ExceptionHandler.php (tratador global), .gitignore e os .env*
 versionados (git -C <RAIZ> ls-files '.env*'). Não abra nem copie valor de .env: diga só se o arquivo está no git.
 Procure em especial: ResponseApi::error com menos de três argumentos ou com frase no código; getMessage(), trace
 ou exceção na resposta; ResponseApi ou exit em service, model ou helper; service que devolve false/null ou lança
@@ -145,13 +172,19 @@ Leia estas regras:
 - <SKILL>/references/regras/projeto-e-config.md
 
 Onde olhar: app/*/Rotas.php e app/*/Middleware.php, config/Middleware.php, jobs/, scheduler/ e database/
-(migrations em database/sql/); também config/, bin/, scripts/ e o AGENTS.md. Para o Cache, o Storage e a paginação, procure também em app/
-(grep -rn "Cache::\|Storage\|move_uploaded_file\|ceil(" app).
+(migrations em database/sql/); também config/ (Config.php, Env.php, Themes.php), bin/, scripts/ e o AGENTS.md.
+Para o Cache, o Storage e a listagem, percorra também os controllers, services e middlewares que listam ou
+devolvem data (grep -rnE "Cache::|Storage|move_uploaded_file|ceil\(|pagination|per_page|limit|offset|_at'|Access-Control" <RAIZ>/app <RAIZ>/middleware <RAIZ>/config).
 Procure em especial: URL sem a versão; POST/PUT/PATCH/DELETE sem middlewareBefore; {id} sem o middleware de
 existência; middlewareBefore encadeado (o core substitui, não acumula); apelido de middleware fora do padrão;
 job com regra, query ou sem ack/nack em algum caminho; json_decode sem JSON_THROW_ON_ERROR no job; scheduler que
 faz o trabalho no laço em vez de Queue::send; fila fora do EQueue; migration fora de V{n}__descricao.sql ou com
-número repetido; chave de cache sem ECache ou sem TTL; upload fora do (new Storage)->put()->image().
+número repetido; chave de cache sem ECache ou sem TTL; upload fora do (new Storage)->put()->image(); data com
+hora na resposta sem ISO 8601 com fuso; limit/offset como parâmetro público, per_page sem máximo ou order sem
+lista permitida; paginação própria (Paginator, current_page, last_page) ou lista sob chave genérica (data,
+items); Access-Control-Allow-Origin: * fora de dev; bloco repetido entre ambientes do Config.php em vez de both;
+Env.php sem date_default_timezone_set ou com host de exemplo; script fora de bin/ ou que lê $argv direto;
+AGENTS.md com regra geral de código.
 
 <bloco comum>
 ```

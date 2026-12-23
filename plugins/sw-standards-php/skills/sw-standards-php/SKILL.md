@@ -231,7 +231,7 @@ vezes **Enquanto o core não corrigir**, com o contorno aceito e a versão em qu
 | [`ruido-defensivo`](references/regras/ruido-defensivo.md) | converte uma vez na borda; sem cast, `??` e `empty()` redundantes |
 | [`codigo-minimo`](references/regras/codigo-minimo.md) | só o código que o pedido precisa: sem interface, fábrica, repasse, `try/catch` ou camada a mais, salvo o que a casa exige |
 | [`guard-clause-sem-else`](references/regras/guard-clause-sem-else.md) | erro no topo e sai na hora; evite `else` e `elseif` |
-| [`estilo`](references/regras/estilo.md) | estilo da casa (`if(`, `){`) aplicado pela skill com o `scripts/formatar.sh` e o fixer próprio |
+| [`estilo`](references/regras/estilo.md) | estilo da casa (`if(`, `){`, classe sempre no `use`) aplicado pela skill com o `scripts/formatar.sh` e o fixer próprio |
 | [`nomes-e-enums`](references/regras/nomes-e-enums.md) | código em inglês, model segue o banco; enums `EModel{Tabela}{Coluna}` e `E{Nome}` |
 | [`tipos-e-comentarios`](references/regras/tipos-e-comentarios.md) | todo parâmetro e retorno tipado; comentário só para o porquê |
 | [`datas-dinheiro-pacotes`](references/regras/datas-dinheiro-pacotes.md) | `CarbonImmutable`, centavos em inteiro, pacotes preferidos, SendGrid |

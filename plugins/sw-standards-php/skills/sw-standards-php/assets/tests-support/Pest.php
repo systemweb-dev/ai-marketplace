@@ -1,7 +1,10 @@
 <?php
 
-\Tests\Support\Boot::start();
+use Tests\Support\Boot;
+use Tests\TestCase;
 
-pest()->extend(Tests\TestCase::class)->in('Unit', 'Integration', 'Http');
+Boot::start();
 
-uses()->beforeEach(fn () => \Tests\Support\Boot::reset())->in('Integration', 'Http');
+pest()->extend(TestCase::class)->in('Unit', 'Integration', 'Http');
+
+uses()->beforeEach(fn () => Boot::reset())->in('Integration', 'Http');

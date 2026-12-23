@@ -6,6 +6,7 @@
 namespace Tests\Support;
 
 use PDO;
+use RuntimeException;
 
 // Recria o banco de teste uma vez por rodada, direto das migrations, para o teste não depender do Flyway.
 final class TestDatabase
@@ -16,7 +17,7 @@ final class TestDatabase
 
         // um nome errado aqui apagaria o banco de verdade
         if(!str_ends_with($name, '_test')){
-            throw new \RuntimeException('MARIADB_DBNAME_TEST precisa terminar em _test');
+            throw new RuntimeException('MARIADB_DBNAME_TEST precisa terminar em _test');
         }
 
         $pdo = new PDO(

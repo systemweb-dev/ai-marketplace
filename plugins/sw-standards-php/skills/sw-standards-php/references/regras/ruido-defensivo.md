@@ -38,7 +38,7 @@ public static function sumOpenByCompany(int $idCompany): int
     // o builder do core não faz SUM
     $sql = 'SELECT COALESCE(SUM(amount_in_cents), 0) AS total FROM invoice WHERE id_company = :id_company AND status = :status';
 
-    $row = DB::query($sql, ['id_company' => $idCompany, 'status' => 'open'])->get(true);
+    $row = DB::query($sql, ['id_company' => $idCompany, 'status' => EModelInvoiceStatus::OPEN->value])->get(true);
 
     return (int) $row['total'];
 }
@@ -87,8 +87,8 @@ if($discountInCents === null){
 
 ```php
 $label = match($invoice->status){
-    'paid' => 'Paid',
-    'canceled' => 'Canceled',
+    EModelInvoiceStatus::PAID->value => 'Paid',
+    EModelInvoiceStatus::CANCELED->value => 'Canceled',
     default => 'Open',
 };
 ```
@@ -170,8 +170,8 @@ if(!$invoice){
 }
 
 $label = match($invoice->status){
-    'paid' => 'Paid',
-    'canceled' => 'Canceled',
+    EModelInvoiceStatus::PAID->value => 'Paid',
+    EModelInvoiceStatus::CANCELED->value => 'Canceled',
     default => 'Open',
 };
 ```

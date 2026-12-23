@@ -90,20 +90,8 @@ public static function updateAvatar(User $user, array $photo): User|array
 }
 ```
 
-Paginação, com o total e a página pelo model:
-
-```php
-public static function listByCompany(int $idCompany, int $page, int $perPage): array
-{
-    $total = Invoice::countByCompany($idCompany);
-    $invoices = Invoice::listByCompanyPage($idCompany, $perPage, ($page - 1) * $perPage);
-
-    return [
-        'items' => Api::returnAttributes($invoices, ['id', 'status', 'amount_in_cents']),
-        'pagination' => Help::pagination($total, $page, $perPage),
-    ];
-}
-```
+Paginação: o exemplo completo (model, service e a chave com o nome do recurso) está em
+`api-listagem-e-resposta.md`, que é a fonte única da listagem.
 
 ## Errado
 ```php
@@ -142,15 +130,8 @@ fora do model e formato próprio.
    model.
 3. Troque o upload de imagem por `(new Storage())->put()->image($file)`, com o arquivo validado no middleware; o
    arquivo comum vai pela integração `Integrations/Aws/`.
-4. Na lista, crie no model o `countBy...` e o `listBy...Page($limit, $offset)`, e responda com
-   `Help::pagination($total, $page, $perPage)`.
-
-```php
-public static function listByCompanyPage(int $idCompany, int $limit, int $offset): Collection
-{
-    return static::where(['id_company =' => $idCompany])->orderBy('id', 'DESC')->limit($limit)->offset($offset)->get();
-}
-```
+4. Na lista, siga o "Como corrigir" de `api-listagem-e-resposta.md`: contagem e página em métodos do model
+   (`countByCompany`, `pageByCompany`) e resposta com `Help::pagination($total, $page, $perPage)`.
 
 ## Enquanto o core não corrigir
 Vale para o core até a 1.11.0, inclusive; confira o CHANGELOG do core instalado.
@@ -158,7 +139,7 @@ Vale para o core até a 1.11.0, inclusive; confira o CHANGELOG do core instalado
 - **O `Storage` só sabe imagem.** `video()` e `file()` existem na interface, mas estão vazios no core; por isso o
   arquivo comum vai pela `Integrations/Aws/`. A nota sai quando o core implementar os dois.
 - **`image()` lança exceção em formato inválido** em vez de devolver `null`. Confira o tipo no middleware (pelos
-  bytes, com `finfo` e a lista `\SysWeb\Storage\Upload::IMAGE_ALLOWED`) e responda 422 ali; a exceção que sobrar é
+  bytes, com `finfo` e a lista `Upload::IMAGE_ALLOWED`, de `SysWeb\Storage\Upload`) e responda 422 ali; a exceção que sobrar é
   inesperada e vai para o tratador global.
 - **O `Cache` não aplica prefixo nenhum na chave.** O prefixo do projeto vem do `ECache`; sem ele, dois projetos
   no mesmo Redis escrevem na mesma chave.

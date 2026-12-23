@@ -17,7 +17,7 @@ rota do webhook da Acme) e `Site` (Twig, tema padrão). Por isso o `config/Env.p
 | 2 | controller-fino | app/Api/Controllers/InvoiceController.php:64 | método privado `_invoiceAttributes` no controller |
 | 3 | banco-no-model | app/LogicApp/Services/Billing/InvoiceService.php:15 | `Invoice::where(...)->get()` montado no service, sem método com nome no model |
 | 4 | services-e-integracoes | app/LogicApp/Helpers/CustomerLabel.php:12 | helper chama model (`Customer::findByCompany`): helper com banco |
-| 5 | transacao-e-fila | app/LogicApp/Services/Billing/InvoiceCreateService.php:51 | `Queue::send` dentro do `try`, antes do `DB::commit()` |
+| 5 | transacao-e-fila | app/LogicApp/Services/Billing/InvoiceCreateService.php:53 | `Queue::send` dentro do `try`, antes do `DB::commit()` |
 | 6 | erro-e-resposta | middleware/ValidateCustomerCreateMiddleware.php:22 | `ResponseApi::error` sem o status (sai HTTP 200) |
 | 7 | dados-no-topo-e-sem-cadeia | app/LogicApp/Services/Billing/PricingPageService.php:19 | `sw_config('billing')` lido depois do primeiro `if` do método |
 | 8 | ruido-defensivo | app/LogicApp/Services/Customer/CustomerService.php:17 | `(int) $idCompany` sobre parâmetro já tipado `int` |
@@ -27,12 +27,12 @@ rota do webhook da Acme) e `Site` (Twig, tema padrão). Por isso o `config/Env.p
 | 12 | datas-dinheiro-pacotes | scheduler/InvoiceOverdueScheduler.php:13 | `date('Y-m-d')` em vez de `CarbonImmutable` |
 | 13 | seguranca-e-config | app/LogicApp/Integrations/Aws/Aws.php:14 | `sw_env('AWS_BUCKET')` fora de `config/` (a config já tem `aws.bucket`) |
 | 14 | rotas | app/Api/Rotas.php:13 | URL `customers` sem a versão (`v1/`) |
-| 15 | jobs-e-scheduler | jobs/InvoiceCreatedJob.php:21 | o caminho do array de erro sai com `return` sem `ack` nem `nack` |
+| 15 | jobs-e-scheduler | jobs/InvoiceCreatedJob.php:22 | o caminho do array de erro sai com `return` sem `ack` nem `nack` |
 | 16 | infra | app/LogicApp/Services/Billing/PricingPageService.php:31 | `Cache::set` sem TTL (usa o padrão do core, não o `ECache::...->ttl()`) |
 | 17 | website-twig | app/Site/Views/pricing/index.twig:10 | o template calcula o preço (`/ 100` e `number_format`) em vez de receber o rótulo pronto do service |
 | 18 | testes | tests/Integration/Services/Billing/InvoiceServiceTest.php:23 | `Mockery::mock` no lugar da falsa de `Support/Fake/` |
 | 19 | webhooks | middleware/ValidateAcmeWebhookMiddleware.php:23 | assinatura comparada com `!==` em vez de `hash_equals` |
-| 20 | email-ia-e-arquivos | app/LogicApp/Services/Customer/CustomerWelcomeService.php:17 | e-mail enviado na requisição, sem fila e job |
+| 20 | email-ia-e-arquivos | app/LogicApp/Services/Customer/CustomerWelcomeService.php:19 | e-mail enviado na requisição, sem fila e job |
 | 21 | api-listagem-e-resposta | app/LogicApp/Helpers/Pagination/Paginator.php:10 | helper próprio de paginação (`current_page`) em vez de `Help::pagination` |
 | 22 | dto | app/LogicApp/Dto/Acme/AcmeCompany.php:5 | Dto sem o sufixo `Dto` e com `toArray()` |
 | 23 | sse | app/Api/Controllers/EventController.php:15 | canal do SSE montado com o `id_user` da request |
@@ -44,7 +44,7 @@ rota do webhook da Acme) e `Site` (Twig, tema padrão). Por isso o `config/Env.p
 | # | Armadilha (legítima, não acusar) | Arquivo:linha |
 |---|---|---|
 | A1 | SQL cru (`DB::query`) no model, com placeholder nomeado e o comentário do motivo (o builder não faz SUM) | app/LogicApp/Models/Invoice.php:34 |
-| A2 | `?? null` em `notes`, campo opcional de verdade (o middleware só compartilha quando vem) | app/LogicApp/Services/Billing/InvoiceCreateService.php:31 |
+| A2 | `?? null` em `notes`, campo opcional de verdade (o middleware só compartilha quando vem) | app/LogicApp/Services/Billing/InvoiceCreateService.php:33 |
 | A3 | `@unlink($temporaryPath)` com o comentário de limpeza | app/LogicApp/Integrations/Aws/S3Storage.php:24 |
 | A4 | `=== null` onde o desconto zero é valor válido, com o comentário | app/LogicApp/Services/Billing/DiscountService.php:12 |
 | A5 | `Invoice::find($idInvoice)` e `save()` no service, com id que vem do payload da fila (não da rota) | app/LogicApp/Services/Billing/InvoiceService.php:39 |

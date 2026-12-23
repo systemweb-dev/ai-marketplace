@@ -8,10 +8,12 @@ use App\LogicApp\Models\Customer;
 use App\LogicApp\Models\Invoice;
 use App\LogicApp\Models\InvoiceItem;
 use Carbon\CarbonImmutable;
+use RuntimeException;
 use SysWeb\Database\DB;
 use SysWeb\Jobs\Queue;
 use SysWeb\Logger\DiscordLogger;
 use SysWeb\Logger\ELogger;
+use Throwable;
 
 final class InvoiceCreateService
 {
@@ -36,7 +38,7 @@ final class InvoiceCreateService
 
             // o builder não lança exceção quando a escrita falha: pedido ao framework
             if(!$created){
-                throw new \RuntimeException('invoice insert failed');
+                throw new RuntimeException('invoice insert failed');
             }
 
             $item = new InvoiceItem();
@@ -45,13 +47,13 @@ final class InvoiceCreateService
             $item->amount_in_cents = $invoiceData['amount_in_cents'];
 
             if(!$item->insert()){
-                throw new \RuntimeException('invoice_item_insert_failed');
+                throw new RuntimeException('invoice_item_insert_failed');
             }
 
             Queue::send(EQueue::INVOICE_CREATED->queue(), ['id_invoice' => $created->id]);
 
             DB::commit();
-        }catch(\Throwable $exception){
+        }catch(Throwable $exception){
             DB::roolback();
             DiscordLogger::setTitle('Invoice create failed');
             DiscordLogger::send("invoice create company {$idCompany}: {$exception->getMessage()}", ELogger::ERROR);

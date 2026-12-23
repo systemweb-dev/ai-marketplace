@@ -41,6 +41,6 @@ final class ValidateAcmeWebhookMiddleware
             type: $event['type'],
         ));
 
-        return $next($request, $response);
+        return $next();
     }
 }

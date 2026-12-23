@@ -34,11 +34,18 @@ Rota::authJwt('', function ($auth) {
 `config/Middleware.php`, com o apelido igual ao nome da classe sem o sufixo:
 
 ```php
+<?php
+
+use Middleware\InvoiceExistsMiddleware;
+use Middleware\ValidateInvoiceCreateMiddleware;
+use Middleware\ValidateInvoiceListMiddleware;
+use Middleware\ValidateInvoiceUpdateMiddleware;
+
 return [
-    'invoiceExists' => \Middleware\InvoiceExistsMiddleware::class,
-    'validateInvoiceCreate' => \Middleware\ValidateInvoiceCreateMiddleware::class,
-    'validateInvoiceList' => \Middleware\ValidateInvoiceListMiddleware::class,
-    'validateInvoiceUpdate' => \Middleware\ValidateInvoiceUpdateMiddleware::class,
+    'invoiceExists' => InvoiceExistsMiddleware::class,
+    'validateInvoiceCreate' => ValidateInvoiceCreateMiddleware::class,
+    'validateInvoiceList' => ValidateInvoiceListMiddleware::class,
+    'validateInvoiceUpdate' => ValidateInvoiceUpdateMiddleware::class,
 ];
 ```
 

@@ -19,15 +19,15 @@ No service, cada guarda devolve o array de erro e o caminho feliz fica no fim:
 ```php
 public static function cancel(Invoice $invoice, string $reason): Invoice|array
 {
-    if($invoice->status === 'paid'){
+    if($invoice->status === EModelInvoiceStatus::PAID->value){
         return ['error' => 'invoice_already_paid', 'message' => 'Invoice already paid', 'status' => 409];
     }
 
-    if($invoice->status === 'canceled'){
+    if($invoice->status === EModelInvoiceStatus::CANCELED->value){
         return ['error' => 'invoice_already_canceled', 'message' => 'Invoice already canceled', 'status' => 409];
     }
 
-    $invoice->status = 'canceled';
+    $invoice->status = EModelInvoiceStatus::CANCELED->value;
     $invoice->cancel_reason = $reason;
     $invoice->save();
 

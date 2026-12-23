@@ -2,6 +2,8 @@
 
 namespace Tests\Support;
 
+use RuntimeException;
+
 // O ResponseApi termina com exit(), então o endpoint não roda dentro do processo do Pest: o Http/ chama este
 // servidor embutido, que sobe uma vez por rodada e cai no fim do processo, mesmo quando um teste falha.
 // Ele é outro processo: os fakes do Pest não chegam nele, por isso ele sobe pelo app-router.php, que instala os
@@ -28,7 +30,7 @@ final class TestServer
         // sem isso, a suíte falaria com um servidor que não é o de teste
         // @: sondagem de porta; porta fechada gera warning esperado, e é justamente o caso bom
         if(@fsockopen('127.0.0.1', self::PORT, $errno, $errstr, 0.2)){
-            throw new \RuntimeException('Porta ' . self::PORT . ' já está em uso');
+            throw new RuntimeException('Porta ' . self::PORT . ' já está em uso');
         }
 
         self::$log = tempnam(sys_get_temp_dir(), 'test-server-');
@@ -75,6 +77,6 @@ final class TestServer
             usleep(50000);
         }
 
-        throw new \RuntimeException('O servidor de teste não subiu: ' . file_get_contents(self::$log));
+        throw new RuntimeException('O servidor de teste não subiu: ' . file_get_contents(self::$log));
     }
 }

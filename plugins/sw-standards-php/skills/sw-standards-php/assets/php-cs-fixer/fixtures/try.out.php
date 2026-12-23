@@ -6,7 +6,7 @@ class TryCatch
     {
         try{
             $x = 1;
-        }catch(\RuntimeException $e){
+        }catch(RuntimeException $e){
             $x = 2;
         }finally{
             $x = 3;

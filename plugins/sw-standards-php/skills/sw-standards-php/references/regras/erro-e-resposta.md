@@ -24,11 +24,11 @@ O service devolve o dado ou o array de erro:
 ```php
 public static function cancel(Invoice $invoice, string $reason): Invoice|array
 {
-    if($invoice->status === 'paid'){
+    if($invoice->status === EModelInvoiceStatus::PAID->value){
         return ['error' => 'invoice_already_paid', 'message' => 'Invoice already paid', 'status' => 409];
     }
 
-    $invoice->status = 'canceled';
+    $invoice->status = EModelInvoiceStatus::CANCELED->value;
     $invoice->cancel_reason = $reason;
     $invoice->save();
 
@@ -62,7 +62,7 @@ public static function refund(Invoice $invoice): Invoice|array
 {
     try{
         $refund = Acme::instance()->refund($invoice->gateway_charge_id);
-    }catch(\Throwable $exception){
+    }catch(Throwable $exception){
         DiscordLogger::setTitle('Refund failed');
         DiscordLogger::send("refund invoice {$invoice->id}: {$exception->getMessage()}", ELogger::ERROR);
 
@@ -140,7 +140,7 @@ respondendo HTTP, model inteiro na resposta e `getMessage()` devolvido ao client
 ```php
 try{
     $refund = Acme::instance()->refund($invoice->gateway_charge_id);
-}catch(\Throwable $exception){
+}catch(Throwable $exception){
     DiscordLogger::setTitle('Refund failed');
     DiscordLogger::send("refund invoice {$invoice->id}: {$exception->getMessage()}", ELogger::ERROR);
 
