@@ -42,3 +42,4 @@ Gerar `.spec.ts` (sw-auto-test), gravar vídeo (sw-screencast), teste de carga, 
 ## Revisões do spec
 
 - **2026-12-20** — Vindas da exploração de ideias de 2026-12-20: entram as fatias 2 (limpeza e relatório) e 3 (mapa do sistema); a antiga fatia 2 vira a 4 e passa a depender do mapa.
+- **2026-12-23** — Mudança de rumo [usuário]: a skill deixa de guardar fluxos em docs/e2e/fluxos.yml e passa a ler o código e executar um passo por vez (dossiê 2026-12-23-qa-no-browser-sem-yml-passo-a-passo). A decisão 'fluxos em fluxos.yml' cai e a fatia 4 deixa de existir na forma descrita: 'testa o que mudou' vira pedido normal.

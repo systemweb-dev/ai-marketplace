@@ -2,7 +2,7 @@
 titulo: Skill de técnicas de design com fiscal
 slug: 2026-12-21-skill-de-tecnicas-de-design-com-fiscal
 criado: 2026-12-21
-estado: aprovado
+estado: concluido
 tipo: mapa
 ---
 
@@ -14,7 +14,7 @@ tipo: mapa
 
 | # | Fatia | Entrega | Depende de | Estado | Dossiê | Impacto |
 |---|---|---|---|---|---|---|
-| 1 | Cardápio de técnicas | O dono escolhe o incômodo num menu; a skill traduz para a técnica com nome, explica em 3 linhas e aciona a de mockup, que desenha 3 doses da técnica e aplica no código com o sim | nada | em-execucao | [2026-12-21-cardapio-de-tecnicas-de-design](../2026-12-21-cardapio-de-tecnicas-de-design/spec.md) | |
+| 1 | Cardápio de técnicas | O dono escolhe o incômodo num menu; a skill traduz para a técnica com nome, explica em 3 linhas e aciona a de mockup, que desenha 3 doses da técnica e aplica no código com o sim | nada | concluido | [2026-12-21-cardapio-de-tecnicas-de-design](../2026-12-21-cardapio-de-tecnicas-de-design/spec.md) | |
 | 2 | Fiscal | Script que confere se a receita está na tela e se a tela mudou de verdade, e devolve a lista do que falta; regras de beleza só como aviso | 1 | a fazer | | em espera desde 2026-12-22: a fatia 1 tirou a medição por comando; decidir depois de o dono usar a skill |
 | 3 | Estilos inteiros e padrão do projeto | Receitas completas dos estilos curtidos na galeria, e receitas escritas com os tokens do projeto quando ele já tem padrão | 1, 2 | a fazer | | |
 
@@ -39,3 +39,4 @@ tipo: mapa
 ## Revisões do spec
 
 - **2026-12-22** — o mapa 2026-12-22-editor-na-tela-do-mockup ganhou a fatia 4 (design no opencode), que usa print da tela e o detector de cara de IA, dois itens que este mapa deixou fora; vale para aquela fatia, não muda este mapa.
+- **2026-12-23** — mapa encerrado: substituído pelo mapa 2026-12-22-editor-na-tela-do-mockup; a skill sw-frontend-polish foi apagada.

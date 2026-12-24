@@ -2,7 +2,7 @@
 titulo: Cardápio de técnicas de design
 slug: 2026-12-21-cardapio-de-tecnicas-de-design
 criado: 2026-12-21
-estado: em-execucao
+estado: concluido
 mapa: 2026-12-21-skill-de-tecnicas-de-design-com-fiscal
 fatia: 1
 ---
@@ -207,3 +207,4 @@ nomeados, fluxo do "não sei", diff contra cópia, fontes dos valores e bump da 
 
 - **2026-12-22** — o dono pediu que a skill seja um tradutor de design: explica o termo em 3 linhas e mostra uma simulação de antes e depois (moldura pronta em HTML) antes de aplicar; a medição por comando saiu. O plano é refeito: receitas ganham Nome e Por que melhora, perdem Confira; entra assets/antes-depois.html.
 - **2026-12-22** — o dono decidiu que a polish é ajudante: só traduz e sempre aciona a sw-frontend-mockup-preview, que desenha 3 doses da técnica e aplica. A moldura de antes e depois saiu; as receitas ganham Doses; a de mockup ganha references/vindo-da-polish.md.
+- **2026-12-23** — encerrado sem executar o plano: a skill sw-frontend-polish foi apagada; o cardápio passou a morar no editor da sw-frontend-mockup-preview (0.12.0).

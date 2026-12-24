@@ -6,13 +6,14 @@ Tabela gerada por `scripts/dossie.py indice` — não edite à mão.
 <!-- DOSSIES:START -->
 | Trabalho | Estado | Criado | Tem |
 |---|---|---|---|
+| [QA no browser sem yml, passo a passo](2026-12-23-qa-no-browser-sem-yml-passo-a-passo/spec.md) | ⚪ concluído | 2026-12-23 | plano 8/9 |
 | [Janela do editor](2026-12-22-janela-de-incomodos-com-doses/spec.md) | ⚪ concluído | 2026-12-22 | plano 14/17 |
 | [Editor na tela do mockup](2026-12-22-editor-na-tela-do-mockup/spec.md) | 🟢 aprovado | 2026-12-22 | mapa 1/4 |
 | [Design no opencode (modelo menor)](2026-12-22-design-no-opencode-modelo-menor/spec.md) | 🟢 aprovado | 2026-12-22 | plano 0/9 |
-| [Skill de técnicas de design com fiscal](2026-12-21-skill-de-tecnicas-de-design-com-fiscal/spec.md) | 🟢 aprovado | 2026-12-21 | mapa 0/3 |
+| [Skill de técnicas de design com fiscal](2026-12-21-skill-de-tecnicas-de-design-com-fiscal/spec.md) | ⚪ concluído | 2026-12-21 | mapa 1/3 |
 | [Mockup: pedir na tela e o agente ouvir](2026-12-21-mockup-pedir-na-tela-e-o-agente-ouvir/spec.md) | ⚪ concluído | 2026-12-21 | plano 5/6 |
 | [Mapa do sistema](2026-12-21-mapa-do-sistema/spec.md) | ⚪ concluído | 2026-12-21 | plano 3/4 |
-| [Cardápio de técnicas de design](2026-12-21-cardapio-de-tecnicas-de-design/spec.md) | 🔵 em execução | 2026-12-21 | plano 0/7 |
+| [Cardápio de técnicas de design](2026-12-21-cardapio-de-tecnicas-de-design/spec.md) | ⚪ concluído | 2026-12-21 | plano 0/7 |
 | [Limpeza e relatório](2026-12-20-limpeza-e-relatorio/spec.md) | ⚪ concluído | 2026-12-20 | plano 6/6 |
 | [sw-study-buddy figura passo a passo](2026-12-19-sw-study-buddy-figura-passo-a-passo/spec.md) | ⚪ concluído | 2026-12-19 | plano 6/6 |
 | [sw-explore-ideas explorar ideias a fundo](2026-12-19-sw-explore-ideas-explorar-ideias-a-fundo/spec.md) | ⚪ concluído | 2026-12-19 | plano 6/6 |

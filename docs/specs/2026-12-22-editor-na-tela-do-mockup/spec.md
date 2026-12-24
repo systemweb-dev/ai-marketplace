@@ -16,7 +16,7 @@ tipo: mapa
 |---|---|---|---|---|---|---|
 | 1 | Janela do editor | Clicar numa parte (ou na tela toda) e abrir a janela com dois blocos. Redesenhar: o agente devolve 1, 3 ou 5 versões, listadas na aba "Partes" do painel, com troca no lugar e "Usar esta". Incômodos: 5 a tela resolve na hora em Leve, Média e Forte, sem o modelo; 6 viram pedido ao agente com o nome da técnica | nada | concluido | [2026-12-22-janela-de-incomodos-com-doses](../2026-12-22-janela-de-incomodos-com-doses/spec.md) | |
 | 2 | Mover e ajuste fino | Subir ou descer uma parte e dar um pouco mais ou menos de espaço e tamanho, na hora, sem o modelo | 1 | a fazer | | |
-| 3 | Aposentar a polish | O cardápio mora só na de mockup; a skill separada e a ligação "veio da polish" saem | 1 | a fazer | | |
+| 3 | Aposentar a polish | O cardápio mora só na de mockup; a skill separada e a ligação "veio da polish" saem | 1 | concluído | | feita sem dossiê em 2026-12-23: a ligação saiu na 0.12.0 da de mockup e a skill local foi apagada |
 | 4 | Design no opencode (modelo menor) | Agente `design` especialista no opencode (raciocínio 0,99) e comando `/design`: com o mockup aberto e feio, tira print por script, sugere 3 problemas com o nome da técnica ou recebe o incômodo pelo menu, aplica no mockup aberto (live-reload) e só leva ao código com o sim; roda o detector de cara de IA e confere o CSS calculado da receita. Versão curta (< ~5 mil tokens) para o Inkling-2-Mini | 1 | aprovado | [2026-12-22-design-no-opencode-modelo-menor](../2026-12-22-design-no-opencode-modelo-menor/spec.md) | usa o print da tela para o modelo, que o mapa anterior deixou de fora (decisão do dono de 2026-12-22) |
 
 ## Decisões que valem para todas as fatias
@@ -39,3 +39,4 @@ tipo: mapa
 
 - **2026-12-22** — fatias 1 (incômodos) e 2 (variações pelo agente) juntadas numa só, a pedido do dono: ele quer os dois blocos da janela de uma vez. O bloco de redesenhar (outro arranjo, outro estilo) entrou a pedido dele. O mapa fica com 3 fatias.
 - **2026-12-22** — fatia 4 nova, 'Design no opencode (modelo menor)', a pedido do dono; origem: ~/ideas/2026-12-21-skill-de-design-para-modelo-que-nao-obedece.md, ideia 'Polish de bolso no opencode'. Diferente das outras fatias, manda o print da tela ao modelo.
+- **2026-12-23** — fatia 3 concluída sem dossiê próprio, a pedido do dono: os restos da polish saíram da sw-frontend-mockup-preview na 0.12.0 e a skill local sw-frontend-polish (nunca publicada) foi apagada.
