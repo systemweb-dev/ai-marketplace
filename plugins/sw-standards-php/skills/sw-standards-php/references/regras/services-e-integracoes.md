@@ -14,7 +14,7 @@ integração. Os dados andam entre as camadas em array associativo, salvo nos ci
 |---|---|
 | `Services/<Domínio>/` | regra de negócio |
 | `Integrations/<Fornecedor>/` | chamada a fornecedor, com `fake()` |
-| `Interface/<Capacidade>/I<Nome>.php` | contrato que dois ou mais fornecedores implementam (pagar, guardar arquivo); com um fornecedor só, a interface fica em `Integrations/<Fornecedor>/` |
+| `Interface/<Capacidade>/I<Nome>.php` | contrato que dois ou mais fornecedores implementam (pagar, guardar arquivo); com um fornecedor só, a interface fica em `Integrations/<Fornecedor>/`, também com o `I` (`IAcmePayments`) |
 | `Helpers/<Tema>/` | função pura, sem banco e sem regra |
 | `Ai/Agents/<Domínio>/` | agentes de IA (ver `email-ia-e-arquivos`) |
 | `Dto/<pasta de quem cria>/` | Dto (ver `dto`) |
@@ -41,7 +41,7 @@ app/LogicApp/
 │       └── InvoiceCancelService.php
 ├── Integrations/
 │   └── Acme/
-│       ├── AcmePayments.php        (interface)
+│       ├── IAcmePayments.php       (interface)
 │       ├── AcmeHttpPayments.php    (implementação real)
 │       └── Acme.php                (instance() e fake())
 └── Helpers/
@@ -81,7 +81,7 @@ A integração:
 ```php
 namespace App\LogicApp\Integrations\Acme;
 
-interface AcmePayments
+interface IAcmePayments
 {
     public function charge(int $amountInCents, string $customerToken): array;
 }
@@ -92,14 +92,14 @@ namespace App\LogicApp\Integrations\Acme;
 
 final class Acme
 {
-    private static ?AcmePayments $instance = null;
+    private static ?IAcmePayments $instance = null;
 
-    public static function instance(): AcmePayments
+    public static function instance(): IAcmePayments
     {
         return self::$instance ??= new AcmeHttpPayments(sw_config('acme')['api_key']);
     }
 
-    public static function fake(AcmePayments $fake): void
+    public static function fake(IAcmePayments $fake): void
     {
         self::$instance = $fake;
     }
@@ -161,8 +161,9 @@ Service na raiz, instanciado e com estado, cliente HTTP do fornecedor criado dir
 - Classe que leva dado entre camadas fora das condições da regra `dto` (ver lá).
 - Pasta `Repository/`, `Rules/` ou `Traits/` em `app/LogicApp/`.
 - Duas pastas com o mesmo papel ou com caixa diferente (`AI/` e `Ai/`, `Helper/` e `Helpers/`).
-- Contrato que dois ou mais fornecedores implementam e que está fora de `Interface/<Capacidade>/`, ou sem o
-  prefixo `I`. A interface de um fornecedor só, dentro de `Integrations/<Fornecedor>/`, continua certa.
+- Contrato que dois ou mais fornecedores implementam e que está fora de `Interface/<Capacidade>/`. A interface de
+  um fornecedor só, dentro de `Integrations/<Fornecedor>/`, continua certa.
+- `interface` sem o prefixo `I` ou com o sufixo `Interface` (`AcmePayments`, `PaymentsInterface`), em qualquer pasta.
 
 ## Como corrigir
 1. Crie a pasta do domínio em `Services/` e mova o service para lá, com `final class` e métodos `public static`.
@@ -177,14 +178,14 @@ Service na raiz, instanciado e com estado, cliente HTTP do fornecedor criado dir
 ```php
 final class Acme
 {
-    private static ?AcmePayments $instance = null;
+    private static ?IAcmePayments $instance = null;
 
-    public static function instance(): AcmePayments
+    public static function instance(): IAcmePayments
     {
         return self::$instance ??= new AcmeHttpPayments(sw_config('acme')['api_key']);
     }
 
-    public static function fake(AcmePayments $fake): void
+    public static function fake(IAcmePayments $fake): void
     {
         self::$instance = $fake;
     }

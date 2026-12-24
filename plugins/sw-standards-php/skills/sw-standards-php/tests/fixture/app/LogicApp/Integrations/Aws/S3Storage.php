@@ -4,7 +4,7 @@ namespace App\LogicApp\Integrations\Aws;
 
 use Aws\S3\S3Client;
 
-final class S3Storage implements AwsStorage
+final class S3Storage implements IAwsStorage
 {
     public function __construct(private S3Client $client, private string $bucket) {}
 

@@ -2,7 +2,7 @@
 
 use App\LogicApp\Enums\EModelInvoiceStatus;
 use App\LogicApp\Integrations\Aws\Aws;
-use App\LogicApp\Integrations\Aws\AwsStorage;
+use App\LogicApp\Integrations\Aws\IAwsStorage;
 use App\LogicApp\Models\Invoice;
 use App\LogicApp\Services\Billing\InvoiceService;
 use Tests\Support\Fixtures;
@@ -20,7 +20,7 @@ it('lista as faturas da empresa no status pedido', function () {
 
 it('grava o recibo da fatura no storage', function () {
     $invoice = Fixtures::invoice(Fixtures::company());
-    $storage = Mockery::mock(AwsStorage::class);
+    $storage = Mockery::mock(IAwsStorage::class);
     $storage->shouldReceive('put')->once()->andReturn("receipts/{$invoice->id}.txt");
     Aws::fake($storage);
 

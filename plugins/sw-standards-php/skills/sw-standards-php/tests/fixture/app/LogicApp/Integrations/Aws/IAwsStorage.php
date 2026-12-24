@@ -2,7 +2,7 @@
 
 namespace App\LogicApp\Integrations\Aws;
 
-interface AwsStorage
+interface IAwsStorage
 {
     public function put(string $key, string $contents): string;
 }

@@ -6,9 +6,9 @@ use Aws\S3\S3Client;
 
 final class Aws
 {
-    private static ?AwsStorage $instance = null;
+    private static ?IAwsStorage $instance = null;
 
-    public static function instance(): AwsStorage
+    public static function instance(): IAwsStorage
     {
         $aws = sw_config('aws');
         $bucket = sw_env('AWS_BUCKET');
@@ -16,7 +16,7 @@ final class Aws
         return self::$instance ??= self::_s3Storage($aws, $bucket);
     }
 
-    public static function fake(AwsStorage $fake): void
+    public static function fake(IAwsStorage $fake): void
     {
         self::$instance = $fake;
     }

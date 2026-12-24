@@ -22,6 +22,7 @@ fica por aplicação.
 | Método público | camelCase, verbo | `cancel()`, `listByCompany()` |
 | Método privado | `_camelCase`, abaixo dos públicos | `_calculateFee()` |
 | Variável | camelCase, sem abreviação | `$invoice`, `$customerIds`, `$idCompany` |
+| Interface | `I{Nome}`, sempre, sem sufixo `Interface` | `IAcmePayments`, `IPaymentGateway` |
 | Enum de coluna | `EModel{Tabela}{Coluna}` | `EModelInvoiceStatus` |
 | Enum comum | `E{Nome}` | `EQueue`, `ELogger` |
 | Caso de enum | MAIÚSCULO, igual ao valor do banco | `case OPEN = 'OPEN';` |
@@ -135,6 +136,7 @@ traduzida que não bate com a tabela nem com a coluna.
 - Classe em `Controllers/` sem o sufixo `Controller`; middleware de validação fora do molde
   `Validate{Recurso}{Ação}Middleware`; service sem o sufixo `Service` ou fora de `Services/<Domínio>/`.
 - `private function` sem `_` ou acima de um método público.
+- `interface` sem o prefixo `I` ou com o sufixo `Interface`.
 - String literal comparada ou gravada em coluna de valor fixo (`status`, `type`, `role`) sem enum.
 - Enum fora de `app/LogicApp/Enums/`, sem o prefixo `E`/`EModel`, com valor `int` ou caso em minúsculo.
 - Primeiro argumento de `ResponseApi::error`/`success` fora de snake_case; segundo argumento em português.
@@ -145,7 +147,8 @@ traduzida que não bate com a tabela nem com a coluna.
 1. Renomeie método, variável e código de resposta para inglês, por extenso, sem tocar em coluna nem em model de
    banco em português. Código de resposta muda contrato: confira com o dono se o front já trata o nome velho.
 2. Renomeie classes para os moldes da tabela e mova o service para `Services/<Domínio>/`.
-3. Prefixe os privados com `_` e mova-os para baixo dos públicos.
+3. Prefixe os privados com `_` e mova-os para baixo dos públicos. Prefixe as interfaces com `I` (arquivo,
+   `implements` e tipos juntos) e tire o sufixo `Interface`.
 4. Para cada coluna de valor fixo, crie o enum `EModel{Tabela}{Coluna}` com os valores que estão no banco, o
    `isValid()` e o `values()`, e troque as strings pelo enum.
 

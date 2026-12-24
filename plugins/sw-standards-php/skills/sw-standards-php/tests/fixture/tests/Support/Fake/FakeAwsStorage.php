@@ -2,9 +2,9 @@
 
 namespace Tests\Support\Fake;
 
-use App\LogicApp\Integrations\Aws\AwsStorage;
+use App\LogicApp\Integrations\Aws\IAwsStorage;
 
-final class FakeAwsStorage implements AwsStorage
+final class FakeAwsStorage implements IAwsStorage
 {
     public array $files = [];
 

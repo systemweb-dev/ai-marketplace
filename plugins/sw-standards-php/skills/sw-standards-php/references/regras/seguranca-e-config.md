@@ -42,7 +42,7 @@ return [
 O código lê a config, nunca o ambiente. O `sw_config` recebe só a chave de primeiro nível:
 
 ```php
-public static function instance(): AcmePayments
+public static function instance(): IAcmePayments
 {
     $acme = sw_config('acme');
 

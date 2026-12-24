@@ -76,7 +76,7 @@ namespace App\LogicApp\Integrations\Acme;
 
 use Curl\Curl;
 
-final class AcmeHttpPayments implements AcmePayments
+final class AcmeHttpPayments implements IAcmePayments
 {
     public function __construct(private string $apiKey) {}
 

@@ -54,14 +54,14 @@ A integração mantém a interface e o `fake()`, mesmo com um fornecedor só (ex
 ```php
 final class Acme
 {
-    private static ?AcmePayments $instance = null;
+    private static ?IAcmePayments $instance = null;
 
-    public static function instance(): AcmePayments
+    public static function instance(): IAcmePayments
     {
         return self::$instance ??= new AcmeHttpPayments(sw_config('acme')['api_key']);
     }
 
-    public static function fake(AcmePayments $fake): void
+    public static function fake(IAcmePayments $fake): void
     {
         self::$instance = $fake;
     }
@@ -70,12 +70,12 @@ final class Acme
 
 ## Errado
 ```php
-interface InvoiceNumberFormatterInterface
+interface IInvoiceNumberFormatter
 {
     public function format(int $idInvoice): string;
 }
 
-final class InvoiceNumberFormatter implements InvoiceNumberFormatterInterface
+final class InvoiceNumberFormatter implements IInvoiceNumberFormatter
 {
     public function format(int $idInvoice, string $prefix = 'NF-'): string
     {
@@ -89,7 +89,7 @@ final class InvoiceNumberFormatter implements InvoiceNumberFormatterInterface
 
 final class InvoiceNumberFormatterFactory
 {
-    public static function make(): InvoiceNumberFormatterInterface
+    public static function make(): IInvoiceNumberFormatter
     {
         return new InvoiceNumberFormatter();
     }
