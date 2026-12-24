@@ -221,7 +221,7 @@ vezes **Enquanto o core não corrigir**, com o contorno aceito e a versão em qu
 
 | Regra | Em uma linha |
 |---|---|
-| [`validacao-no-middleware`](references/regras/validacao-no-middleware.md) | entrada validada no `Validate{Recurso}{Ação}Middleware` com `Validator::check`, repassada por `Request::share` |
+| [`validacao-no-middleware`](references/regras/validacao-no-middleware.md) | entrada validada no `Validate{Recurso}{Ação}Middleware` com `Validator::check`, repassada por `Request::share`; método auxiliar privado com `_`, sem classe-base |
 | [`controller-fino`](references/regras/controller-fino.md) | só ações públicas: lê `shared()`, chama o service, responde; sem query, `try/catch` nem regra |
 | [`banco-no-model`](references/regras/banco-no-model.md) | query só no model, em métodos `findBy`/`listBy`; escrita pelo ORM; sem N+1 |
 | [`services-e-integracoes`](references/regras/services-e-integracoes.md) | regra em `Services/<Domínio>/` estático; fornecedor em `Integrations/<Fornecedor>/` com `fake()`; Helper puro |

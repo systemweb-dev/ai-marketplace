@@ -7,10 +7,18 @@ inclusive o registro que ele já buscou. O controller lê só `$this->shared('ch
 do método, antes do primeiro `if`. Ele nunca lê `Request::post()`, `Request::get()`, `Router::param()` nem busca
 de novo o que o middleware já entregou. A conversão de tipo acontece uma vez, no `share`; depois dela, nenhum cast.
 
+O `__invoke` é o único método público do middleware. Bloco de conferência com 6 linhas ou mais sai dele para um
+método **privado**: `_camelCase`, parâmetros e retorno tipados, abaixo do `__invoke`. Bloco menor fica no lugar (é o
+sinal 7 da `codigo-minimo`). Middleware é sempre `final class`, sem classe-base: o que dois middlewares têm em comum
+vira um service em `Services/<Domínio>/`, chamado pelos dois.
+
 ## Por quê
 É o padrão Middleware/Pipeline: a borda decide o que entra, e o resto do código confia no que recebe. Sem isso, o
 controller relê a request, repete a validação e espalha `(int)` por todas as camadas. `Request::share` só
 existe no core a partir da 1.10, por isso a etapa 0 sobe o core antes de corrigir.
+
+O método auxiliar é privado porque só o core chama o middleware, e só pelo `__invoke`: método público a mais é
+uma porta que ninguém deveria usar. Herança entre middlewares esconde em outra classe o que a rota confere.
 
 ## Certo
 ```php
@@ -71,6 +79,67 @@ public function create(): void
 }
 ```
 
+Quando o `__invoke` cresce, cada conferência longa vira um método privado abaixo dele:
+
+```php
+final class ValidateUserRegisterMiddleware
+{
+    public function __invoke(Request $request, Response $response, callable $next)
+    {
+        $data = Request::post();
+
+        $rules = [
+            'name' => 'require|max:255',
+            'email' => 'require|email',
+            'plan_slug' => 'require|max:50',
+            'phone' => 'require|max:20',
+        ];
+
+        if(!Validator::check($data, $rules)){
+            ResponseApi::error('invalid_data', Validator::error()->msg, 422);
+        }
+
+        $plan = $this->_findPublicPlan($data['plan_slug']);
+        $phone = $this->_normalizePhone($data['phone']);
+
+        Request::share('plan', $plan);
+        Request::share('registerData', [
+            'name' => trim($data['name']),
+            'email' => $data['email'],
+            'phone' => $phone,
+        ]);
+
+        return $next();
+    }
+
+    private function _findPublicPlan(string $slug): Plan
+    {
+        $plan = Plan::findActiveBySlug($slug);
+
+        if(!$plan){
+            ResponseApi::error('plan_not_found', 'Plan not found', 404);
+        }
+
+        if(!EPlanSlug::from($slug)->isPublic()){
+            ResponseApi::error('plan_not_allowed', 'Plan not allowed', 403);
+        }
+
+        return $plan;
+    }
+
+    private function _normalizePhone(string $phone): string
+    {
+        $digits = preg_replace('/\D/', '', $phone);
+
+        if(strlen($digits) < 10 || strlen($digits) > 15){
+            ResponseApi::error('invalid_phone', 'Phone must have 10 to 15 digits', 422);
+        }
+
+        return $digits;
+    }
+}
+```
+
 ## Errado
 ```php
 public function create()
@@ -92,6 +161,22 @@ public function create()
 A validação está no controller, sem status, a entrada é relida e convertida em três lugares, há `??` em chave
 "obrigatória" e dinheiro em float.
 
+No middleware, o método auxiliar errado:
+
+```php
+class ValidateAcmeWebhookMiddleware extends AbstractWebhookMiddleware
+{
+    private function requestUrl() { ... }
+
+    public function __invoke(Request $request, Response $response, callable $next) { ... }
+
+    public function verifySignature(array $data): bool { ... }
+}
+```
+
+Método público além do `__invoke`, privado sem `_`, sem tipo e acima do `__invoke`, e classe-base no lugar de um
+service.
+
 ## Como reconhecer
 - Em `app/**/Controllers/`: `Request::post(`, `Request::get(`, `Request::put(`, `Request::queryString(`,
   `Router::param(`, `$this->request->` ou `Validator::check(`.
@@ -101,6 +186,9 @@ A validação está no controller, sem status, a entrada é relida e convertida 
 - `(int)`, `(float)`, `(string)` ou `intval(` sobre o que veio de `shared()`, e casts repetidos do mesmo dado em
   controller, service e model.
 - Leitura de entrada no meio do método, depois do primeiro `if`.
+- Em `middleware/`: `public function` ou `protected function` que não seja o `__invoke`, `private function` sem
+  `_`, sem tipo ou acima do `__invoke`, `abstract class` ou `extends`, e bloco de conferência com 6 linhas ou mais
+  dentro do `__invoke`.
 
 ## Como corrigir
 1. Garanta o core ≥ 1.10 (etapa 0). Sem ele não há `Request::share`.
@@ -112,6 +200,9 @@ A validação está no controller, sem status, a entrada é relida e convertida 
 4. Registre o middleware na rota.
 5. No controller, troque toda leitura da request por `$this->shared('chave')` em variáveis no topo, apague a
    validação e os casts que sobraram, e passe os valores direto para o service.
+6. No middleware, troque `public`/`protected` por `private` em todo método que não seja o `__invoke`, prefixe com
+   `_`, tipe e mova para baixo dele. Extraia o bloco de conferência com 6 linhas ou mais; devolva ao `__invoke` o
+   privado menor usado uma vez. Classe-base de middleware: mova a parte comum para um service e apague a base.
 
 ```php
 public function update(): void
