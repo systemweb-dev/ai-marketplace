@@ -1,16 +1,17 @@
 #!/usr/bin/env node
-// QA no browser (sw-browser-qa): preparar · validar · rodar · relatorio · telas. Saída 0 ok, 1 fluxo falhou, 2 algo a resolver.
-import { spawnSync } from 'node:child_process';
+// QA no browser (sw-browser-qa): preparar · abrir · passo · fechar · relatorio · telas. Saída 0 ok, 1 falhou, 2 algo a resolver.
+import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { appendFileSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { request } from 'node:http';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { CACHE, VERSOES, erro, limpar } from './deps.mjs';
-import { abrirBrowser, logarPorFormulario, rodarFluxo, telasDe } from './executor.mjs';
-import { carregar, problemaDeTela, lerConfig } from './fluxos.mjs';
+import { CACHE, VERSOES, dep, erro, estadoDe, limpar } from './deps.mjs';
+import { abrirBrowser } from './executor.mjs';
+import { sessaoSalva } from './login.mjs';
+import { montarPasso, problemaDeTela } from './passos.mjs';
 import { lerTelas } from './telas.mjs';
-import { escolherLogin } from './login.mjs';
-import { html } from './relatorio.mjs';
 import { dataUrl, paraHtml, paraMarkdown, paraSlides, validarResumo } from './resumo.mjs';
 
 const IGNORAR = ['docs/e2e/relatorios/', 'docs/e2e/.auth/'];
@@ -43,65 +44,87 @@ function conferirAlvo(alvo) {
   if (!/^https?:\/\//.test(alvo)) throw erro(2, `--alvo precisa começar com http:// ou https:// (veio ${alvo})`);
 }
 
-// sessão salva, usuário do ambiente/.env, ou sai com 2 mostrando o codegen
-function escolherEntrada(cfgLogin, alvo, raiz) {
-  const login = escolherLogin(cfgLogin, alvo, raiz);
-  if (login.tipo === 'pedir') {
-    throw erro(2, `sem sessão salva nem usuário no ambiente. O usuário roda (abre uma janela):\n  ${login.comando}`);
+const SESSAO = join(dirname(fileURLToPath(import.meta.url)), 'sessao.mjs');
+
+// sem prazo de resposta: com janela, o `fechar` espera o usuário fechar a janela da falha
+const pedir = ({ porta, token }, caminho, corpo) => new Promise((ok, falhou) => {
+  const req = request({ host: '127.0.0.1', port: porta, path: caminho, method: 'POST', headers: { 'x-qa-token': token } }, (res) => {
+    let texto = '';
+    res.on('data', (d) => { texto += d; });
+    res.on('end', () => {
+      try {
+        ok(JSON.parse(texto));
+      } catch (e) {
+        falhou(e);
+      }
+    });
+  });
+  req.on('error', falhou);
+  req.end(JSON.stringify(corpo));
+});
+
+async function falar(raiz, caminho, corpo) {
+  const estado = estadoDe(raiz);
+  if (!existsSync(estado)) throw erro(2, 'não há sessão aberta: rode "qa.mjs abrir --alvo <url> --rota <caminho>" primeiro');
+  let saida;
+  try {
+    saida = await pedir(JSON.parse(readFileSync(estado, 'utf8')), caminho, corpo);
+  } catch {
+    rmSync(estado, { force: true });
+    throw erro(2, 'a sessão caiu: rode "qa.mjs abrir" de novo');
   }
-  if (login.tipo === 'sessao') {
-    try {
-      JSON.parse(readFileSync(login.arquivo, 'utf8'));
-    } catch {
-      throw erro(2, `sessão ${login.arquivo} ilegível: apague o arquivo e rode de novo`);
+  if (saida.codigo) throw erro(saida.codigo, saida.erro);
+  return saida;
+}
+
+async function abrirSessao({ raiz, alvo, rota, nome, tela, tempo, ver }) {
+  conferirAlvo(alvo);
+  const problema = problemaDeTela(tela);
+  if (problema) throw erro(2, `--tela: ${problema}`);
+  const segundos = Number(tempo);
+  if (!(segundos > 0)) throw erro(2, `--tempo: use um número de segundos maior que zero (veio ${tempo})`);
+  dep('playwright'); // sem a dependência, falha aqui com a dica do preparar, e não dentro do processo da sessão
+  const config = { raiz, alvo, nome: nome ?? rota, tela, tempo: segundos * 1000, ver, sessao: sessaoSalva(raiz, alvo), token: randomBytes(16).toString('hex'),
+    pasta: join(raiz, 'docs/e2e/relatorios', carimbo()) };
+  const estado = estadoDe(raiz);
+  if (existsSync(estado)) {
+    // sessão esquecida de uma rodada anterior: pede para ela sair. Nunca mata pelo PID: depois de uma queda da
+    // máquina, o número guardado pode ser de outro programa
+    await pedir(JSON.parse(readFileSync(estado, 'utf8')), '/fechar', { descartar: true }).catch(() => {});
+    rmSync(estado, { force: true });
+  }
+  mkdirSync(dirname(estado), { recursive: true });
+  const log = estado.replace('.json', '.log');
+  const saida = openSync(log, 'w');
+  const filho = spawn(process.execPath, [SESSAO, JSON.stringify(config)], { detached: true, stdio: ['ignore', saida, saida] });
+  let morreu = false;
+  filho.on('exit', () => { morreu = true; });
+  filho.unref();
+  while (!existsSync(estado)) {
+    if (morreu) {
+      const dica = ver ? ' (com --ver precisa de uma tela: rode sem --ver)' : '';
+      throw erro(2, `não consegui abrir o Chrome${dica}: ${limpar(readFileSync(log, 'utf8'))}`);
     }
+    await new Promise((ok) => setTimeout(ok, 100));
   }
-  return login;
+  const r = await falar(raiz, '/passo', { abrir: rota });
+  if (r.fora_do_ar) {
+    await falar(raiz, '/fechar', { descartar: true });
+    throw erro(2, `alvo fora do ar: ${r.erro}`);
+  }
+  return r;
 }
 
-async function entrar(browser, login, alvo, tempo) {
-  if (login.tipo === 'formulario') await logarPorFormulario(browser, alvo, login, tempo);
-  return login.arquivo || login.destino || null;
+// imprime a tela e devolve o código de saída: 0 passou, 1 o passo falhou
+function mostrar(r) {
+  console.log(JSON.stringify(r, null, 2));
+  return r.ok ? 0 : 1;
 }
 
-const abrir = (ver = false) => abrirBrowser(ver).catch((e) => {
+const abrirChrome = (ver = false) => abrirBrowser(ver).catch((e) => {
   const dica = ver ? ' (com --ver precisa de uma tela: rode sem --ver)' : '';
   throw erro(2, `não consegui abrir o Chrome${dica}: ${limpar(e.message)}`);
 });
-
-async function rodar({ raiz, alvo, fluxo: soFluxo, tela, ver }) {
-  conferirAlvo(alvo);
-  const problema = tela === undefined ? null : problemaDeTela(tela);
-  if (problema) throw erro(2, `--tela: ${problema}`);
-  const cfg = carregar(raiz);
-  const fluxos = soFluxo ? cfg.fluxos.filter((f) => f.nome === soFluxo) : cfg.fluxos;
-  if (!fluxos.length) throw erro(2, `fluxo "${soFluxo}" não existe; existem: ${cfg.fluxos.map((f) => f.nome).join(', ')}`);
-  const login = escolherEntrada(cfg.login, alvo, raiz);
-  const tempo = cfg.tempo * 1000;
-  const resultados = [];
-  const browser = await abrir(ver);
-  let pasta;
-  try {
-    const sessao = await entrar(browser, login, alvo, tempo);
-    pasta = join(raiz, 'docs/e2e/relatorios', carimbo());
-    mkdirSync(pasta, { recursive: true });
-    const rodada = randomBytes(3).toString('hex');
-    todos: for (const fluxo of fluxos) {
-      for (const t of telasDe(tela ?? cfg.tela)) {
-        const r = await rodarFluxo(browser, fluxo, { alvo, tela: t, sessao, pasta, rodada, tempo, ver });
-        resultados.push(r);
-        if (r.fora_do_ar) break todos;
-      }
-    }
-  } finally {
-    await browser.close();
-  }
-  const resumo = { alvo, quando: new Date().toLocaleString('pt-BR'), resultados };
-  writeFileSync(join(pasta, 'resultado.json'), JSON.stringify(resumo, null, 2));
-  writeFileSync(join(pasta, 'relatorio.html'), html(resumo));
-  console.log(pasta);
-  return resultados.every((r) => r.ok) ? 0 : 1;
-}
 
 const FORMATOS = ['md', 'html', 'pdf', 'slides'];
 
@@ -151,17 +174,14 @@ async function relatorio({ pasta, formato, logo }) {
   console.log(gravados.join('\n'));
 }
 
-async function telas({ raiz, alvo, rotas }) {
+async function telas({ raiz, alvo, rotas, tempo }) {
   conferirAlvo(alvo);
   if (!rotas) throw erro(2, 'falta --rotas /a,/b/{id}: as telas que o mapa vai conferir');
-  const cfg = lerConfig(raiz);
-  const login = cfg.login ? escolherEntrada(cfg.login, alvo, raiz) : { tipo: 'nenhum' };
-  const tempo = cfg.tempo * 1000;
-  const browser = await abrir();
+  const sessao = sessaoSalva(raiz, alvo);
+  const browser = await abrirChrome();
   try {
-    const sessao = await entrar(browser, login, alvo, tempo);
     const lista = rotas.split(',').map((r) => r.trim()).filter(Boolean);
-    console.log(JSON.stringify(await lerTelas(browser, lista, { alvo, sessao, tempo }), null, 2));
+    console.log(JSON.stringify(await lerTelas(browser, lista, { alvo, sessao, tempo: Number(tempo) * 1000 }), null, 2));
   } finally {
     await browser.close();
   }
@@ -169,22 +189,34 @@ async function telas({ raiz, alvo, rotas }) {
 
 try {
   let comando;
+  let verbo;
+  let argumento;
   let opcoes;
   try {
-    ({ positionals: [comando], values: opcoes } = parseArgs({ allowPositionals: true, options: {
-      raiz: { type: 'string', default: '.' }, alvo: { type: 'string' }, fluxo: { type: 'string' },
-      tela: { type: 'string' }, ver: { type: 'boolean', default: false },
+    // o verbo e o argumento do `passo` saem antes: um argumento como -300 não pode ser lido como opção
+    const args = process.argv.slice(2);
+    if (args[0] === 'passo') [verbo, argumento] = args.splice(1, 2);
+    ({ positionals: [comando], values: opcoes } = parseArgs({ args, allowPositionals: true, options: {
+      raiz: { type: 'string', default: '.' }, alvo: { type: 'string' },
+      rota: { type: 'string', default: '/' }, nome: { type: 'string' }, tempo: { type: 'string', default: '10' },
+      tela: { type: 'string' }, ver: { type: 'boolean', default: false }, login: { type: 'boolean', default: false },
       pasta: { type: 'string' }, formato: { type: 'string' }, logo: { type: 'string' }, rotas: { type: 'string' } } }));
   } catch (e) {
     throw erro(2, e.message);
   }
   if (comando === 'preparar') preparar(opcoes.raiz);
-  else if (comando === 'validar') console.log(`ok: ${carregar(opcoes.raiz).fluxos.length} fluxo(s)`);
-  else if (comando === 'rodar') process.exitCode = await rodar(opcoes);
   else if (comando === 'relatorio') await relatorio(opcoes);
   else if (comando === 'telas') await telas(opcoes);
-  else throw erro(2, 'use: qa.mjs preparar|validar|rodar|relatorio|telas --raiz <projeto> [--alvo <url>] [--fluxo <nome>] '
-    + '[--tela desktop|mobile|ambas] [--ver] [--pasta <p> --formato md,html,pdf,slides --logo <img>] [--rotas /a,/b/{id}]');
+  else if (comando === 'abrir') process.exitCode = mostrar(await abrirSessao({ ...opcoes, tela: opcoes.tela ?? 'ambas' }));
+  else if (comando === 'passo') process.exitCode = mostrar(await falar(opcoes.raiz, '/passo', montarPasso(verbo, argumento)));
+  else if (comando === 'fechar') {
+    const r = await falar(opcoes.raiz, '/fechar', { login: opcoes.login });
+    console.log(r.sessao ?? r.pasta);
+    process.exitCode = r.ok === false ? 1 : 0;
+  }
+  else throw erro(2, 'use: qa.mjs preparar|abrir|passo|fechar|relatorio|telas --raiz <projeto> [--alvo <url>] [--rota <caminho>] '
+    + '[--nome <texto>] [--tela desktop|mobile|ambas] [--tempo <s>] [--ver] [--login] '
+    + '[--pasta <p> --formato md,html,pdf,slides --logo <img>] [--rotas /a,/b/{id}]');
 } catch (e) {
   console.error(`ERRO: ${e.message}`);
   process.exitCode = e.codigo ?? 1;

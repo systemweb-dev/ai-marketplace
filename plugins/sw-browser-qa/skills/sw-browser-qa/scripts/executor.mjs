@@ -1,8 +1,7 @@
 // Executor: roda um fluxo numa tela e devolve o que aconteceu. Headless; com `ver`, numa janela para o usuário assistir.
-import { mkdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { dep, erro, limpar } from './deps.mjs';
-import { expandir } from './fluxos.mjs';
+import { join } from 'node:path';
+import { dep, limpar } from './deps.mjs';
+import { expandir } from './passos.mjs';
 
 export const TELAS = {
   // com janela, a página tem o tamanho da janela maximizada: nada cortado na tela de quem assiste
@@ -10,7 +9,6 @@ export const TELAS = {
   mobile: () => dep('playwright').devices['iPhone 15'],
 };
 
-export const telasDe = (tela) => (tela === 'ambas' ? ['desktop', 'mobile'] : [tela]);
 export const opcoesDoChrome = (ver) => (ver
   ? { channel: 'chrome', headless: false, slowMo: 500, args: ['--start-maximized'] }
   : { channel: 'chrome', headless: true });
@@ -45,7 +43,7 @@ async function conferir(page, [criterio, valor]) {
   }
 }
 
-async function executar(page, passo, alvo, ver) {
+export async function executar(page, passo, alvo, ver) {
   const ache = (s) => achar(page, s, ver);
   const [verbo, arg] = Object.entries(passo)[0];
   if (verbo === 'abrir') {
@@ -68,15 +66,11 @@ async function executar(page, passo, alvo, ver) {
   else await conferir(page, Object.entries(arg)[0]);
 }
 
-const largura = (page) => page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth])
+export const largura = (page) => page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth])
   .catch(() => [0, 0]);
 
-export async function rodarFluxo(browser, fluxo, { alvo, tela, sessao, pasta, rodada, tempo, ver = false }) {
-  const ctx = await browser.newContext({ ...TELAS[tela](ver), ...(sessao ? { storageState: sessao } : {}) });
-  const page = await ctx.newPage();
-  page.setDefaultTimeout(tempo);
-  const r = { fluxo: fluxo.nome, tela, ok: true, console: [], rede: [], estouros: [] };
-  // a falha de recurso já sai em `rede`; no console seria duplicada
+// erro de console, erro de página e resposta 4xx/5xx; a falha de recurso já sai em `rede`, no console seria duplicada
+export function ouvir(page, r) {
   page.on('console', (m) => {
     if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) r.console.push(m.text());
   });
@@ -84,18 +78,29 @@ export async function rodarFluxo(browser, fluxo, { alvo, tela, sessao, pasta, ro
   page.on('response', (resp) => {
     if (resp.status() >= 400 && !resp.url().endsWith('/favicon.ico')) r.rede.push(`${resp.status()} ${resp.request().method()} ${resp.url()}`);
   });
+}
+
+export const nomeDoPrint = (nome, tela, passo) => `${nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}-${tela}-passo${passo}.png`;
+
+export async function rodarFluxo(browser, fluxo, { alvo, tela, sessao, pasta, rodada, tempo, ver = false, vars = {} }) {
+  const ctx = await browser.newContext({ ...TELAS[tela](ver), ...(sessao ? { storageState: sessao } : {}) });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(tempo);
+  const r = { fluxo: fluxo.nome, tela, ok: true, console: [], rede: [], estouros: [] };
+  ouvir(page, r);
   let atual = 0;
   try {
     for (const passo of fluxo.passos) {
       atual += 1;
-      await executar(page, expandir(passo, rodada), alvo, ver);
+      await executar(page, expandir(passo, rodada, vars), alvo, ver);
       const [rolagem, visivel] = await largura(page);
       if (rolagem > visivel && !r.estouros.some((e) => e.url === page.url())) {
         r.estouros.push({ passo: atual, url: page.url(), largura: rolagem, tela: visivel });
       }
     }
   } catch (e) {
-    const print = `${fluxo.nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}-${tela}-passo${atual}.png`;
+    const print = nomeDoPrint(fluxo.nome, tela, atual);
     Object.assign(r, { ok: false, passo: atual, motivo: e.motivo || 'tempo', erro: limpar(e.message),
       url: page.url(), print, fora_do_ar: Boolean(e.foraDoAr) });
     await page.screenshot({ path: join(pasta, print) }).catch(() => { r.print = null; });
@@ -109,25 +114,4 @@ export async function rodarFluxo(browser, fluxo, { alvo, tela, sessao, pasta, ro
   }
   await ctx.close();
   return r;
-}
-
-export async function logarPorFormulario(browser, alvo, login, tempo) {
-  const ctx = await browser.newContext();
-  const page = await ctx.newPage();
-  page.setDefaultTimeout(tempo);
-  try {
-    await page.goto(new URL(login.pagina, alvo).href);
-    await page.fill(login.campos.usuario, login.usuario);
-    await page.fill(login.campos.senha, login.senha);
-    await page.click(login.campos.entrar);
-    await page.locator(login.campos.senha).waitFor({ state: 'hidden' }).catch(() => {
-      throw erro(2, 'login falhou: continua na tela de login (confira usuário, senha e campos do bloco login)');
-    });
-    mkdirSync(dirname(login.destino), { recursive: true });
-    await ctx.storageState({ path: login.destino });
-  } catch (e) {
-    throw e.codigo ? e : erro(2, `login falhou: ${limpar(e.message)} (confira pagina e campos do bloco login)`);
-  } finally {
-    await ctx.close();
-  }
 }

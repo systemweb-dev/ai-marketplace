@@ -3,49 +3,42 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { escolherLogin } from '../scripts/login.mjs';
+import { arquivoDeSessao, comandoCodegen, lerDotenv, sessaoSalva } from '../scripts/login.mjs';
+import { estadoDe } from '../scripts/deps.mjs';
 
 const ALVO = 'http://localhost:8080';
-const LOGIN = { env: { usuario: 'E2E_USUARIO', senha: 'E2E_SENHA',
-  campos: { usuario: '#email', senha: '#senha', entrar: 'text=Entrar' } } };
 const raiz = () => mkdtempSync(join(tmpdir(), 'qa-login-'));
 
-test('sem bloco login não loga', () => {
-  assert.deepEqual(escolherLogin(undefined, ALVO, raiz(), {}), { tipo: 'nenhum' });
-});
-
-test('sessão salva do host tem prioridade sobre o ambiente', () => {
+test('sessaoSalva devolve o arquivo do host, null sem arquivo e código 2 se ilegível', () => {
   // Arrange
   const r = raiz();
+  const arquivo = join(r, 'docs/e2e/.auth/localhost:8080.json');
+  // Act + Assert
+  assert.equal(arquivoDeSessao(r, ALVO), arquivo);
+  assert.equal(sessaoSalva(r, ALVO), null);
   mkdirSync(join(r, 'docs/e2e/.auth'), { recursive: true });
-  writeFileSync(join(r, 'docs/e2e/.auth/localhost:8080.json'), '{}');
-  // Act
-  const escolha = escolherLogin(LOGIN, ALVO, r, { E2E_USUARIO: 'a', E2E_SENHA: 'b' });
-  // Assert
-  assert.deepEqual(escolha, { tipo: 'sessao', arquivo: join(r, 'docs/e2e/.auth/localhost:8080.json') });
+  writeFileSync(arquivo, '{}');
+  assert.equal(sessaoSalva(r, ALVO), arquivo);
+  writeFileSync(arquivo, '{');
+  assert.throws(() => sessaoSalva(r, ALVO), { codigo: 2, message: /sessão .*localhost:8080\.json ilegível/ });
 });
 
-test('variáveis do processo viram login por formulário com a página padrão', () => {
-  const r = raiz();
-  const escolha = escolherLogin(LOGIN, ALVO, r, { E2E_USUARIO: 'qa@x.com', E2E_SENHA: 's3' });
-  assert.deepEqual(escolha, { tipo: 'formulario', usuario: 'qa@x.com', senha: 's3', campos: LOGIN.env.campos,
-    pagina: '/', destino: join(r, 'docs/e2e/.auth/localhost:8080.json') });
-});
-
-test('sem variável no processo, lê o .env da raiz (com aspas)', () => {
-  // Arrange
+test('lerDotenv lê o .env da raiz com aspas e ignora comentário', () => {
   const r = raiz();
   writeFileSync(join(r, '.env'), '# teste\nE2E_USUARIO=qa@x.com\nE2E_SENHA="com espaço"\n');
-  // Act
-  const escolha = escolherLogin(LOGIN, ALVO, r, {});
-  // Assert
-  assert.equal(escolha.tipo, 'formulario');
-  assert.equal(escolha.usuario, 'qa@x.com');
-  assert.equal(escolha.senha, 'com espaço');
+  assert.deepEqual(lerDotenv(r), { E2E_USUARIO: 'qa@x.com', E2E_SENHA: 'com espaço' });
+  assert.deepEqual(lerDotenv(raiz()), {});
 });
 
-test('sem sessão nem usuário, pede o codegen para o dono rodar', () => {
-  const escolha = escolherLogin(LOGIN, ALVO, raiz(), {});
-  assert.deepEqual(escolha, { tipo: 'pedir',
-    comando: 'npx playwright@1.65.2 codegen --save-storage=docs/e2e/.auth/localhost:8080.json http://localhost:8080' });
+test('comandoCodegen grava a sessão no caminho relativo à raiz', () => {
+  assert.equal(comandoCodegen(raiz(), ALVO),
+    'npx playwright@1.65.2 codegen --save-storage=docs/e2e/.auth/localhost:8080.json http://localhost:8080');
+});
+
+test('cada projeto tem o seu arquivo de estado, fora do projeto', () => {
+  const [a, b] = [raiz(), raiz()];
+  assert.notEqual(estadoDe(a), estadoDe(b));
+  assert.equal(estadoDe(a), estadoDe(`${a}/`));
+  assert.ok(!estadoDe(a).startsWith(a));
+  assert.match(estadoDe(a), /sw-browser-qa\/sessoes\/[0-9a-f]{12}\.json$/);
 });

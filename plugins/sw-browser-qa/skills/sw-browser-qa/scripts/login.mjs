@@ -1,9 +1,9 @@
-// Escolhe como entrar no sistema: sessão salva, usuário do ambiente/.env, ou pedir ao dono.
+// A sessão salva por host e as variáveis de login (ambiente ou .env da raiz).
 import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { VERSOES } from './deps.mjs';
+import { VERSOES, erro } from './deps.mjs';
 
-function lerDotenv(raiz) {
+export function lerDotenv(raiz) {
   const arquivo = join(raiz, '.env');
   if (!existsSync(arquivo)) return {};
   const vars = {};
@@ -14,17 +14,19 @@ function lerDotenv(raiz) {
   return vars;
 }
 
-export function escolherLogin(login, alvo, raiz, ambiente = process.env) {
-  if (!login) return { tipo: 'nenhum' };
-  const destino = join(raiz, (login.sessao || 'docs/e2e/.auth/{host}.json').replace('{host}', new URL(alvo).host));
-  if (existsSync(destino)) return { tipo: 'sessao', arquivo: destino };
-  if (login.env) {
-    const dotenv = lerDotenv(raiz);
-    const usuario = ambiente[login.env.usuario] ?? dotenv[login.env.usuario];
-    const senha = ambiente[login.env.senha] ?? dotenv[login.env.senha];
-    if (usuario && senha) {
-      return { tipo: 'formulario', usuario, senha, campos: login.env.campos, pagina: login.env.pagina || '/', destino };
-    }
+export const arquivoDeSessao = (raiz, alvo) => join(raiz, 'docs/e2e/.auth', `${new URL(alvo).host}.json`);
+
+// caminho da sessão salva do host; null se não há
+export function sessaoSalva(raiz, alvo) {
+  const arquivo = arquivoDeSessao(raiz, alvo);
+  if (!existsSync(arquivo)) return null;
+  try {
+    JSON.parse(readFileSync(arquivo, 'utf8'));
+  } catch {
+    throw erro(2, `sessão ${arquivo} ilegível: apague o arquivo e rode de novo`);
   }
-  return { tipo: 'pedir', comando: `npx playwright@${VERSOES.playwright} codegen --save-storage=${relative(raiz, destino)} ${alvo}` };
+  return arquivo;
 }
+
+export const comandoCodegen = (raiz, alvo) => `npx playwright@${VERSOES.playwright} codegen `
+  + `--save-storage=${relative(raiz, arquivoDeSessao(raiz, alvo))} ${alvo}`;

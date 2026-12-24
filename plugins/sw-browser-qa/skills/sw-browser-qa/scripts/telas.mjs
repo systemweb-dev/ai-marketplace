@@ -29,7 +29,7 @@ async function resolver(page, rota, alvo) {
   return hrefs.find((h) => new URL(h).origin === origem && padrao.test(new URL(h).pathname)) ?? null;
 }
 
-const ler = (page) => page.evaluate(() => {
+export const ler = (page) => page.evaluate(() => {
   const unicos = (xs, n) => [...new Set(xs.map((x) => (x || '').trim()).filter(Boolean))].slice(0, n);
   const rotulo = (el) => (el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)?.textContent) || el.name || el.placeholder || el.id;
   return {
