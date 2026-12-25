@@ -4,8 +4,9 @@
 Toda entrada da rota é validada, normalizada e convertida no middleware `Validate{Recurso}{Ação}Middleware`,
 com `SysWeb\Validator\Validator::check`. O middleware repassa o resultado com `Request::share('chave', $dados)`,
 inclusive o registro que ele já buscou. O controller lê só `$this->shared('chave')`, uma vez, em variáveis no topo
-do método, antes do primeiro `if`. Ele nunca lê `Request::post()`, `Request::get()`, `Router::param()` nem busca
-de novo o que o middleware já entregou. A conversão de tipo acontece uma vez, no `share`; depois dela, nenhum cast.
+do método, antes de qualquer outra chamada. Ele nunca lê `Request::post()`, `Request::get()`, `Router::param()` nem
+busca de novo o que o middleware já entregou. A conversão de tipo acontece uma vez, no `share`; depois dela, nenhum
+cast.
 
 O `__invoke` é o único método público do middleware. Bloco de conferência com 6 linhas ou mais sai dele para um
 método **privado**: `_camelCase`, parâmetros e retorno tipados, abaixo do `__invoke`. Bloco menor fica no lugar (é o
@@ -185,7 +186,7 @@ service.
 - Middleware que valida mas não chama `Request::share` (o controller vai reler a request).
 - `(int)`, `(float)`, `(string)` ou `intval(` sobre o que veio de `shared()`, e casts repetidos do mesmo dado em
   controller, service e model.
-- Leitura de entrada no meio do método, depois do primeiro `if`.
+- Leitura de entrada no meio do método, depois de qualquer chamada que não seja outra leitura de entrada.
 - Em `middleware/`: `public function` ou `protected function` que não seja o `__invoke`, `private function` sem
   `_`, sem tipo ou acima do `__invoke`, `abstract class` ou `extends`, e bloco de conferência com 6 linhas ou mais
   dentro do `__invoke`.
