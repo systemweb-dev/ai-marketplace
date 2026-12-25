@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <title>Loja de exemplo</title>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-TEST000001"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){ dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-TEST000001');
+    </script>
+    <script>
+        fbq('init', '100000000000001');
+        fbq('track', 'PageView');
+    </script>
+    <script defer src="https://stats.example.com/script.js" data-website-id="00000000-0000-4000-8000-000000000001"></script>
+</head>
+<body>
+    <button data-umami-event="Signup button">Criar conta</button>
+    <script type="module" src="/src/checkout.js"></script>
+</body>
+</html>

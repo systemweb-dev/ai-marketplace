@@ -1,0 +1,16 @@
+{
+  "ga4": ["add_payment_info", "add_shipping_info", "add_to_cart", "add_to_wishlist", "begin_checkout",
+          "close_convert_lead", "close_unconvert_lead", "disqualify_lead", "earn_virtual_currency", "generate_lead",
+          "join_group", "level_end", "level_start", "level_up", "login", "post_score", "purchase", "qualify_lead",
+          "refund", "remove_from_cart", "search", "select_content", "select_item", "select_promotion", "share",
+          "sign_up", "spend_virtual_currency", "tutorial_begin", "tutorial_complete", "unlock_achievement",
+          "view_cart", "view_item", "view_item_list", "view_promotion", "working_lead"],
+  "ga4_reserved_prefixes": ["firebase_", "ga_", "google_", "gtag."],
+  "meta": ["AddPaymentInfo", "AddToCart", "AddToWishlist", "CompleteRegistration", "Contact", "CustomizeProduct",
+           "Donate", "FindLocation", "InitiateCheckout", "Lead", "Purchase", "Schedule", "Search", "StartTrial",
+           "SubmitApplication", "Subscribe", "ViewContent"],
+  "ga4_to_meta": {"add_payment_info": "AddPaymentInfo", "add_to_cart": "AddToCart",
+                  "add_to_wishlist": "AddToWishlist", "begin_checkout": "InitiateCheckout",
+                  "generate_lead": "Lead", "purchase": "Purchase", "search": "Search",
+                  "sign_up": "CompleteRegistration", "view_item": "ViewContent"}
+}

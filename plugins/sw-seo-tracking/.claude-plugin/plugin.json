@@ -1,0 +1,8 @@
+{
+  "name": "sw-seo-tracking",
+  "description": "Padroniza o tracking de marketing de qualquer aplicação web: acha os eventos enviados a Google Analytics 4, Meta Pixel e Umami, mostra o que está fora do padrão (nome misturado, nome de um destino indo para outro, evento genérico, dado pessoal nos parâmetros, chamada fora do ponto único) e corrige com aprovação, deixando um nome por evento no código, um catálogo que traduz para o nome oficial de cada destino e uma fachada única. Use SEMPRE que o pedido for sobre eventos de marketing ou analytics no código — \"padroniza o tracking\", \"os eventos estão misturados\", \"audita os eventos do analytics\", \"que eventos este projeto envia?\", \"o GA4 não reconhece a compra\", \"tem e-mail indo para o Google?\", \"organiza os eventos do pixel\", \"cria o catálogo de eventos\", \"standardize the tracking events\", \"audit analytics events\". NÃO use para: adicionar um destino novo ou migrar o histórico (ainda não faz), SEO (ainda não faz), envio pelo servidor, consentimento de cookies, configurar o painel das plataformas nem montar relatório ou dashboard. Interação em português, toda decisão via AskUserQuestion.",
+  "version": "0.1.0",
+  "author": {
+    "name": "systemweb-dev"
+  }
+}

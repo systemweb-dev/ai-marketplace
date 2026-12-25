@@ -97,6 +97,12 @@
       "category": "productivity"
     },
     {
+      "name": "sw-seo-tracking",
+      "source": "./plugins/sw-seo-tracking",
+      "description": "Padroniza o tracking de marketing de qualquer aplicação web: acha os eventos enviados a Google Analytics 4, Meta Pixel e Umami, mostra o que está fora do padrão (nome misturado, nome de um destino indo para outro, evento genérico, dado pessoal nos parâmetros, chamada fora do ponto único) e corrige com aprovação, deixando um nome por evento no código, um catálogo que traduz para o nome oficial de cada destino e uma fachada única. Use SEMPRE que o pedido for sobre eventos de marketing ou analytics no código — \"padroniza o tracking\", \"os eventos estão misturados\", \"audita os eventos do analytics\", \"que eventos este projeto envia?\", \"o GA4 não reconhece a compra\", \"tem e-mail indo para o Google?\", \"organiza os eventos do pixel\", \"cria o catálogo de eventos\", \"standardize the tracking events\", \"audit analytics events\". NÃO use para: adicionar um destino novo ou migrar o histórico (ainda não faz), SEO (ainda não faz), envio pelo servidor, consentimento de cookies, configurar o painel das plataformas nem montar relatório ou dashboard. Interação em português, toda decisão via AskUserQuestion.",
+      "category": "development"
+    },
+    {
       "name": "sw-skill-test",
       "source": "./plugins/sw-skill-test",
       "description": "Testa rápido se uma skill JÁ EXISTENTE funciona de verdade — sem navegador, sem benchmark pesado, sem API key. Faz duas verificações: (1) COMPORTAMENTO — planta um fixture realista com casos claros + armadilhas (gabarito conhecido) no diretório temporário do SO, roda a skill-alvo nele COM e SEM a skill (baseline) e compara contra o gabarito; (2) DISPARO — gera frases que devem e não devem disparar a skill e checa, via juiz independente que vê só o nome+descrição, se ela ativa nas certas e fica quieta nas pegadinhas. Fecha com um relatório markdown de veredito + recomendações concretas (ex.: \"essa frase não dispara → adicione tal gatilho\"). Use SEMPRE que o usuário quiser validar/testar uma skill que ele criou — \"testa essa skill\", \"a skill X tá funcionando?\", \"valida a skill que acabei de fazer\", \"checa se a skill dispara certo\", \"será que a skill ficou boa?\", \"smoke test da skill\", \"minha skill tá pegando os casos?\". NÃO use para: criar ou melhorar uma skill (isso é o skill-creator), nem para testar o código de um app (isso é sw-auto-test) — aqui o alvo do teste é uma SKILL. Interação e relatório em português (PT-BR).",

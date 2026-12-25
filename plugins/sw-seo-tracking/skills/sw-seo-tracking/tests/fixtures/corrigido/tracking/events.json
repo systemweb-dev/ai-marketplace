@@ -1,0 +1,17 @@
+{
+  "facade": { "file": "src/fachada.js", "entries": ["track"] },
+  "events": {
+    "purchase": {
+      "description": "pagamento confirmado",
+      "params": ["value", "currency", "plan_slug"],
+      "destinations": { "ga4": "purchase", "meta": "Purchase", "umami": "purchase" },
+      "previous_names": ["Purchase"]
+    },
+    "report_modal_opened": {
+      "description": "a pessoa abriu o relatório",
+      "params": ["area"],
+      "destinations": { "ga4": "report_modal_opened", "meta": "report_modal_opened", "umami": "report_modal_opened" },
+      "previous_names": ["ReportModalOpen"]
+    }
+  }
+}

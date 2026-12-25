@@ -6,6 +6,8 @@ Tabela gerada por `scripts/dossie.py indice` — não edite à mão.
 <!-- DOSSIES:START -->
 | Trabalho | Estado | Criado | Tem |
 |---|---|---|---|
+| [sw-seo-tracking: tracking, auditar e padronizar](2026-12-25-sw-seo-tracking-tracking-auditar-e-padronizar/spec.md) | ⚪ concluído | 2026-12-25 | plano 7/8 |
+| [sw-seo-tracking: SEO e tracking de marketing padronizado](2026-12-25-sw-seo-tracking-seo-e-tracking-de-marketing-padronizado/spec.md) | 🟢 aprovado | 2026-12-25 | mapa 1/4 |
 | [QA no browser sem yml, passo a passo](2026-12-23-qa-no-browser-sem-yml-passo-a-passo/spec.md) | ⚪ concluído | 2026-12-23 | plano 8/9 |
 | [Janela do editor](2026-12-22-janela-de-incomodos-com-doses/spec.md) | ⚪ concluído | 2026-12-22 | plano 14/17 |
 | [Editor na tela do mockup](2026-12-22-editor-na-tela-do-mockup/spec.md) | 🟢 aprovado | 2026-12-22 | mapa 1/4 |

@@ -7,6 +7,9 @@ versões de cada skill seguem [SemVer](https://semver.org/lang/pt-BR/) no
 
 ## [Não publicado]
 
+### Adicionado
+- **sw-seo-tracking 0.1.0** — skill nova, parte de tracking: acha os eventos enviados a GA4, Meta Pixel e Umami, mostra o que está fora do padrão (nome misturado, nome de um destino indo para outro, genérico, dado pessoal, chamada fora do ponto único) e corrige com aprovação, deixando um nome por evento no código, um catálogo `tracking/events.json` que traduz para o nome oficial de cada destino e uma fachada única. Vale para qualquer aplicação web. Adicionar destinos, migrar histórico e SEO vêm nas próximas versões.
+
 ### Alterado
 - **sw-standards-php 0.5.3** — o que vem do middleware ou da request são as primeiras linhas do método: nenhuma chamada a service, model ou helper vem antes de um `$this->shared()`, `Request::post()`, `Request::get()` ou `Router::param()`. Antes a regra só pedia "antes do primeiro `if`", e a leitura atrasada sem `if` no caminho passava; a auditoria agora acusa esse caso.
 - **sw-standards-php 0.5.2** — interface sempre com `I` na frente (`I{Nome}`), inclusive a de um fornecedor só em `Integrations/<Fornecedor>/` (`IAcmePayments`), e sem o sufixo `Interface`. A linha entra na tabela de nomes e a auditoria passa a acusar `interface` sem o prefixo.
