@@ -30,3 +30,20 @@ class Fronteira(unittest.TestCase):
         for trecho in ("**Veio da sw-explore-ideas?**", "não repita as perguntas",
                        "sem algo definido para construir, ofereça a `sw-explore-ideas`"):
             self.assertIn(trecho, SKILL)
+
+
+class OpcaoRecomendada(unittest.TestCase):
+    def test_com_certeza_marca_a_melhor_opcao_em_primeiro_com_o_motivo(self):
+        for trecho in ("### Opção recomendada", "vem em primeiro", '"(Recomendado)" no fim do nome',
+                       "o motivo ligado ao caso", "No máximo uma por pergunta",
+                       "Sem certeza, não marque nenhuma"):
+            self.assertIn(trecho, SKILL)
+
+    def test_portao_de_aprovacao_e_amostra_de_gosto_ficam_sem_marca(self):
+        for trecho in ("Não marque nos portões de aprovação", "nem na escolha entre amostras"):
+            self.assertIn(trecho, SKILL)
+
+    def test_nivel_de_revisor_e_recomendado_conforme_o_caso(self):
+        self.assertNotIn("**Sem revisor** *(padrão)*", SKILL)
+        self.assertNotIn("**Design + spec** *(recomendado)*", SKILL)
+        self.assertIn("Recomende conforme o porte", SKILL)

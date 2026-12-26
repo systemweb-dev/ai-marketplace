@@ -55,6 +55,17 @@ veredito de proposta e escolha entre amostras. Para respostas abertas, ofereça 
 prováveis e use o campo **"Other"**. Exceção: o usuário
 descrevendo livremente a ideia/um ajuste é ele dirigindo — não force menu aí.
 
+### Opção recomendada
+
+Quando você tiver certeza de qual opção é a melhor **para este caso**, diga: ela vem em primeiro, com
+"(Recomendado)" no fim do nome, e a descrição traz o motivo ligado ao caso, em uma linha ("o pedido já
+está claro; explorar a fundo só alongaria"), não um elogio genérico. No máximo uma por pergunta. Menu sem
+indicação deixa quem decide escolher no escuro o que você já sabe.
+
+Sem certeza, não marque nenhuma: recomendação chutada vale menos que nenhuma, porque o usuário tende a
+seguir a marca. Não marque nos portões de aprovação (design, seção, spec), porque seria recomendar o
+próprio trabalho, nem na escolha entre amostras, que é gosto do usuário.
+
 ## Avaliar uma proposta
 
 Quando a solução já vem pronta e a pergunta é se ela presta, responda isso, com a mesma
@@ -279,13 +290,16 @@ No **início do fluxo completo** (passo 3, logo após as clarificações), pergu
 `AskUserQuestion` o nível de revisão por subagent. A resposta **governa a sessão toda** — não
 re-pergunte a cada gate. Ofereça os quatro níveis:
 
-- **Sem revisor** *(padrão)* — só o auto-review de olhos frescos que você já faz no spec.
+- **Sem revisor** — só o auto-review de olhos frescos que você já faz no spec.
 - **Só no spec** — depois de escrever e auto-revisar o spec, despache um subagent revisor antes
   do gate do usuário.
-- **Design + spec** *(recomendado)* — revisor no **design completo** (depois de aprovado, antes
+- **Design + spec** — revisor no **design completo** (depois de aprovado, antes
   de escrever o spec) e de novo no **spec**.
 - **Em cada checkpoint** — revisor após **cada gate** (abordagem escolhida, cada seção do design,
   spec). Mais minucioso, porém mais lento e caro — **avise isso ao usuário** na própria opção.
+
+Recomende conforme o porte (ver "Opção recomendada"): **Sem revisor** em trabalho P, **Design + spec**
+em trabalho M ou G, ou quando o erro custa caro (dado, dinheiro, segurança).
 
 **Como despachar:** ferramenta `Agent` (`subagent_type: general-purpose`), com o template em
 `spec-document-reviewer-prompt.md` (variante **"design/checkpoint"** ou **"spec"**). Sempre passe
