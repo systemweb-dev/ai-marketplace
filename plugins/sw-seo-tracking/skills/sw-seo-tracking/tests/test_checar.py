@@ -72,7 +72,50 @@ class Catalogo(unittest.TestCase):
 
     def test_evento_sem_destino_ou_com_destino_desconhecido(self):
         self.assertEqual(regras(com("plan_selected", destinations={})), [("traducao", "plan_selected")])
-        self.assertEqual(regras(com("plan_selected", destinations={"tiktok": "x"})), [("traducao", "plan_selected")])
+        self.assertEqual(regras(com("plan_selected", destinations={"pinterest": "x"})), [("traducao", "plan_selected")])
+
+    def test_destinos_de_anuncio_no_formato_certo_nao_tem_problema(self):
+        catalogo = com("purchase_done", destinations={"ga4": "purchase_done", "tiktok": "purchase_done",
+                                                      "google_ads": "AW-123456789/AbC-D_efG", "linkedin": 7654321})
+        catalogo["events"]["purchase"]["destinations"]["tiktok"] = "Purchase"
+
+        self.assertEqual(regras(catalogo), [])
+
+    def test_tiktok_com_nome_reservado_nome_errado_ou_fora_do_formato(self):
+        for enviado in ("CompletePayment", "Lead", "plan selected", "x" * 51):
+            catalogo = com("plan_selected", destinations={"ga4": "plan_selected", "tiktok": enviado})
+
+            self.assertEqual(regras(catalogo), [("traducao", "plan_selected")], enviado)
+
+    def test_tiktok_diz_quando_o_nome_e_reservado(self):
+        catalogo = com("plan_selected", destinations={"ga4": "plan_selected", "tiktok": "CompletePayment"})
+
+        detalhes = [p["detalhe"] for p in checar_catalogo(catalogo, "tracking/events.json")]
+
+        self.assertEqual(detalhes, ["CompletePayment é nome reservado do TikTok: use um evento padrão dele"])
+
+    def test_tiktok_cobra_o_evento_padrao_quando_o_nome_da_casa_tem_um(self):
+        catalogo = copy.deepcopy(CATALOGO)
+        catalogo["events"]["purchase"]["destinations"]["tiktok"] = "purchase"
+
+        self.assertEqual(regras(catalogo), [("traducao", "purchase")])
+
+    def test_google_ads_exige_o_rotulo_inteiro(self):
+        for enviado in ("AW-123456789", "purchase", "AW-123456789/", 123):
+            catalogo = com("plan_selected", destinations={"ga4": "plan_selected", "google_ads": enviado})
+
+            self.assertEqual(regras(catalogo), [("traducao", "plan_selected")], enviado)
+
+    def test_google_ads_nao_aceita_quebra_de_linha_no_rotulo(self):
+        catalogo = com("plan_selected", destinations={"ga4": "plan_selected", "google_ads": "AW-123456789/AbC\n"})
+
+        self.assertEqual(regras(catalogo), [("traducao", "plan_selected")])
+
+    def test_linkedin_exige_o_numero_da_conversao(self):
+        for enviado in ("7654321", "plan_selected", 0, True, 1.5):
+            catalogo = com("plan_selected", destinations={"ga4": "plan_selected", "linkedin": enviado})
+
+            self.assertEqual(regras(catalogo), [("traducao", "plan_selected")], enviado)
 
 
 class LinhaDeComando(unittest.TestCase):
@@ -199,6 +242,87 @@ class ProjetoCorrigidoComUmDefeito(unittest.TestCase):
                     ' { "file": "site/fachada.js", "entries": ["track"] }]')
 
         self.assertEqual(self.rodar(), (0, []))
+
+
+class ProjetoComDestinosNovos(unittest.TestCase):
+    """Parte do projeto com TikTok, Google Ads e LinkedIn ligados e estraga uma coisa por teste."""
+
+    trocar = ProjetoCorrigidoComUmDefeito.trocar
+    rodar = ProjetoCorrigidoComUmDefeito.rodar
+
+    def setUp(self):
+        self.pasta = tempfile.TemporaryDirectory()
+        self.addCleanup(self.pasta.cleanup)
+        self.raiz = os.path.join(self.pasta.name, "projeto")
+        shutil.copytree(os.path.join(FIXTURES, "ligado"), self.raiz)
+
+    def test_sem_defeito_sai_com_0(self):
+        self.assertEqual(self.rodar(), (0, []))
+
+    def test_destino_no_catalogo_sem_carregamento_no_projeto(self):
+        self.trocar("index.html", "<script>ttq.load('C0EXEMPLO0000000TEST'); ttq.page();</script>", "")
+        self.trocar("index.html", " gtag('config', 'AW-123456789');", "")
+
+        self.assertEqual(self.rodar(), (2, [
+            ("destino_sem_carregamento", "google_ads está no catálogo, mas o projeto não carrega esse destino"),
+            ("destino_sem_carregamento", "tiktok está no catálogo, mas o projeto não carrega esse destino"),
+        ]))
+
+    def test_carregamento_feito_fora_do_codigo_pode_ser_declarado(self):
+        self.trocar("index.html", "<script>ttq.load('C0EXEMPLO0000000TEST'); ttq.page();</script>", "")
+        self.trocar("tracking/events.json", '"events": {', '"loaded_elsewhere": ["tiktok"],\n  "events": {')
+
+        self.assertEqual(self.rodar(), (0, []))
+
+    def test_conversao_chamada_fora_do_ponto_unico(self):
+        with open(os.path.join(self.raiz, "src", "extra.js"), "w", encoding="utf-8") as arquivo:
+            arquivo.write("window.lintrk('track', { conversion_id: 7654321 });\n"
+                          "gtag('event', 'conversion', { send_to: 'AW-123456789/AbC' });\n"
+                          "ttq.track('Purchase');\n")
+
+        self.assertEqual(self.rodar(), (2, [
+            ("chamada_direta", "ga4 chamado fora da fachada: conversion"),
+            ("chamada_direta", "linkedin chamado fora da fachada: 7654321"),
+            ("chamada_direta", "tiktok chamado fora da fachada: Purchase"),
+        ]))
+
+    def test_rotulo_do_google_ads_fora_do_formato(self):
+        self.trocar("tracking/events.json", "AW-123456789/AbC-D_efG", "AbC-D_efG")
+
+        self.assertEqual(self.rodar(), (2, [
+            ("traducao", "no Google Ads o valor é o send_to do painel: AW-<id>/<rótulo>")]))
+
+    def test_destino_no_catalogo_que_o_ponto_unico_nao_envia(self):
+        self.trocar("src/fachada.js", "    tiktok: (name, params) => window.ttq && window.ttq.track(name, params),\n", "")
+        self.trocar("src/fachada.js",
+                    "    linkedin: (id) => window.lintrk && window.lintrk('track', { conversion_id: id }),\n", "")
+
+        self.assertEqual(self.rodar(), (2, [
+            ("destino_sem_envio", "linkedin está no catálogo, mas o ponto único não envia a esse destino"),
+            ("destino_sem_envio", "tiktok está no catálogo, mas o ponto único não envia a esse destino"),
+        ]))
+
+    def test_conta_do_google_ads_diferente_da_que_o_projeto_carrega(self):
+        self.trocar("tracking/events.json", "AW-123456789/AbC-D_efG", "AW-999999999/AbC")
+
+        self.assertEqual(self.rodar(), (2, [
+            ("destino_sem_carregamento", "o catálogo usa a conta AW-999999999, que o projeto não carrega")]))
+
+    def test_envio_de_dado_do_visitante_e_dado_pessoal(self):
+        with open(os.path.join(self.raiz, "src", "extra.js"), "w", encoding="utf-8") as arquivo:
+            arquivo.write("ttq.identify({ email: user.email });\n")
+
+        self.assertEqual(self.rodar(), (2, [("dado_pessoal", "ttq.identify")]))
+
+    def test_a_conferencia_nao_escreve_no_projeto(self):
+        def arquivos():
+            return sorted((os.path.join(pasta, nome), os.path.getmtime(os.path.join(pasta, nome)))
+                          for pasta, _, nomes in os.walk(self.raiz) for nome in nomes)
+
+        antes = arquivos()
+        self.rodar()
+
+        self.assertEqual(arquivos(), antes)
 
 
 if __name__ == "__main__":

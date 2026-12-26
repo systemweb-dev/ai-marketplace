@@ -98,7 +98,7 @@ class ProjetoComFachada(unittest.TestCase):
         self.assertEqual(nomes(self.inventario, "meta"), ["Lead"])
 
     def test_avisa_do_destino_que_ainda_nao_trata(self):
-        self.assertEqual(self.inventario["nao_tratados"], {"linkedin": ["index.html"]})
+        self.assertEqual(self.inventario["nao_tratados"], {"pinterest": ["index.html"]})
 
     def test_aponta_dado_pessoal_acrescentado_pela_fachada(self):
         self.assertEqual(self.inventario["pessoais"],
@@ -121,7 +121,7 @@ class FachadaDeclaradaNoCatalogo(unittest.TestCase):
         inventario = inventariar(os.path.join(FIXTURES, "corrigido"))
 
         fachada = inventario["fachadas"]["src/fachada.js"]
-        self.assertEqual(fachada["destinos"], ["ga4", "meta", "umami"])
+        self.assertEqual(fachada["destinos"], ["ga4", "meta", "tiktok", "umami"])
         self.assertIn("track", fachada["entradas"])
         self.assertEqual(nomes(inventario), ["purchase", "report_modal_opened"])
 
@@ -185,6 +185,69 @@ class ChaveComDadoPessoal(unittest.TestCase):
         for chave in ("user_id", "uuid", "order_id", "plan_name", "name", "has_whatsapp", "value", "currency",
                       "email_sent", "email_verified_at"):
             self.assertFalse(pessoal(chave), chave)
+
+
+class ProjetoComDestinosDeAnuncio(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.inventario = inventariar(os.path.join(FIXTURES, "ligado"),
+                                     [{"file": "src/fachada.js", "entries": ["track"]}])
+
+    def test_acha_os_tres_destinos_com_o_identificador_publico(self):
+        destinos = self.inventario["destinos"]
+
+        self.assertEqual(destinos["tiktok"]["ids"], ["C0EXEMPLO0000000TEST"])
+        self.assertEqual(destinos["google_ads"]["ids"], ["AW-123456789"])
+        self.assertEqual(destinos["linkedin"]["ids"], ["1234567"])
+        self.assertEqual(self.inventario["nao_tratados"], {})
+
+    def test_o_envio_de_dentro_do_ponto_unico_nao_vira_evento(self):
+        self.assertEqual(nomes(self.inventario), ["purchase", "report_modal_opened"])
+
+    def test_chamada_direta_a_cada_destino_de_anuncio_aparece_com_a_origem(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            raiz = os.path.join(pasta, "projeto")
+            shutil.copytree(os.path.join(FIXTURES, "ligado"), raiz)
+            with open(os.path.join(raiz, "src", "extra.js"), "w", encoding="utf-8") as arquivo:
+                arquivo.write("ttq.track('Purchase', { value: 1 });\n"
+                              "window.lintrk('track', { conversion_id: 7654321 });\n"
+                              "gtag('event', 'conversion', { send_to: 'AW-123456789/AbC' });\n")
+
+            inventario = inventariar(raiz, [{"file": "src/fachada.js", "entries": ["track"]}])
+
+        diretas = [(e["origem"], e["nome"], e["linha"]) for e in inventario["eventos"] if e["arquivo"] == "src/extra.js"]
+        self.assertEqual(diretas, [("tiktok", "Purchase", 1), ("linkedin", "7654321", 2), ("ga4", "conversion", 3)])
+
+    def inventario_com(self, extra):
+        with tempfile.TemporaryDirectory() as pasta:
+            raiz = os.path.join(pasta, "projeto")
+            shutil.copytree(os.path.join(FIXTURES, "ligado"), raiz)
+            with open(os.path.join(raiz, "src", "extra.js"), "w", encoding="utf-8") as arquivo:
+                arquivo.write(extra)
+            return inventariar(raiz, [{"file": "src/fachada.js", "entries": ["track"]}])
+
+    def test_conversao_direta_do_linkedin_em_qualquer_forma(self):
+        inventario = self.inventario_com("window.lintrk('track', { conversion_id: 7654321, event_id: 'x' });\n"
+                                         "lintrk('track', { \"conversion_id\": 7654322 });\n"
+                                         "lintrk?.('track');\n")
+
+        diretas = [(e["origem"], e["nome"], e["linha"]) for e in inventario["eventos"] if e["arquivo"] == "src/extra.js"]
+        self.assertEqual(diretas, [("linkedin", "7654321", 1), ("linkedin", "7654322", 2),
+                                   ("linkedin", "sem conversion_id", 3)])
+
+    def test_envio_de_dado_do_visitante_ao_tiktok_e_ao_linkedin_e_dado_pessoal(self):
+        inventario = self.inventario_com("ttq.identify({ email: user.email });\n"
+                                         "window.lintrk('setUserData', { email: user.email });\n")
+
+        self.assertEqual(inventario["pessoais"], [
+            {"arquivo": "src/extra.js", "chave": "lintrk setUserData", "linha": 2},
+            {"arquivo": "src/extra.js", "chave": "ttq.identify", "linha": 1}])
+
+    def test_chamada_direta_ao_tiktok_com_window_conta_uma_vez(self):
+        inventario = self.inventario_com("window.ttq.track('Purchase');\n")
+
+        diretas = [(e["origem"], e["nome"]) for e in inventario["eventos"] if e["arquivo"] == "src/extra.js"]
+        self.assertEqual(diretas, [("tiktok", "Purchase")])
 
 
 class LinhaDeComando(unittest.TestCase):

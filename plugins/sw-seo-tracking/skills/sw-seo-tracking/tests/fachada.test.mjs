@@ -59,7 +59,7 @@ test('destino que não carregou é pulado sem erro', () => {
 
 test('destino desconhecido ou sem destinos no catálogo não derruba a tela', () => {
     const track = createTracker({
-        odd: { destinations: { tiktok: 'x', ga4: 'odd' } },
+        odd: { destinations: { pinterest: 'x', ga4: 'odd' } },
         empty: {},
     });
     const original = console.warn;
@@ -82,4 +82,32 @@ test('um destino que falha não impede o envio aos outros', () => {
     console.warn = original;
 
     assert.deepEqual(sent.map(([destination]) => destination), ['meta', 'umami']);
+});
+
+test('manda aos destinos de anúncio no formato de cada um', () => {
+    globalThis.window = {
+        gtag: (...args) => sent.push(['gtag', ...args]),
+        ttq: { track: (...args) => sent.push(['tiktok', ...args]) },
+        lintrk: (...args) => sent.push(['linkedin', ...args]),
+    };
+    const track = createTracker({
+        purchase: { destinations: { tiktok: 'Purchase', google_ads: 'AW-123456789/AbC-D_efG', linkedin: 7654321 } },
+    });
+
+    track('purchase', { value: 10, currency: 'BRL', plan_slug: 'pro' });
+
+    assert.deepEqual(sent, [
+        ['tiktok', 'Purchase', { value: 10, currency: 'BRL', plan_slug: 'pro' }],
+        ['gtag', 'event', 'conversion', { send_to: 'AW-123456789/AbC-D_efG', value: 10, currency: 'BRL' }],
+        ['linkedin', 'track', { conversion_id: 7654321 }],
+    ]);
+});
+
+test('conversão do Google Ads sem valor vai só com o rótulo', () => {
+    globalThis.window = { gtag: (...args) => sent.push(args) };
+    const track = createTracker({ sign_up: { destinations: { google_ads: 'AW-123456789/XyZ' } } });
+
+    track('sign_up', { area: 'home' });
+
+    assert.deepEqual(sent, [['event', 'conversion', { send_to: 'AW-123456789/XyZ' }]]);
 });

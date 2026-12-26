@@ -12,5 +12,14 @@
   "ga4_to_meta": {"add_payment_info": "AddPaymentInfo", "add_to_cart": "AddToCart",
                   "add_to_wishlist": "AddToWishlist", "begin_checkout": "InitiateCheckout",
                   "generate_lead": "Lead", "purchase": "Purchase", "search": "Search",
-                  "sign_up": "CompleteRegistration", "view_item": "ViewContent"}
+                  "sign_up": "CompleteRegistration", "view_item": "ViewContent"},
+  "tiktok": ["AddPaymentInfo", "AddToCart", "AddToWishlist", "ApplicationApproval", "CompleteRegistration",
+             "Contact", "CustomizeProduct", "Download", "FindLocation", "InitiateCheckout", "Purchase", "Schedule",
+             "Search", "StartTrial", "SubmitApplication", "SubmitForm", "Subscribe", "ViewContent"],
+  "tiktok_reserved": ["AddBilling", "Browse", "Checkout", "ClickForm", "ClickInDownloadPage", "ClickToDownload",
+                      "Consult", "ConsultByPhone", "CompletePayment", "Registration", "StartCheckout",
+                      "ViewConsultationPage", "ViewDownloadPage", "ViewForm"],
+  "ga4_to_tiktok": {"purchase": "Purchase", "sign_up": "CompleteRegistration", "begin_checkout": "InitiateCheckout",
+                    "add_to_cart": "AddToCart", "add_payment_info": "AddPaymentInfo",
+                    "add_to_wishlist": "AddToWishlist", "search": "Search", "view_item": "ViewContent"}
 }

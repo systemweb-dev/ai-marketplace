@@ -16,11 +16,12 @@ DESTINOS = {
     "ga4": [r"googletagmanager\.com/gtag/js", r"\bgtag" + ABRE],
     "meta": [r"connect\.facebook\.net", r"\bfbq" + ABRE],
     "umami": [r"data-website-id", r"\bumami\s*\??\.\s*track" + ABRE, r"data-umami-event"],
+    "tiktok": [r"\bttq\s*\??\.\s*(?:track|load|page)" + ABRE],
+    "google_ads": [r"\bAW-\d{6,}\b", r"\bgtag" + ABRE + r"['\"]event['\"]\s*,\s*['\"]conversion['\"]"],
+    "linkedin": [r"\blintrk" + ABRE, r"_linkedin_(?:data_)?partner_id"],
 }
 NAO_TRATADOS = {
     "gtm": [r"googletagmanager\.com/gtm\.js", r"\bdataLayer\.push\s*\(\s*\{"],
-    "tiktok": [r"\bttq\.(?:track|load|page)\s*\("],
-    "linkedin": [r"\blintrk\s*\(", r"_linkedin_partner_id"],
     "pinterest": [r"\bpintrk\s*\("],
     "x": [r"\btwq\s*\("],
     "clarity": [r"clarity\.ms/tag"],
@@ -30,11 +31,14 @@ NAO_TRATADOS = {
 }
 # filtro barato: só arquivo que cita uma destas palavras passa pelas buscas de destino
 MARCAS = ("gtag", "fbq", "umami", "googletagmanager", "facebook.net", "data-website-id", "dataLayer", "ttq",
-          "lintrk", "_linkedin_partner_id", "pintrk", "twq", "clarity.ms", "plausible", "posthog", "_paq")
+          "lintrk", "_linkedin_", "AW-", "pintrk", "twq", "clarity.ms", "plausible", "posthog", "_paq")
 IDS = {
     "ga4": r"\bG-[A-Z0-9]{6,}\b",
     "meta": r"fbq" + ABRE + r"['\"]init['\"]\s*,\s*['\"](\d{6,})['\"]",
     "umami": r"data-website-id['\"]?\s*[=,:]\s*['\"]([0-9a-f-]{36})['\"]",
+    "tiktok": r"\bttq\s*\??\.\s*load" + ABRE + r"['\"]([A-Za-z0-9]{8,})['\"]",
+    "google_ads": r"\bAW-\d{6,}\b",
+    "linkedin": r"_linkedin_(?:data_)?partner_id\s*=\s*['\"]?(\d+)",
 }
 TRACK = r"['\"]track(?:Custom)?['\"]\s*"
 CHAMADAS = {
@@ -42,8 +46,16 @@ CHAMADAS = {
     # aceita também a escolha na hora: fbq(padrao ? 'track' : 'trackCustom', nome)
     "meta": r"\bfbq" + ABRE + r"(?:[^,()'\"]*(?:\([^()]*\))?[^,()'\"]*\?\s*" + TRACK + r":\s*)?" + TRACK + r",\s*",
     "umami": r"\bumami\s*\??\.\s*track" + ABRE,
+    "tiktok": r"\bttq\s*\??\.\s*track" + ABRE,
 }
 ATRIBUTO_UMAMI = r"data-umami-event\s*=\s*" + STR
+# o LinkedIn não tem nome de evento: a conversão é um número (ou, no ponto único, a variável que o carrega)
+CONVERSAO_LINKEDIN = (r"\blintrk" + ABRE + r"['\"]track['\"]"
+                      r"(?:\s*,\s*\{[^}]*?['\"]?conversion_id['\"]?\s*:\s*([\w$.]+))?")
+# envio de dado do visitante (e-mail, telefone) para casar com o perfil dele na plataforma
+IDENTIFICACAO = {"ttq.identify": r"\bttq\s*\??\.\s*identify" + ABRE,
+                 "lintrk setUserData": r"\blintrk" + ABRE + r"['\"]setUserData['\"]"}
+ENVIO_DO_PONTO_UNICO = ("ga4", "conversion")  # gtag('event', 'conversion', ...) é como o ponto único fala com o Google Ads
 IDENT = r"[A-Za-z_$][\w$]*"
 NAO_E_FUNCAO = {"if", "for", "while", "switch", "catch", "function", "return", "gtag", "fbq", "typeof", "new"}
 DEFINICAO = (r"^\s*(?:export\s+)?(?:default\s+)?(?:static\s+)?(?:async\s+)?(?:(?:const|let|var|function|return\s+function)\s+)?"
@@ -236,7 +248,19 @@ def inventariar(raiz, declaradas=None):
             for achado in re.finditer(prefixo, texto):
                 if arquivo in fachadas and not re.compile(STR).match(texto, achado.end()):
                     continue  # é o repasse da própria fachada
-                eventos.append(evento(texto, achado.start(), achado.end(), arquivo, destino, constantes))
+                item = evento(texto, achado.start(), achado.end(), arquivo, destino, constantes)
+                if arquivo in fachadas and (destino, item["nome"]) == ENVIO_DO_PONTO_UNICO:
+                    continue
+                eventos.append(item)
+        for achado in re.finditer(CONVERSAO_LINKEDIN, texto) if arquivo in marcados else ():
+            numero = achado.group(1) or "sem conversion_id"
+            if arquivo in fachadas and not numero.isdigit():
+                continue  # é o repasse da própria fachada
+            eventos.append({"arquivo": arquivo, "linha": linha_de(texto, achado.start()), "origem": "linkedin",
+                            "nome": numero, "params": [], "params_dinamicos": False})
+        for chave, padrao in IDENTIFICACAO.items() if arquivo in marcados else ():
+            for achado in re.finditer(padrao, texto):
+                pessoais.append({"arquivo": arquivo, "linha": linha_de(texto, achado.start()), "chave": chave})
         for achado in re.finditer(ATRIBUTO_UMAMI, texto):
             eventos.append({"arquivo": arquivo, "linha": linha_de(texto, achado.start()), "origem": "atributo",
                             "nome": achado.group(2), "params": [], "params_dinamicos": False})
@@ -246,7 +270,7 @@ def inventariar(raiz, declaradas=None):
             padrao = r"(?<![\w$])(?:%s\s*\??\.\s*)*%s%s" % (IDENT, re.escape(entrada), ABRE)
             for achado in re.finditer(padrao, texto):
                 antes = texto[max(0, achado.start() - 12):achado.start()]
-                if re.search(r"(function|async)\s+$", antes) or re.match(r"(?:window\??\.)?umami\??\.|ttq\.", achado.group(0)):
+                if re.search(r"(function|async)\s+$", antes) or re.match(r"(?:window\??\.)?(?:umami|ttq)\??\.", achado.group(0)):
                     continue
                 depois = re.compile(r"(%s)\s*[,)=|]" % IDENT).match(texto, achado.end())
                 if depois and (arquivo in fachadas or arquivo in repasses.get(entrada, ())

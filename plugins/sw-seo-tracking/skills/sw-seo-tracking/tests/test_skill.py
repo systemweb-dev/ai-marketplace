@@ -30,15 +30,17 @@ class SkillMd(unittest.TestCase):
         citados = re.findall(r"\]\(((?:references|assets|scripts)/[^)]+)\)", self.texto)
         citados += re.findall(r"<skill-dir>/(scripts/\w+\.py)", self.texto)
 
-        self.assertGreaterEqual(len(citados), 14)
+        self.assertGreaterEqual(len(citados), 18)
         for caminho in citados:
             self.assertTrue(os.path.isfile(os.path.join(RAIZ, caminho)), caminho)
 
-    def test_a_descricao_diz_o_que_ainda_nao_faz(self):
+    def test_a_descricao_diz_o_que_faz_e_o_que_nao_faz_com_destinos(self):
         descricao = self.texto.split("---")[1]
 
-        for termo in ("adicionar um destino novo", "envio pelo servidor", "medir velocidade"):
+        for termo in ("TikTok", "Google Ads", "LinkedIn", "liga o pixel", "migrar o histórico", "Plausible",
+                      "envio pelo servidor", "medir velocidade"):
             self.assertIn(termo, descricao)
+        self.assertNotIn("adicionar um destino novo", descricao)
         self.assertNotIn("SEO (ainda não faz)", descricao)
 
     def test_a_descricao_dispara_com_pedido_de_seo(self):
@@ -58,6 +60,25 @@ class SkillMd(unittest.TestCase):
         self.assertIn("pasta temporária", seo)
         self.assertIn("--paginas", seo)
 
+    def test_o_tracking_oferece_padronizar_ou_ligar_um_destino(self):
+        antes_do_passo_1 = self.texto.split("## 1. Inventário")[0]
+
+        self.assertIn("**Padronizar** / **Ligar um destino**", antes_do_passo_1)
+
+    def test_ligar_um_destino_pede_o_trecho_do_painel_e_confere_antes_de_gravar(self):
+        ligar = self.texto.split("## Ligar um destino")[1].split("\n# Parte 2")[0]
+
+        for termo in ("conferir_trecho.py", "pasta temporária", "loaded_elsewhere", "tiktok.md", "google-ads.md",
+                      "linkedin.md", "checar.py", "não enviar", "nunca no projeto"):
+            self.assertIn(termo, ligar)
+
+    def test_ligar_um_destino_cobre_os_casos_que_o_teste_da_skill_achou(self):
+        ligar = " ".join(self.texto.split("## Ligar um destino")[1].split("\n# Parte 2")[0].split())
+
+        for termo in ("function gtag", "Mais de um destino", "Sem o trecho", "trocar no painel", "destino_sem_envio",
+                      "só no arquivo do ponto único", "build e os testes"):
+            self.assertIn(termo, ligar)
+
 
 class Coerencia(unittest.TestCase):
     def test_a_fachada_e_o_script_usam_a_mesma_lista_da_meta(self):
@@ -75,6 +96,36 @@ class Coerencia(unittest.TestCase):
 
         for nosso, deles in oficiais["ga4_to_meta"].items():
             self.assertIn("| `%s` | `%s` |" % (nosso, deles), ficha)
+
+    def test_a_lista_do_tiktok_tem_os_18_eventos_e_nenhum_reservado(self):
+        oficiais = json.loads(ler("references", "destinos", "oficiais.json"))
+
+        self.assertEqual(len(oficiais["tiktok"]), 18)
+        self.assertIn("Purchase", oficiais["tiktok"])
+        self.assertIn("CompletePayment", oficiais["tiktok_reserved"])
+        self.assertEqual(set(oficiais["tiktok"]) & set(oficiais["tiktok_reserved"]), set())
+
+    def test_a_traducao_para_o_tiktok_so_usa_evento_padrao_dele(self):
+        oficiais = json.loads(ler("references", "destinos", "oficiais.json"))
+        ficha = ler("references", "destinos", "tiktok.md")
+
+        self.assertEqual(oficiais["ga4_to_tiktok"]["purchase"], "Purchase")
+        for nosso, deles in oficiais["ga4_to_tiktok"].items():
+            self.assertIn(deles, oficiais["tiktok"], nosso)
+            self.assertIn("| `%s` | `%s` |" % (nosso, deles), ficha)
+
+    def test_cada_destino_novo_tem_ficha_com_fonte_e_data(self):
+        for nome in ("tiktok.md", "google-ads.md", "linkedin.md"):
+            ficha = ler("references", "destinos", nome)
+
+            self.assertRegex(ficha, r"https://", nome)
+            self.assertIn("Conferido em 2026-12-", ficha, nome)
+
+    def test_os_identificadores_sao_de_exemplo(self):
+        for caminho, texto in textos_da_skill():
+            self.assertEqual(set(re.findall(r"\bAW-[0-9X]{6,}\b", texto)) - {"AW-123456789", "AW-999999999"}, set(), caminho)
+            self.assertEqual(set(re.findall(r"ttq\.load\(\s*['\"]([^'\"]+)", texto))
+                             - {"C0EXEMPLO0000000TEST", "<id do pixel>"}, set(), caminho)
 
     def test_a_skill_nao_depende_de_framework_nem_cita_projeto(self):
         proibidos = re.compile(r"sw_seo|system-?web|laravel|symfony|/(?:home|Users)/", re.I)

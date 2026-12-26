@@ -4,16 +4,20 @@ description: >-
   Confere e padroniza SEO e tracking de marketing de qualquer aplicação web, pelo código. SEO: título, descrição e
   canonical de cada página, Open Graph, texto alternativo, robots.txt, sitemap, noindex, dado estruturado (schema.org
   em JSON-LD ou microdata), robôs de busca de IA e llms.txt, com relatório em dois níveis (problema com fonte oficial
-  e opcional) e correção com aprovação. Tracking: acha os eventos enviados a Google Analytics 4, Meta Pixel e Umami,
-  mostra o que está fora do padrão (nome misturado, evento genérico, dado pessoal, chamada fora do ponto único) e
-  corrige, deixando um nome por evento, um catálogo que traduz para cada destino e uma fachada única. Use SEMPRE que
+  e opcional) e correção com aprovação. Tracking: acha os eventos enviados a Google Analytics 4, Meta Pixel, Umami,
+  TikTok, Google Ads e LinkedIn, mostra o que está fora do padrão (nome misturado, evento genérico, dado pessoal,
+  chamada fora do ponto único) e corrige, deixando um nome por evento, um catálogo que traduz para cada destino e uma
+  fachada única; e liga o pixel de um destino de anúncio novo (TikTok, Google Ads ou LinkedIn) no projeto, pedindo
+  só o identificador público. Use SEMPRE que
   o pedido for sobre SEO ou eventos de marketing no código — "faz uma varredura de SEO", "analisa os títulos e as
   descrições", "confere o schema", "o site aparece nas buscas de IA?", "cria o llms.txt", "o robots.txt está certo?",
   "falta página no sitemap?", "audit the SEO", "padroniza o tracking", "os eventos estão misturados", "que eventos
-  este projeto envia?", "tem e-mail indo para o Google?", "cria o catálogo de eventos", "audit analytics events".
-  NÃO use para: adicionar um destino novo ou migrar o histórico de eventos (ainda não faz), envio pelo servidor,
-  consentimento de cookies, configurar o painel das plataformas, medir velocidade, pesquisar palavras-chave,
-  reescrever o conteúdo das páginas nem abrir o site no ar. Interação em português, toda decisão via AskUserQuestion.
+  este projeto envia?", "tem e-mail indo para o Google?", "cria o catálogo de eventos", "audit analytics events",
+  "liga o pixel do TikTok", "adiciona a conversão do Google Ads", "coloca a tag do LinkedIn", "manda os eventos
+  também para o TikTok". NÃO use para: migrar o histórico de eventos nem ligar Plausible, PostHog ou Matomo (ainda
+  não faz), envio pelo servidor, consentimento de cookies, criar campanha ou configurar o painel das plataformas,
+  medir velocidade, pesquisar palavras-chave, reescrever o conteúdo das páginas nem abrir o site no ar. Interação em
+  português, toda decisão via AskUserQuestion.
 ---
 
 # SEO e tracking
@@ -25,6 +29,10 @@ framework.
 **Comece perguntando** o que conferir: **Tracking** / **SEO** / **Ambos**. Pule a pergunta quando o pedido já disser
 (quem pede "confere o schema" quer SEO). Tracking são os passos 1 a 6; SEO é a Parte 2, no fim. Em **Ambos**, faça
 tracking inteiro e depois SEO.
+
+Em **Tracking**, pergunte em seguida: **Padronizar** / **Ligar um destino**. Padronizar são os passos 1 a 6. Ligar
+um destino (TikTok, Google Ads ou LinkedIn) é a seção própria, depois do passo 6. Pule a pergunta quando o pedido já
+disser ("liga o pixel do TikTok").
 
 **Regras de trabalho**
 
@@ -43,14 +51,15 @@ A raiz é a pasta da aplicação. Em repositório com várias aplicações, ou c
 em cada aplicação: o script lê todo HTML e JavaScript que encontra. `--catalogo` (caminho relativo à raiz) só é
 preciso quando o catálogo não está em `tracking/events.json`.
 
-Devolve em JSON: `destinos` (GA4, Meta, Umami, com os arquivos e os identificadores), `nao_tratados` (destinos que
-esta versão só avisa), `fachadas` (o arquivo que repassa o evento a dois destinos ou mais, as funções de entrada e
-quem só repassa para ela), `eventos` (nome, arquivo, linha, origem, parâmetros) e `pessoais` (chave com dado
-pessoal).
+Devolve em JSON: `destinos` (GA4, Meta, Umami, TikTok, Google Ads e LinkedIn, com os arquivos e os identificadores),
+`nao_tratados` (destinos que esta versão só avisa), `fachadas` (o arquivo que repassa o evento a dois destinos ou
+mais, as funções de entrada e quem só repassa para ela), `eventos` (nome, arquivo, linha, origem, parâmetros) e
+`pessoais` (chave com dado pessoal).
 
-- `origem` diz por onde o evento sai: `ga4`, `meta` ou `umami` (chamada direta ao destino), `fachada` (passa pelo
-  ponto único) ou `atributo` (nome escrito num atributo do HTML, como `data-umami-event` ou o `data-*` que a fachada
-  lê).
+- `origem` diz por onde o evento sai: `ga4`, `meta`, `umami`, `tiktok` ou `linkedin` (chamada direta ao destino),
+  `fachada` (passa pelo ponto único) ou `atributo` (nome escrito num atributo do HTML, como `data-umami-event` ou o
+  `data-*` que a fachada lê). Conversão direta do Google Ads aparece como `ga4` com o nome `conversion`; a do
+  LinkedIn traz o número da conversão no lugar do nome.
 - `nome: null` é nome montado na hora: mostre o `trecho` e pergunte, não deduza.
 - `params_dinamicos: true` quer dizer que os parâmetros vêm de uma variável ou de um espalhamento (`...x`): o script
   não viu as chaves. Abra o arquivo e confira você, inclusive o dado pessoal.
@@ -64,7 +73,9 @@ Leia [`references/padrao-de-nomes.md`](references/padrao-de-nomes.md) e
 [`references/dado-pessoal.md`](references/dado-pessoal.md). Para cada evento, proponha o nome no padrão e marque o
 problema. Os nomes oficiais e os limites de cada destino estão em `references/destinos/`
 ([`ga4.md`](references/destinos/ga4.md), [`meta.md`](references/destinos/meta.md),
-[`umami.md`](references/destinos/umami.md)); leia a ficha dos destinos que o projeto usa.
+[`umami.md`](references/destinos/umami.md), [`tiktok.md`](references/destinos/tiktok.md),
+[`google-ads.md`](references/destinos/google-ads.md), [`linkedin.md`](references/destinos/linkedin.md)); leia a ficha
+dos destinos que o projeto usa.
 
 | Problema | Como aparece no inventário |
 |---|---|
@@ -117,7 +128,8 @@ entra numa linha de aviso: achado, não alterado. Depois pergunte: **Corrigir tu
 2. **Fachada.** Havendo uma, ajuste a do projeto para traduzir pelo catálogo, no estilo dele. Não havendo, copie
    [`assets/fachada.js`](assets/fachada.js). Nos dois casos a fachada precisa de três coisas que o molde mostra:
    evento fora do catálogo não é enviado; a Meta recebe `track` nos eventos padrão dela e `trackCustom` nos outros;
-   e um destino bloqueado ou com erro não impede os outros nem quebra a tela.
+   e um destino bloqueado ou com erro não impede os outros nem quebra a tela. Ao copiar o molde, apague de
+   `senders` os destinos que o projeto não usa.
 
    O catálogo é carregado do jeito que o projeto já carrega dados. Com empacotador, `import catalog from
    '…/events.json'`. Sem empacotador, o navegador não importa JSON assim: use `fetch` no início da página, ou
@@ -130,7 +142,8 @@ entra numa linha de aviso: achado, não alterado. Depois pergunte: **Corrigir tu
 3. **Chamadas.** Troque cada nome antigo pelo do catálogo, leve a área para o parâmetro `area`, tire o dado pessoal
    e passe pela fachada toda chamada direta. O disparo automático de visita (`page_view`, `PageView`) junto do
    carregamento do destino fica onde está. Evento em atributo do HTML continua no atributo, com o nome do catálogo.
-   Não mexa no carregamento dos destinos nem em destino de `nao_tratados`: fora do pedido.
+   Não mexa no carregamento dos destinos ao padronizar (isso é **Ligar um destino**) nem em destino de
+   `nao_tratados`.
 
 ## 5. Conferir
 
@@ -157,6 +170,64 @@ Diga o que mudou, em linguagem simples, e liste o que o usuário precisa refazer
 - **Umami:** relatórios e metas que filtram pelo nome antigo.
 
 Entregue a tabela nome antigo → nome novo (ela sai de `previous_names`).
+
+## Ligar um destino
+
+Para TikTok, Google Ads ou LinkedIn. Leia a ficha do destino antes: [`tiktok.md`](references/destinos/tiktok.md),
+[`google-ads.md`](references/destinos/google-ads.md), [`linkedin.md`](references/destinos/linkedin.md).
+
+**L1. Inventário.** Rode o `inventario.py` e mostre os destinos em uso: os que têm identificador (`ids`) ou estão
+em `destinations` do catálogo. Destino que aparece só no arquivo do ponto único, sem identificador, é sobra do molde,
+não uso; e `ga4` sem identificador num site que só tem `AW-…` é o Google Ads. Sem catálogo ou sem ponto único: diga
+que é preciso padronizar antes e ofereça (**Padronizar agora** / **Parar**). Pergunte qual destino ligar. Mais de um
+destino no mesmo pedido: faça L2 e L3 para cada um e mostre uma tabela só.
+
+**L2. Carregamento.** Ache onde o projeto já carrega os outros destinos (layout, componente de cabeçalho); mais de
+um lugar ou nenhum: pergunte.
+
+- **Google Ads:** peça o id `AW-…`. A linha `gtag('config', 'AW-…')` sozinha só serve quando a página já define a
+  função (`function gtag(){dataLayer.push(arguments);}`); ter só o `<script src="…/gtag/js">` não basta, e a linha
+  daria erro no navegador. Sem a definição, use o molde inteiro da ficha, sem repetir o `<script src>` que já existe.
+- **TikTok e LinkedIn:** peça que o dono cole o trecho que o painel gerou. Grave o trecho numa pasta temporária
+  (`mktemp -d`, ou a pasta temporária que o ambiente permitir), nunca no projeto, e confira:
+
+  ```bash
+  python3 <skill-dir>/scripts/conferir_trecho.py tiktok <pasta temporária>/trecho.html
+  ```
+
+  Saída **2**: mostre o `motivo` e peça outro trecho; não edite o trecho para fazê-lo passar. Recusado por segredo:
+  avise que o token ficou exposto na conversa e que vale trocar no painel. Saída **0**: coloque o trecho como veio
+  (ajustar o recuo pode; o conteúdo não). O do LinkedIn vai antes do fim do `<body>`; o do TikTok, onde o painel
+  indicar ou, na falta, junto dos outros destinos.
+
+  Sem o trecho, não ligue o destino: não escreva o carregamento de memória nem grave nada dele; diga o que o dono
+  precisa trazer do painel. Com o trecho do LinkedIn e nenhuma conversão criada, pergunte se carrega só a marca.
+
+Identificador que vem de variável de ambiente ou de gerenciador de marcas não aparece no código: declare o destino
+em `"loaded_elsewhere": ["tiktok"]` no catálogo, só com a confirmação do dono de que o carregamento existe.
+
+**L3. Eventos.** Monte a tabela evento por destino e peça aprovação:
+
+- **TikTok:** proponha os eventos com par na ficha. Os outros entram numa lista para o dono marcar; o padrão é
+  **não enviar**, e diga que evento próprio não serve para otimizar campanha.
+- **Google Ads:** para cada evento que o dono quer medir, peça o `send_to` (`AW-…/…`) que o painel gerou.
+- **LinkedIn:** para cada evento, peça que cole o código da conversão e tire o número com
+  `conferir_trecho.py linkedin_conversao`. Saída **2**: o painel mudou o formato; pare, mostre o código colado e
+  o que o ponto único envia, e não grave.
+
+Evento sem rótulo ou sem número não vai para aquele destino. Dado pessoal segue a regra de sempre; não ligue o
+envio de e-mail do visitante (`ttq.identify`, `lintrk("setUserData", …)`), que a conferência acusa como
+`dado_pessoal`.
+
+**L4. Gravar.** Acrescente o destino em `destinations` dos eventos aprovados e, em `senders` do ponto único, o
+envio só dos destinos ligados agora (o do molde [`assets/fachada.js`](assets/fachada.js)).
+
+**L5. Conferir.** Rode o `checar.py` até sair 0. `destino_sem_carregamento`: o catálogo cita um destino, ou uma
+conta do Google Ads, cujo identificador não está no projeto. `destino_sem_envio`: o catálogo cita um destino que o
+ponto único não envia. Depois rode o build e os testes do projeto, se existirem.
+
+**L6. Fechar.** Diga o que só se vê no painel: se os eventos estão chegando (o depurador de cada plataforma) e as
+conversões que o dono ainda precisa criar lá. Apague a pasta temporária.
 
 # Parte 2: SEO
 
@@ -249,7 +320,7 @@ rede. Apague a pasta temporária.
 
 ## Não faz
 
-Adicionar destino novo; migrar o histórico; envio pelo servidor e qualquer token; consentimento de cookies; mexer no
-painel das plataformas; trocar a tecnologia de tracking do projeto; abrir o site no ar; medir velocidade; pesquisar
-palavras-chave; reescrever texto que já existe; converter microdata em JSON-LD sem pedido; gravar relatório ou lista
-de páginas no projeto.
+Ligar destino que não seja TikTok, Google Ads ou LinkedIn; criar conversão no painel; migrar o histórico; envio pelo
+servidor e qualquer token; consentimento de cookies; mexer no painel das plataformas; trocar a tecnologia de tracking
+do projeto; abrir o site no ar; medir velocidade; pesquisar palavras-chave; reescrever texto que já existe; converter
+microdata em JSON-LD sem pedido; gravar relatório ou lista de páginas no projeto.

@@ -15,7 +15,8 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "refere
 FORMATO = re.compile(r"^[a-z][a-z0-9_]*$")
 GENERICOS = {"click", "button_click", "link_click", "event", "action", "interaction", "submit", "view"}
 LIMITE = 40  # o do GA4, o mais curto dos três
-DESTINOS = ("ga4", "meta", "umami")
+DESTINOS = ("ga4", "meta", "umami", "tiktok", "google_ads", "linkedin")
+ROTULO_DO_ADS = re.compile(r"(AW-\d{6,})/[\w-]+")
 AUTOMATICOS = {("ga4", "page_view"), ("meta", "PageView")}  # disparados junto com o carregamento do destino
 
 
@@ -60,6 +61,20 @@ def checar_catalogo(catalogo, onde):
                     acusar("traducao", nome, "na Meta o nome oficial é %s" % esperado)
                 elif not esperado and enviado != nome and enviado not in OFICIAIS["meta"]:
                     acusar("traducao", nome, "na Meta use o próprio nome ou um evento padrão dela")
+            elif destino == "tiktok":
+                esperado = OFICIAIS["ga4_to_tiktok"].get(nome)
+                if esperado and enviado != esperado:
+                    acusar("traducao", nome, "no TikTok o evento padrão é %s" % esperado)
+                elif enviado in OFICIAIS["tiktok_reserved"]:
+                    acusar("traducao", nome, "%s é nome reservado do TikTok: use um evento padrão dele" % enviado)
+                elif not esperado and enviado != nome and enviado not in OFICIAIS["tiktok"]:
+                    acusar("traducao", nome, "no TikTok use um evento padrão dele ou o próprio nome")
+            elif destino == "google_ads":
+                if not isinstance(enviado, str) or not ROTULO_DO_ADS.fullmatch(enviado):
+                    acusar("traducao", nome, "no Google Ads o valor é o send_to do painel: AW-<id>/<rótulo>")
+            elif destino == "linkedin":
+                if isinstance(enviado, bool) or not isinstance(enviado, int) or enviado <= 0:
+                    acusar("traducao", nome, "no LinkedIn o valor é o número da conversão criada no painel")
             elif enviado != nome:
                 acusar("traducao", nome, "no %s o nome é o do catálogo: %s" % (destino, nome))
     return problemas
@@ -74,6 +89,33 @@ def checar_fachada(catalogo, inventario, onde):
     faltas += ["o arquivo da fachada não foi achado: %s" % f["file"] for f in declaradas
                if f["file"] not in inventario["fachadas"]]
     return [{"regra": "fachada", "arquivo": onde, "detalhe": falta} for falta in faltas]
+
+
+def checar_destinos(catalogo, inventario, onde):
+    """Destino do catálogo que o projeto não carrega ou que o ponto único não envia."""
+    usados = {}
+    for dados in catalogo.get("events", {}).values():
+        for destino, enviado in (dados.get("destinations") or {}).items():
+            usados.setdefault(destino, []).append(enviado)
+    fora = set(catalogo.get("loaded_elsewhere") or [])
+    achados = inventario["destinos"]
+    faltas = []
+    # só os destinos de anúncio: nos outros o identificador costuma vir de variável de ambiente
+    for destino in sorted({"google_ads", "linkedin", "tiktok"} & set(usados) - fora):
+        carregados = achados.get(destino, {}).get("ids") or []
+        contas = sorted({conta.group(1) for conta in map(ROTULO_DO_ADS.fullmatch, map(str, usados[destino])) if conta}
+                        - set(carregados)) if destino == "google_ads" and carregados else []
+        if not carregados:
+            faltas.append(("destino_sem_carregamento",
+                           "%s está no catálogo, mas o projeto não carrega esse destino" % destino))
+        faltas += [("destino_sem_carregamento", "o catálogo usa a conta %s, que o projeto não carrega" % conta)
+                   for conta in contas]
+    declaradas = [inventario["fachadas"][f["file"]] for f in fachadas_do_catalogo(catalogo)
+                  if f["file"] in inventario["fachadas"]]
+    enviados = {destino for fachada in declaradas for destino in fachada["destinos"]}
+    for destino in sorted(set(usados) & set(DESTINOS) - enviados) if declaradas else ():
+        faltas.append(("destino_sem_envio", "%s está no catálogo, mas o ponto único não envia a esse destino" % destino))
+    return [{"regra": regra, "arquivo": onde, "detalhe": detalhe} for regra, detalhe in faltas]
 
 
 def checar_codigo(inventario, catalogo):
@@ -121,7 +163,8 @@ def main():
     elif catalogo is None:
         problemas = [{"regra": "sem_catalogo", "arquivo": onde, "detalhe": "o catálogo de eventos não existe"}]
     else:
-        problemas = checar_catalogo(catalogo, onde) + checar_fachada(catalogo, inventario, onde)
+        problemas = (checar_catalogo(catalogo, onde) + checar_fachada(catalogo, inventario, onde)
+                     + checar_destinos(catalogo, inventario, onde))
     problemas += checar_codigo(inventario, catalogo or {})
     print(json.dumps({"problemas": problemas}, ensure_ascii=False, indent=2, sort_keys=True))
     return 2 if problemas else 0
