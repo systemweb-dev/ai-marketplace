@@ -1,0 +1,10 @@
+{
+  "pages": [
+    {"route": "/", "file": "templates/home.html", "public": true, "title": "Loja Exemplo",
+     "description": "Loja de exemplo com planos mensais.", "canonical": "https://exemplo.com/"},
+    {"route": "/precos", "file": "templates/precos.html", "public": true, "title": "Preços | Loja Exemplo",
+     "description": "Compare os planos e escolha o seu.", "canonical": "https://exemplo.com/precos"}
+  ],
+  "shared": ["templates/base.html"],
+  "not_pages": ["templates/emails/aviso.html"]
+}

@@ -1,0 +1,35 @@
+{
+  "robos_ia": {
+    "busca": [
+      "OAI-SearchBot",
+      "Claude-SearchBot",
+      "PerplexityBot"
+    ],
+    "treino": [
+      "GPTBot",
+      "ClaudeBot",
+      "Google-Extended"
+    ],
+    "a_pedido": [
+      "ChatGPT-User",
+      "Claude-User",
+      "Perplexity-User"
+    ]
+  },
+  "aposentados": [
+    "FAQPage",
+    "HowTo"
+  ],
+  "obrigatorios": {
+    "BreadcrumbList": [
+      "itemListElement"
+    ],
+    "Product": [
+      "name"
+    ],
+    "LocalBusiness": [
+      "name",
+      "address"
+    ]
+  }
+}

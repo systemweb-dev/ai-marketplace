@@ -1,0 +1,10 @@
+{
+  "pages": [
+    {"route": "/", "file": "index.html", "public": true, "title": "Loja Exemplo",
+     "description": "Loja de exemplo.", "canonical": "https://exemplo.com/"},
+    {"route": "/precos", "file": "precos.html", "public": true, "title": "Loja Exemplo",
+     "description": "", "canonical": "https://exemplo.com/"}
+  ],
+  "shared": [],
+  "not_pages": []
+}

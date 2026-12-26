@@ -30,15 +30,33 @@ class SkillMd(unittest.TestCase):
         citados = re.findall(r"\]\(((?:references|assets|scripts)/[^)]+)\)", self.texto)
         citados += re.findall(r"<skill-dir>/(scripts/\w+\.py)", self.texto)
 
-        self.assertGreaterEqual(len(citados), 8)
+        self.assertGreaterEqual(len(citados), 14)
         for caminho in citados:
             self.assertTrue(os.path.isfile(os.path.join(RAIZ, caminho)), caminho)
 
     def test_a_descricao_diz_o_que_ainda_nao_faz(self):
         descricao = self.texto.split("---")[1]
 
-        for termo in ("SEO (ainda não faz)", "adicionar um destino novo", "envio pelo servidor"):
+        for termo in ("adicionar um destino novo", "envio pelo servidor", "medir velocidade"):
             self.assertIn(termo, descricao)
+        self.assertNotIn("SEO (ainda não faz)", descricao)
+
+    def test_a_descricao_dispara_com_pedido_de_seo(self):
+        descricao = self.texto.split("---")[1]
+
+        for termo in ("título", "descrição", "schema", "llms.txt", "robots.txt", "sitemap"):
+            self.assertIn(termo, descricao)
+
+    def test_a_primeira_pergunta_oferece_tracking_seo_ou_ambos(self):
+        antes_do_passo_1 = self.texto.split("## 1. Inventário")[0]
+
+        self.assertIn("**Tracking** / **SEO** / **Ambos**", antes_do_passo_1)
+
+    def test_a_parte_de_seo_nao_grava_arquivo_no_projeto(self):
+        seo = self.texto.split("# Parte 2")[1]
+
+        self.assertIn("pasta temporária", seo)
+        self.assertIn("--paginas", seo)
 
 
 class Coerencia(unittest.TestCase):

@@ -17,7 +17,7 @@ tipo: mapa
 | 1 | Tracking: auditar e padronizar | a skill nasce: identifica os destinos do projeto (GA4, Meta, Umami), lista os eventos, acusa nome misturado e dado pessoal, e corrige com o sim: um nome no código e um arquivo que traduz para cada destino | nada | concluido | [2026-12-25-sw-seo-tracking-tracking-auditar-e-padronizar](../2026-12-25-sw-seo-tracking-tracking-auditar-e-padronizar/spec.md) | |
 | 2 | Tracking: adicionar destinos | oferece ligar destinos novos (TikTok, LinkedIn, Google Ads e outros) na mesma fachada, pedindo o identificador público de cada um | 1 | a fazer | | o LinkedIn usa número de conversão em vez de nome: a tradução precisa aceitar "nome -> número" |
 | 3 | Tracking: migrar o histórico | tabela "nome velho -> nome novo" e, no Umami auto-hospedado, o comando que renomeia o passado, com backup antes; nos outros destinos, o aviso do que ficou com o nome velho | 1 | a fazer | | |
-| 4 | SEO: conferir o código | a segunda parte: acusa página sem título, descrição ou canonical, tela sem `<h1>`, rota pública fora do sitemap e falta de dado estruturado; a pergunta inicial "tracking, SEO ou ambos" passa a existir | 1 | a fazer | | |
+| 4 | SEO: conferir tudo no código | a segunda parte, inteira: o básico de cada página (título, descrição, canonical, `<h1>`, idioma, texto alternativo, Open Graph), rastreamento (robots.txt, sitemap, noindex e nosnippet, hreflang), busca por IA (robôs de IA no robots.txt e `llms.txt`) e dado estruturado (schema.org em JSON-LD ou microdata); a pergunta inicial "tracking, SEO ou ambos" passa a existir | 1 | concluido | [2026-12-26-sw-seo-tracking-seo-conferir-tudo-no-codigo](../2026-12-26-sw-seo-tracking-seo-conferir-tudo-no-codigo/spec.md) | |
 
 ## Decisões que valem para todas as fatias
 
@@ -30,6 +30,9 @@ Todas vieram do dono, na exploração de 2026-12-25 `[usuário]`:
 - **Dado pessoal fora dos eventos:** nos parâmetros só vão ids internos (id, uuid, id de pedido ou de fatura) e dados do negócio (valor, moeda, plano). E-mail, nome, telefone, documento e texto digitado pelo usuário não vão.
 - **Histórico só onde dá:** renomear o passado apenas no Umami auto-hospedado, com backup. Nos outros destinos o nome muda daqui para frente e a skill avisa.
 - **Só cobra o que tem fonte oficial.** Número de costume (como "descrição de até 160 caracteres") não vira regra.
+- **SEO em dois níveis** (dono, 2026-12-26): "Problema" é o que tem fonte oficial; "Opcional" é o que o mercado recomenda sem fonte, e nunca conta como erro.
+- **`llms.txt` é obrigatório** (dono, 2026-12-26): exceção à regra acima, por decisão da casa. A falta do arquivo conta como problema; o relatório diz que a regra é da casa e que o Google declara não usar o arquivo.
+- **Dado estruturado:** a skill lê JSON-LD e microdata; quando cria, escreve JSON-LD, o formato que o Google recomenda.
 - **Nada é alterado sem o sim do dono**, e toda decisão é por menu.
 
 ## Fora do mapa
@@ -38,3 +41,8 @@ Todas vieram do dono, na exploração de 2026-12-25 `[usuário]`:
 - Consentimento de cookies (LGPD) e o canal de e-mail embaralhado das plataformas de anúncio.
 - Abrir o site no ar, medir velocidade, pesquisar palavras-chave e reescrever conteúdo.
 - Configurar o painel das plataformas (criar propriedade, conversão ou campanha).
+
+## Revisões do spec
+
+- **2026-12-26** — fatia 4 ampliada a pedido do dono: SEO inteiro numa fatia só (básico da página, rastreamento, busca por IA e dado estruturado); llms.txt passa a obrigatório por decisão da casa
+- **2026-12-26** — regras da casa de SEO, além do llms.txt (dono, 2026-12-26): página sem descrição, página sem canonical e sitemap fora de sincronia contam como problema

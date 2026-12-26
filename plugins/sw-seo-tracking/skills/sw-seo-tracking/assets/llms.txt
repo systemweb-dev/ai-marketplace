@@ -1,0 +1,7 @@
+# Nome do site
+
+> Uma frase que diz o que o site é e para quem.
+
+## Páginas
+
+- [Início](https://SEU-SITE/): o que a pessoa encontra aqui

@@ -1,22 +1,30 @@
 ---
 name: sw-seo-tracking
 description: >-
-  Padroniza o tracking de marketing de qualquer aplicação web: acha os eventos enviados a Google Analytics 4, Meta
-  Pixel e Umami, mostra o que está fora do padrão (nome misturado, nome de um destino indo para outro, evento
-  genérico, dado pessoal nos parâmetros, chamada fora do ponto único) e corrige com aprovação, deixando um nome por
-  evento no código, um catálogo que traduz para o nome oficial de cada destino e uma fachada única. Use SEMPRE que o
-  pedido for sobre eventos de marketing ou analytics no código — "padroniza o tracking", "os eventos estão
-  misturados", "audita os eventos do analytics", "que eventos este projeto envia?", "o GA4 não reconhece a compra",
-  "tem e-mail indo para o Google?", "organiza os eventos do pixel", "cria o catálogo de eventos", "standardize the
-  tracking events", "audit analytics events". NÃO use para: adicionar um destino novo ou migrar o histórico (ainda
-  não faz), SEO (ainda não faz), envio pelo servidor, consentimento de cookies, configurar o painel das plataformas
-  nem montar relatório ou dashboard. Interação em português, toda decisão via AskUserQuestion.
+  Confere e padroniza SEO e tracking de marketing de qualquer aplicação web, pelo código. SEO: título, descrição e
+  canonical de cada página, Open Graph, texto alternativo, robots.txt, sitemap, noindex, dado estruturado (schema.org
+  em JSON-LD ou microdata), robôs de busca de IA e llms.txt, com relatório em dois níveis (problema com fonte oficial
+  e opcional) e correção com aprovação. Tracking: acha os eventos enviados a Google Analytics 4, Meta Pixel e Umami,
+  mostra o que está fora do padrão (nome misturado, evento genérico, dado pessoal, chamada fora do ponto único) e
+  corrige, deixando um nome por evento, um catálogo que traduz para cada destino e uma fachada única. Use SEMPRE que
+  o pedido for sobre SEO ou eventos de marketing no código — "faz uma varredura de SEO", "analisa os títulos e as
+  descrições", "confere o schema", "o site aparece nas buscas de IA?", "cria o llms.txt", "o robots.txt está certo?",
+  "falta página no sitemap?", "audit the SEO", "padroniza o tracking", "os eventos estão misturados", "que eventos
+  este projeto envia?", "tem e-mail indo para o Google?", "cria o catálogo de eventos", "audit analytics events".
+  NÃO use para: adicionar um destino novo ou migrar o histórico de eventos (ainda não faz), envio pelo servidor,
+  consentimento de cookies, configurar o painel das plataformas, medir velocidade, pesquisar palavras-chave,
+  reescrever o conteúdo das páginas nem abrir o site no ar. Interação em português, toda decisão via AskUserQuestion.
 ---
 
 # SEO e tracking
 
-Esta versão cuida do **tracking**: um nome por evento no código, traduzido para o nome oficial de cada destino, sem
-dado pessoal. Vale para qualquer aplicação web; siga o jeito do projeto, não um framework.
+Duas partes, para qualquer aplicação web: **tracking** (um nome por evento, traduzido para cada destino, sem dado
+pessoal) e **SEO** (o que o buscador e as buscas por IA precisam em cada página). Siga o jeito do projeto, não um
+framework.
+
+**Comece perguntando** o que conferir: **Tracking** / **SEO** / **Ambos**. Pule a pergunta quando o pedido já disser
+(quem pede "confere o schema" quer SEO). Tracking são os passos 1 a 6; SEO é a Parte 2, no fim. Em **Ambos**, faça
+tracking inteiro e depois SEO.
 
 **Regras de trabalho**
 
@@ -150,7 +158,98 @@ Diga o que mudou, em linguagem simples, e liste o que o usuário precisa refazer
 
 Entregue a tabela nome antigo → nome novo (ela sai de `previous_names`).
 
+# Parte 2: SEO
+
+Leia a ficha do grupo antes de julgar ou corrigir cada coisa: [`references/seo/pagina.md`](references/seo/pagina.md),
+[`references/seo/rastreamento.md`](references/seo/rastreamento.md),
+[`references/seo/busca-por-ia.md`](references/seo/busca-por-ia.md) e
+[`references/seo/dado-estruturado.md`](references/seo/dado-estruturado.md). O nível e a fonte de cada regra estão em
+[`references/seo/regras.json`](references/seo/regras.json). A skill não grava nada seu no projeto: o relatório fica
+no chat e a lista de páginas numa pasta temporária do sistema.
+
+## S1. Inventário
+
+```bash
+python3 <skill-dir>/scripts/seo_inventario.py <raiz do projeto>
+```
+
+Devolve fatos, sem opinar: por arquivo, `titles`, `metas`, `canonical`, `og`, `h1`, `lang`, imagens sem `alt`, links
+sem `href`, blocos `jsonld` e `microdata`; e o que leu de `robots.txt`, sitemap e `llms.txt`. Valor montado pelo
+código vem como a expressão (`{{ title }}`). Rode na pasta da aplicação.
+
+## S2. Descobrir o padrão e montar a lista de páginas
+
+Descubra como o projeto define título, descrição e canonical (layout com blocos, componente de cabeçalho, metadados
+na rota) e quais rotas são públicas. O valor pode vir do código do servidor (um auxiliar chamado pelo controlador),
+e sitemap, `robots.txt` e `noindex` podem ser gerados por rota ou enviados por cabeçalho: o inventário não vê isso,
+procure no código. Projeto sem padrão: recomende um, conforme a tecnologia dele. Nenhuma página pública achada:
+pare e pergunte onde ficam.
+
+Grave a lista numa pasta temporária do sistema (`mktemp -d`), nunca no projeto:
+
+```json
+{
+  "pages": [{ "route": "/precos", "file": "templates/precos.html", "public": true,
+              "title": "Preços | Site", "description": "Compare os planos.", "canonical": "https://exemplo.com/precos",
+              "set_in_code": [] }],
+  "shared": ["templates/base.html"],
+  "not_pages": ["templates/emails/aviso.html"],
+  "noindex_ok": []
+}
+```
+
+`title`, `description` e `canonical` são o valor final de cada rota, depois de seguir a expressão até a origem; o que
+não deu para resolver fica vazio e vai para o relatório como "não deu para conferir". `shared` são layouts e
+parciais. `not_pages` são arquivos com cara de página que não são página (e-mail, página de erro). Rota com
+parâmetro: `/blog/:slug`. `"public": false` é para a rota que o dono não quer na busca (login, painel).
+`set_in_code` lista os campos que o código escreve sem marca no arquivo, e `noindex_ok` os arquivos com `noindex` de
+propósito, só com a resposta do dono: as fichas de página e de rastreamento explicam os dois.
+
+## S3. Conferir e mostrar
+
+```bash
+python3 <skill-dir>/scripts/seo_checar.py <raiz do projeto> --paginas <pasta temporária>/paginas.json
+```
+
+Sai **0** sem problema e **2** com problema, em duas listas: `problemas` e `opcionais`. Saída 2 sem JSON, com `uso:`
+no erro, é chamada errada. Some ao resultado o que só você confere: as regras com `"confere": "agente"`, os campos
+que ficaram vazios na lista e as rotas de `nao_conferidos` (para cada uma, o arquivo e a linha do código que define o
+valor).
+
+**O 0 prova o que o script leu nos arquivos**, não o valor que você escreveu na lista para uma variável: a ficha de
+página diz o que ele cruza.
+
+Mostre no chat, por grupo, com arquivo e linha (achado do site inteiro vem sem linha): primeiro **Problemas**, cada um com a fonte; depois **Opcionais**,
+dizendo que são costume do mercado e não contam como erro. Algumas regras são problema por **regra da casa**
+(`"casa": true` no arquivo de regras: `llms.txt`, página sem descrição, página sem canonical e sitemap fora de
+sincronia): ao mostrar cada uma, diga que é regra da casa e o que a fonte oficial declara. Depois pergunte:
+**Corrigir tudo** (todos os problemas; opcional não entra) / **Revisar item a item** / **Só o relatório**.
+
+## S4. Corrigir
+
+- Siga o padrão do projeto; não crie um segundo jeito de definir título ou descrição.
+- **Texto novo** (título, descrição, `llms.txt`) vai numa lista para aprovar ou editar antes de gravar. Texto que
+  existe não é reescrito.
+- Dado estruturado novo é JSON-LD. Microdata que funciona fica.
+- `noindex`, `nosnippet` e bloqueio no `robots.txt` só mudam item a item, com a linha na pergunta.
+- Opcional só é corrigido se o dono pedir.
+- `llms.txt` e sitemap novos vão para a pasta pública do projeto: são arquivos do site, não da skill.
+
+## S5. Conferir de novo
+
+Atualize a lista de páginas com os valores novos e rode o `seo_checar.py`. Só diga que terminou com saída **0**, ou
+dizendo quais problemas o dono escolheu manter. `lista_de_paginas_invalida` e `pagina_fora_da_lista` se resolvem na
+lista, não no projeto. Havendo build ou testes no projeto, rode; quebrou, desfaça o lote.
+
+## S6. Fechar
+
+Diga o que mudou e o que só se vê com o site no ar: como o Google mostra cada página (Search Console, inspeção de
+URL), o teste de resultados enriquecidos do Google para o dado estruturado e o depurador de compartilhamento de cada
+rede. Apague a pasta temporária.
+
 ## Não faz
 
-Adicionar destino novo; migrar o histórico; SEO; envio pelo servidor e qualquer token; consentimento de cookies;
-mexer no painel das plataformas; trocar a tecnologia de tracking do projeto.
+Adicionar destino novo; migrar o histórico; envio pelo servidor e qualquer token; consentimento de cookies; mexer no
+painel das plataformas; trocar a tecnologia de tracking do projeto; abrir o site no ar; medir velocidade; pesquisar
+palavras-chave; reescrever texto que já existe; converter microdata em JSON-LD sem pedido; gravar relatório ou lista
+de páginas no projeto.

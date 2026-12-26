@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Preços | Loja Exemplo{% endblock %}
+{% block body %}
+<h1>Preços</h1>
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@graph": [
+  {"@type": "Product", "name": "Plano Pro", "offers": {"@type": "Offer", "price": "49.90", "priceCurrency": "BRL"}},
+  {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Preços", "item": "https://exemplo.com/precos"}]}
+]}
+</script>
+<a href="/">Voltar</a>
+{% endblock %}

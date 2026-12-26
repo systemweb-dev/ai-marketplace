@@ -1,0 +1,7 @@
+Loja Exemplo sem título
+
+## Páginas
+
+- [Início](https://exemplo.com/)
+- Preços sem link
+- [Antiga](https://exemplo.com/nao-existe.md)

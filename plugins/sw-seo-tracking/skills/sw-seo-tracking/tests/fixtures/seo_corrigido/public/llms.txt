@@ -1,0 +1,8 @@
+# Loja Exemplo
+
+> Loja de exemplo com planos mensais.
+
+## Páginas
+
+- [Início](https://exemplo.com/): apresentação da loja
+- [Preços](https://exemplo.com/precos.md): planos e valores
