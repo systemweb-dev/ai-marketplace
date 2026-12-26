@@ -64,7 +64,7 @@ Unidade com `unittest`, teste antes, sobre fixtures novos (projeto com os três 
 
 ## Não-objetivos
 
-Plausible, PostHog e Matomo (fatia nova no mapa); Google Tag Manager, Pinterest, X e Clarity continuam só avisados; criar conversão no painel; envio pelo servidor; envio de e-mail do visitante; importar eventos do GA4 como conversão do Google Ads.
+Plausible, PostHog e Matomo (fora do mapa por decisão do dono em 2026-12-26); Google Tag Manager, Pinterest, X e Clarity continuam só avisados; criar conversão no painel; envio pelo servidor; envio de e-mail do visitante; importar eventos do GA4 como conversão do Google Ads.
 
 ## Restrição de simplicidade
 
@@ -99,3 +99,16 @@ Cerca de 10 tarefas; versão 0.3.0.
 ## Rollout
 
 Publicação por `make sync SKILL=sw-seo-tracking BUMP=minor`, com o gate de segurança; commit e push só com o sim do dono. Volta: a versão anterior está no git.
+
+## Decisões da execução
+
+Publicada como 0.3.0 em 2026-12-26. O que saiu diferente do desenho, e por quê:
+
+- **Formato do TikTok e do LinkedIn sem fonte oficial.** Nenhuma página pública legível mostra `ttq.load`, `ttq.track` nem `lintrk('track', { conversion_id })`, e o dono não tem conta nos dois painéis. As duas suposições continuam abertas e estão ditas nas fichas; a proteção é o `conferir_trecho.py`, que recusa trecho fora do formato esperado.
+- **Regra do TikTok mais simples.** Nome próprio só precisa ser o nome da casa: o formato da casa já cabe no limite do TikTok. Nome reservado ganhou mensagem própria.
+- **Duas conferências além das previstas.** `destino_sem_envio` (destino no catálogo que o ponto único não envia) e conta do Google Ads no catálogo diferente da que a página carrega. Vieram da revisão de código: nos dois casos a conferência saía 0 com o evento sem chegar.
+- **Envio de dado do visitante é acusado.** `ttq.identify` e `lintrk('setUserData')` saem como `dado_pessoal`; o desenho só dizia que a skill não ligava esse envio.
+- **Filtro de segredo mais largo que a lista do desenho** (`token`, `secret`, `senha`, `password`, `api_key`, `bearer`). Não foi provado contra um trecho real de painel; se recusar um legítimo, a skill pede outro trecho.
+- **Google Ads em página sem a função `gtag`.** A linha `gtag('config', 'AW-…')` sozinha não basta; a skill manda usar o bloco inteiro. Achado no teste com e sem a skill.
+- **Três expectativas antigas mudaram**, não duas: o molde agora repassa também ao TikTok, e o teste que lista os destinos do molde acompanhou.
+- **Teste de comportamento não foi repetido depois das correções**; o que as cobre são os testes automáticos (212 Python, 8 JavaScript).

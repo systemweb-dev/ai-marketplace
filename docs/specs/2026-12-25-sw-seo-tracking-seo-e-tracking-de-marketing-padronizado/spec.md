@@ -18,7 +18,6 @@ tipo: mapa
 | 2 | Tracking: adicionar destinos | oferece ligar TikTok, Google Ads e LinkedIn na mesma fachada, pedindo o identificador público de cada um | 1 | concluido | [2026-12-26-sw-seo-tracking-tracking-adicionar-destinos](../2026-12-26-sw-seo-tracking-tracking-adicionar-destinos/spec.md) | o LinkedIn usa número de conversão em vez de nome: a tradução precisa aceitar "nome -> número" |
 | 3 | Tracking: migrar o histórico | tabela "nome velho -> nome novo" e, no Umami auto-hospedado, o comando que renomeia o passado, com backup antes; nos outros destinos, o aviso do que ficou com o nome velho | 1 | a fazer | | |
 | 4 | SEO: conferir tudo no código | a segunda parte, inteira: o básico de cada página (título, descrição, canonical, `<h1>`, idioma, texto alternativo, Open Graph), rastreamento (robots.txt, sitemap, noindex e nosnippet, hreflang), busca por IA (robôs de IA no robots.txt e `llms.txt`) e dado estruturado (schema.org em JSON-LD ou microdata); a pergunta inicial "tracking, SEO ou ambos" passa a existir | 1 | concluido | [2026-12-26-sw-seo-tracking-seo-conferir-tudo-no-codigo](../2026-12-26-sw-seo-tracking-seo-conferir-tudo-no-codigo/spec.md) | |
-| 5 | Tracking: destinos de análise | liga Plausible, PostHog e Matomo no ponto único; recebem o nome do catálogo como está, sem tradução | 2 | a fazer | | |
 
 ## Decisões que valem para todas as fatias
 
@@ -48,3 +47,4 @@ Todas vieram do dono, na exploração de 2026-12-25 `[usuário]`:
 - **2026-12-26** — fatia 4 ampliada a pedido do dono: SEO inteiro numa fatia só (básico da página, rastreamento, busca por IA e dado estruturado); llms.txt passa a obrigatório por decisão da casa
 - **2026-12-26** — regras da casa de SEO, além do llms.txt (dono, 2026-12-26): página sem descrição, página sem canonical e sitemap fora de sincronia contam como problema
 - **2026-12-26** — fatia 2 fechada em TikTok, Google Ads e LinkedIn; Plausible, PostHog e Matomo viram a fatia 5 (dono, 2026-12-26)
+- **2026-12-26** — fatia 5 (Plausible, PostHog e Matomo) removida do mapa a pedido do dono; a fatia 2 foi concluída e publicada como 0.3.0
