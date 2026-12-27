@@ -30,6 +30,13 @@ plano não vai acontecer.
 texto solto. Para despachar subagente, a ferramenta é a **`Agent`** (`subagent_type:
 general-purpose`).
 
+**Opção recomendada:** quando você tiver certeza de qual opção é a melhor **para este caso**, diga: ela
+vem em primeiro, com "(Recomendado)" no fim do nome, e a descrição traz o motivo ligado ao caso, em uma
+linha ("14 tasks: no Inline o contexto seria compactado no meio"). No máximo uma por pergunta. Sem
+certeza, não marque nenhuma: o usuário tende a seguir a marca, e recomendação chutada vale menos que
+nenhuma. Não marque nos portões de aprovação (plano, task, batch), porque seria recomendar o próprio
+trabalho.
+
 ## Antes de tudo: já existe plano?
 
 Se já houver `plan.md` no dossiê com tasks marcadas (`- [x]`), **não comece do zero**: leia,
@@ -359,11 +366,14 @@ uma compactação não leve trabalho não salvo junto.
 Junto com o modo, **pergunte via `AskUserQuestion`** o nível de revisão durante a execução (uma
 vez, governa a sessão):
 
-- **Sem revisor extra** *(padrão)* — só o Stage-1 self-review + o gate humano que já existem.
-- **Juiz por task/batch** *(recomendado p/ código sensível)* — após cada task (Modo Subagent) ou
+- **Sem revisor extra** — só o Stage-1 self-review + o gate humano que já existem.
+- **Juiz por task/batch** — após cada task (Modo Subagent) ou
   batch (Inline), despache um **revisor subagente independente** (`Agent`, `general-purpose`)
   **antes** do gate humano.
 - **Juiz no fim** — um revisor do resultado completo ao terminar tudo, antes do resumo final.
+
+Recomende conforme o caso (ver "Opção recomendada"): **Juiz por task/batch** em código sensível (dado,
+dinheiro, segurança), **Sem revisor extra** em plano pequeno e de baixo risco.
 
 **O que o juiz checa** (é **consultivo** — não edita, não aprova no lugar do usuário; passe a ele
 o material implementado + a task/plano relevante + o caminho absoluto de

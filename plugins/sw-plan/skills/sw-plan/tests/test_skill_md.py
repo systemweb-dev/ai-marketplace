@@ -16,3 +16,19 @@ class Fatias(unittest.TestCase):
         for trecho in ("**Pedido novo no meio da execução:**",
                        "**Entra nesta fatia**", "**Nova fatia no mapa**", "**Descartar**"):
             self.assertIn(trecho, SKILL)
+
+
+class OpcaoRecomendada(unittest.TestCase):
+    def test_com_certeza_marca_a_melhor_opcao_em_primeiro_com_o_motivo(self):
+        for trecho in ("**Opção recomendada:**", "vem em primeiro", '"(Recomendado)" no fim do nome',
+                       "o motivo ligado ao caso", "No máximo uma por pergunta",
+                       "Sem certeza, não marque nenhuma"):
+            self.assertIn(trecho, SKILL)
+
+    def test_portao_de_aprovacao_fica_sem_marca(self):
+        self.assertIn("Não marque nos portões de aprovação (plano, task, batch)", SKILL)
+
+    def test_juiz_e_recomendado_conforme_o_caso(self):
+        self.assertNotIn("**Sem revisor extra** *(padrão)*", SKILL)
+        self.assertNotIn("*(recomendado p/ código sensível)*", SKILL)
+        self.assertIn("Recomende conforme o caso", SKILL)
