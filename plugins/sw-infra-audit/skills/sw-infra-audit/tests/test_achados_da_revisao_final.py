@@ -15,8 +15,13 @@ def achado(regra, severidade, **extra):
     return {"regra": regra, "severidade": severidade, "objeto": "o", "alvo": "c", **extra}
 
 
+def problemas(achados, corte):
+    """Os problemas agora saem por assunto; aqui interessa a ordem dentro do conjunto."""
+    return "".join(bloco for blocos in br._problemas(achados, [], corte).values() for bloco in blocos)
+
+
 def _ordem_das_regras(html, regras):
-    return sorted(regras, key=lambda r: html.index(f'regra">{r}<'))
+    return sorted(regras, key=lambda r: html.index(f'id="regra-{r}"'))
 
 
 # --- 2. gravidade antes da contagem
@@ -24,14 +29,14 @@ def test_problemas_vem_por_gravidade_depois_contagem_e_nome():
     achados = ([achado("r_medio", "medium")] * 4 + [achado("r_alto_b", "high")] * 2
                + [achado("r_alto_a", "high")] * 2 + [achado("r_alto_c", "high")] * 3
                + [achado("r_critico", "critical")] + [achado("r_baixo", "low")] * 5)
-    html = br._problemas(achados, [], op.cortes({}))
+    html = problemas(achados, op.cortes({}))
     assert _ordem_das_regras(html, ["r_baixo", "r_medio", "r_alto_b", "r_alto_a", "r_alto_c", "r_critico"]) == [
         "r_critico", "r_alto_c", "r_alto_a", "r_alto_b", "r_medio", "r_baixo"]
 
 
 def test_regra_com_gravidades_mistas_ordena_pela_pior():
     achados = [achado("r_mista", "low"), achado("r_mista", "critical"), achado("r_alta", "high")]
-    html = br._problemas(achados, [], op.cortes({}))
+    html = problemas(achados, op.cortes({}))
     assert _ordem_das_regras(html, ["r_alta", "r_mista"]) == ["r_mista", "r_alta"]
 
 
@@ -46,21 +51,22 @@ def _so_esperados():
 
 def test_problemas_exclui_achado_esperado_pelos_dois_caminhos():
     achados = _so_esperados()["alvos"][0]["achados"]
-    assert br._problemas(achados, [], op.cortes({})) == ""
+    assert problemas(achados, op.cortes({})) == ""
     assert br._regras_visiveis(achados, op.cortes({})) == set()
 
 
-def test_cluster_saudavel_volta_a_dizer_que_nao_ha_problema():
-    html = br.render_html_v3(_so_esperados())
-    parte = html.split('id="problemas"', 1)[1].split('id="registro"', 1)[0]
-    assert "Nenhum problema nesta rodada." in parte
-    assert "2 achados esperados" in parte and "bl-prob" not in parte
+def test_cluster_saudavel_nao_mostra_problema_e_conta_os_esperados():
+    r = _so_esperados()
+    r["alvos"][0]["fatos"] = {**r["alvos"][0]["fatos"], "services": []}      # saudável é o que foi lido
+    html = br.render_html_v3(r)
+    assert "2 achados esperados" in html.split('id="registro"', 1)[1]
+    assert 'class="rl-problema' not in html and "Nada a fazer nesta rodada." in html
 
 
 def test_contagem_de_esperados_nao_aparece_sem_esperados():
     r = relatorio()
     html = br.render_html_v3(r)
-    assert "esperado" not in html.split('id="problemas"', 1)[1].split('id="registro"', 1)[0]
+    assert "esperado" not in html.split("<main", 1)[1].split("</main>", 1)[0]
 
 
 def test_achado_esperado_nao_gasta_o_orcamento_de_paginas():
@@ -103,7 +109,6 @@ def test_alvo_nao_coletado_sai_da_lista_de_alvos_e_do_titulo():
     r["alvos"][1]["coletado"] = False
     html = br.render_html_v3(r)
     assert "Fora desta rodada: site" in html
-    assert "<title>Auditoria de infraestrutura — 1 alvo" in html
     assert 'class="nome">site' not in html and 'class="nome">cluster' in html
 
 

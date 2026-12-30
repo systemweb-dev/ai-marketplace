@@ -241,7 +241,7 @@ relatório mostra as 10 primeiras de cada lista e diz quantas ficaram de fora �
 fica no `report.json`.
 
 Declare o componente quando quiser corrigir o papel ou apontar a fonte. A tabela opcional `rotulos`
-dá nome legível à stack em "Saúde por sistema":
+dá nome legível à stack na parte "Sistemas":
 
 ```toml
 [alvo.rotulos]
@@ -472,12 +472,12 @@ o que você viu numa ferramenta citada é **observação**, sem gravidade e fora
 |---|---|
 | `resumo` | até 2 frases e 280 caracteres dizendo **por que** o veredito é esse. Acima disso, `build_report.py` sai com código 2 e não gera relatório: reescreva. Sem 🔴🟡🟢 |
 | `fortes` / `fracos` | só o que as medidas não dizem: o relatório já monta os pontos positivos e de atenção a partir delas, e estes itens entram depois |
-| `recomendacoes` | `{alvo, titulo, porque, comando, impacto, esforco, regra?}` — **com o comando pronto**. Com `regra`, o comando vai para o problema agrupado; sem ela, para "Outras recomendações". Nenhuma some |
+| `recomendacoes` | `{alvo, titulo, porque, comando, impacto, esforco, regra?, urgencia?, conferir?}` — **com o comando pronto**. `urgencia` é `agora` (causa falha hoje), `semana` (pode virar falha) ou `depois` (prevenção); sem ela, vale o `impacto`. `conferir` diz em uma frase como saber que funcionou. Com `regra` de um problema à vista, comando e motivo vão para o problema; sem ela, ficam no cartão. Nenhuma some |
 | `alvos[].analise` | o que aquele componente é e o que preocupa nele |
-| `ferramentas` | uma entrada por ferramenta lida: `{alvo, resumo, observacoes: [{titulo, porque, leitura}]}`. `leitura` é o número que o `explorar.py` mostrou, e só vale leitura que trouxe resposta; senão o relatório sai com código 2. Até 8 observações aparecem: as mais importantes primeiro |
+| `ferramentas` | uma entrada por ferramenta lida: `{alvo, resumo, observacoes: [{titulo, porque, leitura, ajuste?, conferir?}]}`. `ajuste` é o que o dono pode mudar na ferramenta, em uma frase, e `conferir`, como saber que funcionou: a skill indica, não configura. `leitura` é o número que o `explorar.py` mostrou, e só vale leitura que trouxe resposta; senão o relatório sai com código 2. Até 8 observações aparecem: as mais importantes primeiro |
 
 Observação com algo a fazer pode virar item de `recomendacoes`, com `alvo` igual ao nome da ferramenta e sem
-`regra`: aparece em "O que fazer primeiro" e não muda a nota. Ação de tela, sem comando de terminal: escreva o
+`regra`: aparece em "O que fazer" e não muda a nota. Ação de tela, sem comando de terminal: escreva o
 caminho do menu em `comando`.
 
 Use `dimensoes`, `fatos` e `achados` de cada alvo. O que estiver em `nao_coletado` **precisa
@@ -492,36 +492,33 @@ python3 <skill-dir>/scripts/build_report.py --dir docs/infra/<AAAA-MM-DD_HHMM> -
 ```
 
 Gera `relatorio.html` — arquivo único, A4 **paisagem**, com as fontes embutidas em base64 (o PDF é
-gerado sem rede). Cinco partes, nesta ordem:
+gerado sem rede). O HTML é uma página só, em rolagem, com menu ao lado; o PDF tem as mesmas partes em
+folhas, com o menu em todas. Cada parte abre com uma pergunta, a resposta em uma frase (escrita pelo programa,
+a partir dos dados), a situação e "O que é". Cada fato é explicado em uma parte só:
 
-1. **Capa:** nota, serviços online, tendências, veredito, seu `resumo`, "O que fazer primeiro", o que
-   mudou, certificados e uma linha do que não foi medido, por categoria e com o motivo mais comum.
-2. **Saúde por sistema:** uma linha por stack, com o nome de `rotulos` quando houver, seguida de
-   **Pontos positivos e pontos de atenção**, montados por `lib/balanco.py` a partir das medidas.
-3. **Detalhes técnicos:** blocos por papel em `scripts/lib/blocos/`: servidores, máquinas, entrada,
-   fila, banco, cache, consumo, pontos únicos de falha e busca. Papel sem bloco usa a tabela genérica.
-   Servidores host ganham o bloco **Serviços dos servidores**, com índice de problemas no topo e uma área
-   por servidor (problemas e o que fazer, estado dos serviços, informativo). Bancos mostram conexões
-   contra o limite, tamanho por banco, lentas, binlog e idade do backup; Busca mostra as coleções do
-   Qdrant. Cada problema exibido traz o primeiro passo de como resolver, com link para a seção Problemas. Sem fonte, o bloco
-   diz "não medido" com o motivo, nunca zero. Em sites, rota medida sem série de 5xx mostra "nenhum";
-   sem medida de acessos ou com a consulta de erros falhando, "sem dado".
-   Havendo ferramenta citada, o bloco **Ferramentas citadas** vem em seguida, com o seu resumo, as
-   observações e a leitura que sustenta cada uma.
-4. **Problemas:** um bloco por regra, explicado uma vez, com afetados, ação e verificação.
-5. **Registro:** riscos aceitos com vencidos em destaque e o que falta declarar.
+1. **Início:** nota, seu `resumo`, tendências, um quadro por parte, por que esta nota, pontos positivos e
+   de atenção, e o que não foi medido.
+2. **O que fazer:** as ações em três colunas (agora, esta semana, quando der). Todas as suas `recomendacoes`
+   aparecem; os problemas sem recomendação completam cada coluna até 3, e o resto vira "mais N" com link.
+3. **Sistemas:** um quadro e uma linha por stack, consumo e os problemas de serviço.
+4. **Máquinas:** uso de cada servidor, nós, problemas e os serviços dos servidores host.
+5. **Sites:** acessos, URLs, certificados e os problemas de endereço. Rota medida sem série de 5xx mostra
+   "nenhum"; sem medida de acessos ou com a consulta de erros falhando, "sem dado".
+6. **Filas e bancos:** filas, bancos, cache e busca, com os problemas deles.
+7. **Se cair:** os pontos únicos de falha.
+8. **Segurança:** todas as regras `SEC_*`.
+9. **Ferramentas:** o que você viu em cada ferramenta citada, a leitura que sustenta e o que ajustar.
+10. **Registro:** riscos aceitos, com vencidos em destaque, o que falta declarar e as partes que não se aplicam.
+
+Parte sem nada na rodada sai do menu e é citada no Registro. Parte que existe e não respondeu fica, como
+"não medido" e com o motivo, nunca zero.
 
 Redes, secrets e configs ficam só no `report.json`.
 
-**"O que fazer primeiro"** mostra até 5 itens. Suas `recomendacoes` vêm antes; as vagas restantes usam
-os problemas mais graves, com rótulo legível, gravidade e quem age derivado da categoria (Segurança,
-Infraestrutura ou Aplicação). Achado esperado ou informativo não entra.
-
-**Limite de 1 página + 20.** O corte é por contagem, antes de renderizar, igual no HTML e no PDF:
+**Limite de 21 folhas.** O corte é por contagem, antes de renderizar, igual no HTML e no PDF:
 achados baixos viram contagem, afetados ficam nos 8 primeiros, consumo em top 4, filas em 8 e sistemas
-online se juntam numa linha. O relatório avisa cada corte, e o completo fica no `report.json`. Riscos
-aceitos e o que falta declarar nunca são cortados: se só eles passarem do limite, ele cede e o
-relatório diz isso.
+online se juntam numa linha. O relatório avisa cada corte, e o completo fica no `report.json`. Nada
+além disso é cortado: se ainda assim passar do limite, ele cede e o relatório diz isso.
 
 ### 6. Informar
 

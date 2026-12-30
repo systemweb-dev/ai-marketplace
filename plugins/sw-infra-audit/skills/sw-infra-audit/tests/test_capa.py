@@ -3,7 +3,9 @@ import re
 import pytest
 
 from lib.alvos import OPCIONAIS
-from lib.capa import VEREDITOS, render_capa, saude_por_sistema
+from lib import capa
+from lib.capa import saude_por_sistema
+from tests.apoio_inicio import render_capa
 
 NOTA = {"valor": 79, "faixa": "atencao", "parcial": False, "online": 64, "base": 67,
         "teto": 79, "parcelas": {}}
@@ -18,7 +20,7 @@ def ctx():
 
 def test_capa_tem_tudo_o_que_o_spec_pede():
     html = render_capa(ctx(), NOTA, "<p>Resumo.</p>", ["bancos"])
-    for esperado in (">79<", ">64<", VEREDITOS["atencao"], "Resumo.", "Religar a fila",
+    for esperado in (">79<", "64 de 67 online", "3 serviços fora do ar", "Resumo.", "Religar a fila",
                      "2 resolvidos", "1 novo", "nota 71 → 79", "polyline", "91%", "12 dias", "Não medido", "bancos"):
         assert esperado in html
 
@@ -37,28 +39,21 @@ def test_sem_nota_a_capa_nao_engole_prioridades_nem_o_que_mudou():
 def test_o_anel_desenha_a_fracao_da_nota():
     html = render_capa({}, NOTA, "", [])
     assert 'aria-label="Nota 79 de 100"' in html and 'stroke-dasharray="228.3 289.0"' in html
-    assert "Atenção" in html and "limitada a 79" in html
+    assert "limitada a 79" in html and 'class="bl-nota bl-f-atencao"' in html   # é a faixa que pinta o arco
 
 
 def test_nota_abaixo_do_teto_nao_se_diz_limitada():
     assert "limitada" not in render_capa({}, {**NOTA, "valor": 50, "faixa": "critico", "teto": 79}, "", [])
 
 
-def test_veredito_critico_nao_afirma_uma_causa_que_a_nota_nao_garante():
-    assert VEREDITOS["critico"] == "Há falha grave que exige ação agora."
-    html = render_capa({}, {**NOTA, "valor": 40, "faixa": "critico", "teto": 59}, "", [])
-    assert "Há falha grave que exige ação agora." in html and "Há serviço fora do ar" not in html
+def test_nota_critica_nao_afirma_uma_causa_que_a_nota_nao_garante():
+    html = render_capa({}, {**NOTA, "valor": 59, "faixa": "critico", "teto": 59, "online": 67}, "", [])
+    assert "limitada a 59" in html and "fora do ar" not in html
 
 
 def test_nota_parcial_se_declara():
-    assert "(parcial)" in render_capa({}, {**NOTA, "parcial": True}, "", [])
-
-
-def test_a_barra_de_online_mostra_online_e_fora():
-    html = render_capa({}, NOTA, "", [])
-    assert '<i style="flex:64"></i><u style="flex:3"></u>' in html
-    assert "de 67 serviços online" in html
-    assert "<u " not in render_capa({}, {**NOTA, "online": 67}, "", [])
+    assert "Nota parcial" in render_capa({}, {**NOTA, "parcial": True}, "", [])
+    assert "Nota parcial" not in render_capa({}, NOTA, "", [])
 
 
 def alvo_com_fora():
@@ -67,21 +62,25 @@ def alvo_com_fora():
         {"name": "c_aceito", "replicas": "0/1"}, {"name": "d_web", "replicas": "1/1"}]}}
 
 
-def test_a_capa_nomeia_quem_esta_fora_e_respeita_o_aceite():
-    html = render_capa({"alvos": [alvo_com_fora()],
-                        "aceites": [{"alvo": "cluster", "regra": "OPS_SERVICE_STOPPED", "objeto": "c_aceito"}]},
-                       NOTA, "", [])
+def nomes(ctx):
+    """Quem está fora: hoje é a linha de apoio da parte Sistemas."""
+    return capa._nomes_da_barra(capa._nomes_por_estado(ctx))
+
+
+def test_quem_esta_fora_e_nomeado_e_o_aceite_e_respeitado():
+    html = nomes({"alvos": [alvo_com_fora()],
+                  "aceites": [{"alvo": "cluster", "regra": "OPS_SERVICE_STOPPED", "objeto": "c_aceito"}]})
     assert "Fora: a_worker, b_worker" in html and "c_aceito" not in html
 
 
 def test_endpoint_fora_do_ar_tambem_e_nomeado():
     alvo = {"nome": "site", "tipo": "http", "fatos": {"codigo": 503}}
-    assert "Fora: site" in render_capa({"alvos": [alvo], "aceites": []}, NOTA, "", [])
+    assert "Fora: site" in nomes({"alvos": [alvo], "aceites": []})
 
 
 def test_lista_de_fora_nao_estoura_a_faixa():
     servicos = [{"name": f"s{i:02}", "replicas": "0/1"} for i in range(9)]
-    html = render_capa({"alvos": [{"nome": "c", "fatos": {"services": servicos}}]}, NOTA, "", [])
+    html = nomes({"alvos": [{"nome": "c", "fatos": {"services": servicos}}]})
     assert "s04" in html and "s05" not in html and "e mais 4" in html
 
 
@@ -115,7 +114,7 @@ def test_aviso_do_historico_nao_some():
 def test_certificado_mais_perto_de_vencer_nao_fica_de_fora():
     certs = [{"nome": f"c{i}", "dias": 50 + i} for i in range(4)] + [{"nome": "urgente", "dias": 2}]
     html = render_capa({"certificados": certs}, NOTA, "", [])
-    assert html.index("urgente") < html.index("c0") and "c3" not in html and "e mais 2" in html
+    assert html.index("urgente") < html.index("c0") < html.index("c3")
 
 
 def test_certificado_vencido_e_sem_dado():
@@ -123,11 +122,11 @@ def test_certificado_vencido_e_sem_dado():
     assert "vencido" in html and "sem dado" in html and "-3 dias" not in html
 
 
-def test_prioridades_tem_nivel_e_avisam_do_excedente():
+def test_toda_recomendacao_aparece_com_o_impacto_e_quem_age():
     recs = [{"titulo": f"r{i}", "porque": "p", "impacto": "médio", "alvo": "cluster"} for i in range(7)]
     html = render_capa({"recomendacoes": recs}, NOTA, "", [])
-    assert "r4" in html and "r5" not in html and "e mais 2" in html
-    assert 'class="bl-nivel bl-nivel-warn">Médio<' in html and "cluster" in html
+    assert all(html.count(f"<h4>r{i}</h4>") == 1 for i in range(7))
+    assert html.count("cluster · impacto médio") == 7
 
 
 def test_texto_do_coletor_e_escapado():
@@ -226,7 +225,7 @@ def test_sem_servico_medido_nao_sai_tabela_vazia():
 ])
 def test_prioridade_mostra_o_nome_da_regra_e_nunca_o_id(id_, legivel):
     html = render_capa({"recomendacoes": [{"titulo": id_, "porque": f"ver {id_}", "impacto": "alto"}]}, NOTA, "", [])
-    assert f"<b>{legivel}</b>" in html and f"ver {legivel}" in html and id_ not in html
+    assert f"<h4>{legivel}</h4>" in html and f"ver {legivel}" in html and id_ not in html
 
 
 def test_id_no_meio_da_frase_tambem_sai():

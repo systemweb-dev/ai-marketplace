@@ -39,7 +39,7 @@ def test_as_partes_saem_sem_numero_de_pagina():
     """Numero de pagina exigiria segunda passada dependente de ferramenta externa — saida
     diferente por maquina, e la se vai o determinismo."""
     html = build_report.render_html_v3(_relatorio())
-    assert "Saúde por sistema" in html and "Problemas" in html and "Registro" in html
+    assert "O que fazer" in html and "Sistemas" in html and "Registro" in html
     assert "pág." not in html
 
 
@@ -80,12 +80,18 @@ def test_valor_dinamico_continua_escapado():
     assert "&lt;script&gt;" in html
 
 
+def br_sem_ancora(html):
+    """O id da regra também aparece na âncora e no link que leva até ela."""
+    return html.replace('id="regra-SEC_PORT_EXPOSED"', "").replace('href="#regra-SEC_PORT_EXPOSED"', "")
+
+
 def test_placeholder_escrito_pelo_agente_nao_injeta_secao():
     """Substituição em UMA passada: %%ACHADOS%% escrito dentro do resumo é texto, não seção."""
     r = _relatorio()
     r["resumo"] = "o agente escreveu %%ACHADOS%% aqui"
     html = build_report.render_html_v3(r)
-    assert html.replace('id="regra-SEC_PORT_EXPOSED"', "").count("SEC_PORT_EXPOSED") == 1
+    limpo = br_sem_ancora(html)
+    assert "%%ACHADOS%%" in html and limpo.count("SEC_PORT_EXPOSED") == 1
 
 
 def test_relatorio_sem_componente_nao_quebra():
@@ -122,8 +128,8 @@ def test_detalhes_seguem_a_ordem_dos_papeis_e_dizem_que_e_papel():
          "respostas": [{"pergunta": "x", "fonte": "promql:y", "valor": 1}]})
     html = build_report.render_html_v3(r)
 
-    assert html.index("Serviços web") < html.index("Maiores consumidores") < html.index("Outros sistemas"), \
-        "entrada vem antes de app, que vem antes do que não tem bloco"
+    assert html.index("Maiores consumidores") < html.index("Outros sistemas") < html.index("Serviços web"), \
+        "o que não tem bloco próprio fica em Sistemas, antes de Sites"
     assert "papel" in html.lower()
     assert "não é dependência medida" in html.lower(), \
         "a legenda precisa dizer que o agrupamento não é dependência observada"
@@ -135,7 +141,7 @@ def test_componente_calado_e_contado_e_nao_vira_cartao():
     ela é contada uma vez, em "O que falta declarar"."""
     html = build_report.render_html_v3(_com_componentes())
 
-    detalhes = html[html.index('id="detalhes-tecnicos"'):html.index('id="o-que-falta-declarar"')]
+    detalhes = html[html.index('id="sistemas"'):html.index('id="o-que-falta-declarar"')]
     assert "postgres_principal" not in detalhes, "componente sem nada a dizer não ganha cartão"
     assert "traefik" in detalhes and "api" in detalhes, "quem respondeu ou tem achado continua"
 

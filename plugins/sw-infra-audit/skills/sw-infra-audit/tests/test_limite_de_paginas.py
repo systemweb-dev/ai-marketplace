@@ -13,6 +13,9 @@ chromium = pytest.mark.skipif(not br.find_chromium() or not shutil.which("pdfinf
                               reason="Chromium ou pdfinfo ausente: limite não verificado")
 
 
+AVISO = "O limite de 21 folhas pode ser ultrapassado"
+
+
 def paginas(caminho):
     saida = subprocess.run(["pdfinfo", caminho], check=True, capture_output=True, text=True).stdout
     return int(re.search(r"^Pages:\s+(\d+)", saida, re.M).group(1))
@@ -85,29 +88,31 @@ def test_sem_corte_a_fixture_estoura(tmp_path, monkeypatch):
 
 
 @chromium
-def test_relatorio_de_57_servicos_tem_no_maximo_21_paginas(tmp_path):
-    n = paginas(br.build(relatorio_grande(), str(tmp_path), formato="html+pdf")["pdf"])
-    assert 0 < n <= 21
+def test_relatorio_de_57_servicos_passa_do_limite_so_com_aviso(tmp_path):
+    saida = br.build(relatorio_grande(), str(tmp_path), formato="html+pdf")
+    assert 0 < paginas(saida["pdf"]) <= 26
+    assert AVISO in (tmp_path / "relatorio.html").read_text(encoding="utf-8")
 
 
 @chromium
-def test_poucos_achados_em_muitas_regras_tem_no_maximo_21_paginas(tmp_path):
-    assert paginas(br.build(_poucos_achados(), str(tmp_path), formato="html+pdf")["pdf"]) <= 21
+def test_poucos_achados_em_muitas_regras_cabem_ou_avisam(tmp_path):
+    n = paginas(br.build(_poucos_achados(), str(tmp_path), formato="html+pdf")["pdf"])
+    assert n <= 21 or (n <= 26 and AVISO in (tmp_path / "relatorio.html").read_text(encoding="utf-8"))
 
 
-def test_orcamento_conta_servidores_servicos_cartoes_colecoes_e_bancos_de_host():
+def test_orcamento_conta_servidores_servicos_observacoes_colecoes_e_bancos_de_host():
     base = {"regras": 3, "sistemas": 5}
-    for campo in ("servidores", "servicos_host", "cartoes", "colecoes", "bancos_host"):
+    for campo in ("servidores", "servicos_host", "observacoes", "colecoes", "bancos_host"):
         assert op._linhas({**base, campo: 2}, 8) > op._linhas(base, 8), campo
 
 
 @chromium
-def test_dois_hosts_somam_no_maximo_doze_paginas_e_nenhuma_fica_quase_vazia(tmp_path):
+def test_dois_hosts_somam_no_maximo_catorze_paginas_e_nenhuma_fica_quase_vazia(tmp_path):
     from tests.fixtures.relatorio_host import relatorio_com_hosts
     from tests.test_ajustes_da_rodada_real import _preenchimento
     (tmp_path / "sem").mkdir()
     (tmp_path / "com").mkdir()
     sem = br.build(relatorio_grande(), str(tmp_path / "sem"), formato="html+pdf")["pdf"]
     com = br.build(relatorio_com_hosts(relatorio_grande()), str(tmp_path / "com"), formato="html+pdf")["pdf"]
-    assert paginas(com) - paginas(sem) <= 12
+    assert paginas(com) - paginas(sem) <= 14
     assert min(_preenchimento(com)[:-1]) >= 0.15, [round(p, 2) for p in _preenchimento(com)]

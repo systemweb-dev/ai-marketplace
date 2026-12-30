@@ -38,7 +38,7 @@ def test_opcao_fora_da_faixa_para_com_codigo_2(tmp_path, flag, valor):
 
 
 def test_relatorio_sem_opcoes_continua_montando():
-    assert "bl-capa" in br.render_html_v3(relatorio_grande())
+    assert 'id="inicio"' in br.render_html_v3(relatorio_grande())
 
 
 def test_rotulo_diz_as_horas_lidas():

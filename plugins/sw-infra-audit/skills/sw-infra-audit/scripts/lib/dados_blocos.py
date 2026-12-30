@@ -185,7 +185,6 @@ def _urls(alvos):
             "janelas": [m["janelas"] for m in medidas]}
 
 
-PAPEIS_EM_BLOCO_PROPRIO = {"banco", "busca", "maquina"}
 _DESCOBERTO = "descoberto e não declarado"
 
 
@@ -196,30 +195,15 @@ def _motivo(comp, pergunta):
     return None
 
 
-def _problemas_de(alvo, nome):
-    """Só no host: o cartão no bloco é para o que a auditoria do servidor achou."""
-    if alvo.get("tipo") != "host":
-        return []
-    from lib.cartao import cobrados
-    return [a for a in cobrados(alvo.get("achados") or []) if (a.get("componente") or alvo.get("nome")) == nome]
-
-
-def _com_problemas(alvo, comp, item):
-    problemas = _problemas_de(alvo, comp.get("nome"))
-    if problemas:
-        item["problemas"] = problemas
-
-
 def _do_banco(alvo, comp, item):
     from lib.limites_produto import BACKUP_MAX_DIAS_PADRAO
     if item.get("backup") is not None:
         item["backup_max"] = comp.get("backup_max_dias") or BACKUP_MAX_DIAS_PADRAO
-    _com_problemas(alvo, comp, item)
 
 
 def _busca(alvos):
     itens = [{"nome": c.get("nome"), "alvo": a.get("nome"), "colecoes": _resposta(c, "busca.colecoes"),
-              "motivo": _motivo(c, "busca.colecoes"), "problemas": _problemas_de(a, c.get("nome"))}
+              "motivo": _motivo(c, "busca.colecoes")}
              for a in alvos if a.get("tipo") == "host" for c in _componentes("busca", [a])]
     return {"itens": itens} if itens else {"motivo": SEM_FONTE}
 
@@ -233,22 +217,17 @@ def _servico(alvo, comp):
 
 
 def _servidores(alvos):
-    from lib.cartao import cobrados
     itens = []
     for alvo in alvos:
         if alvo.get("tipo") != "host" or alvo.get("coletado") is False:
             continue
         fatos = alvo.get("fatos") or {}
-        papeis = {c.get("nome"): c.get("papel") for c in alvo.get("componentes") or []}
-        todos = cobrados(alvo.get("achados") or [])
         motivos = [str(n.get("motivo") or n.get("reason") or "") for n in alvo.get("nao_coletado") or []]
         itens.append({
             "nome": alvo.get("nome"), "sistema": fatos.get("sistema"), "kernel": fatos.get("kernel"),
             "acesso": fatos.get("acesso"),
             "servicos": [_servico(alvo, c) for c in alvo.get("componentes") or [] if c.get("papel") != "maquina"],
-            "problemas": [a for a in todos
-                          if papeis.get(a.get("componente") or alvo.get("nome")) not in PAPEIS_EM_BLOCO_PROPRIO],
-            "todos": todos, "descobertos": fatos.get("descobertos") or [],
+            "descobertos": fatos.get("descobertos") or [],
             "nao_medido": [m for m in motivos if m and not m.startswith(_DESCOBERTO)]})
     return {"itens": itens} if itens else {}
 
@@ -271,7 +250,7 @@ ADAPTADORES = {
     "maquinas": _simples("maquina", {"cpu": "maquina.cpu", "memoria": "maquina.memoria",
                                      "disco": "maquina.disco", "dias": "maquina.disco_dias",
                                      "carga": "maquina.carga", "boot": "maquina.desde_o_boot"},
-                        ajustar=_com_problemas, manter_sem_medida=True),
+                        manter_sem_medida=True),
     "consumo": _simples("app", {"cpu": "app.cpu", "memoria": "app.memoria"}),
 }
 
@@ -321,7 +300,8 @@ def _maquinas_medidas(alvo):
     """Todos os nós com CPU e memória: um nó sem medida mantém o aviso verdadeiro."""
     medidas = [c for c in _componentes("maquina", [alvo])
                if _resposta(c, "maquina.cpu") is not None and _resposta(c, "maquina.memoria") is not None]
-    return bool(medidas) and len(medidas) >= len((alvo.get("fatos") or {}).get("nodes") or [])
+    nos = (alvo.get("fatos") or {}).get("nodes")
+    return bool(medidas) and len(medidas) >= (len(nos) if isinstance(nos, list) else 0)
 
 
 def nao_coletado_vigente(alvo):

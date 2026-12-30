@@ -1,6 +1,6 @@
 """Corte por contagem: determinístico, igual no HTML e no PDF, sem depender de Chromium."""
-LINHAS_POR_PAGINA = 26
-ORCAMENTO = 20 * LINHAS_POR_PAGINA
+LINHAS_POR_PAGINA = 20
+ORCAMENTO = 21 * LINHAS_POR_PAGINA
 FILAS_MAX = 8
 SEM_CORTE = {"baixos_em_contagem": False, "afetados_max": 40, "consumo_max": 10, "filas_max": None,
              "juntar_online": False, "urls_geral": 15, "urls_por_site": 3, "urls_sites": 5,
@@ -9,14 +9,14 @@ URLS_NO_CORTE = {"urls_geral": 15, "urls_por_site": 2, "urls_sites": 3, "urls_de
 
 
 def _linhas(c, afetados):
-    """Calibrado no PDF de uma rodada real: 26 linhas por página, e cada peso é o que o item ocupa."""
+    """Calibrado nas duas rodadas grandes de teste: 20 linhas por folha, e cada peso é o que o item ocupa."""
     filas = min(c.get("filas", 0), FILAS_MAX)
     consumo = min(c.get("consumo", 0), SEM_CORTE["consumo_max"])
     return (c.get("regras", 0) * (22 + afetados // 6) + 2 * c.get("sistemas", 0) + 60
             + 5 * filas + 2 * consumo + 6 * c.get("recomendacoes", 0) + 5 * c.get("pontos_de_falha", 0)
             + 2 * c.get("nos", 0) + 3 * c.get("aceites", 0) + c.get("pendencias", 0)
             + c.get("urls", 0)
-            + 40 * c.get("servidores", 0) + 10 * c.get("servicos_host", 0) + 13 * c.get("cartoes", 0)
+            + 40 * c.get("servidores", 0) + 10 * c.get("servicos_host", 0) + 5 * c.get("observacoes", 0)
             + 2 * min(c.get("colecoes", 0), 8) + 6 * c.get("bancos_host", 0))
 
 
@@ -70,6 +70,6 @@ def cortes(c):
     if c.get("sistemas", 0) > 12:
         r["juntar_online"] = True
         r["avisos"].append("Sistemas online foram agrupados em uma linha.")
-    if 3 * c.get("aceites", 0) + c.get("pendencias", 0) > ORCAMENTO / 2:
-        r["avisos"].append("O limite de 20 páginas foi ultrapassado para manter riscos aceitos e pendências.")
+    if _linhas(c, 8) > ORCAMENTO:
+        r["avisos"].append("O limite de 21 folhas pode ser ultrapassado: o relatório não corta mais do que isto.")
     return r

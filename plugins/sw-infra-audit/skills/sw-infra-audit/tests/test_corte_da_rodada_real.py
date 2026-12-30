@@ -98,37 +98,6 @@ def test_componente_sem_papel_provado_nunca_e_cortado():
 
 
 # --- 3. recomendações
-def _rec(titulo, comando=None, **extra):
-    return {"titulo": titulo, "porque": f"motivo de {titulo}", "comando": comando, **extra}
-
-
-def _recs(n):
-    return [_rec(f"rec-{i}", f"cmd --opcao {i}", esforco="baixo") for i in range(n)]
-
-
-def test_recomendacao_da_capa_fica_so_com_o_comando():
-    html = br._outras_recomendacoes(_recs(1), set())
-    assert "cmd --opcao 0" in html and "Prioridade 1 · esforço baixo" in html
-    assert "rec-0" not in html
-
-
-def test_comando_que_ja_esta_no_problema_agrupado_some_da_lista():
-    assert br._outras_recomendacoes(_recs(1), set(), "<pre>cmd   --opcao\n0</pre>") == ""
-    assert br._outras_recomendacoes(_recs(1), set(), "<p>use <code>cmd --opcao 0</code></p>") == ""
-
-
-def test_comando_parecido_nao_conta_como_repetido():
-    assert "cmd --opcao 0" in br._outras_recomendacoes(_recs(1), set(), "<pre>cmd --opcao 0 --forca</pre>")
-
-
-def test_comando_com_caracter_escapado_no_problema_conta_como_repetido():
-    recs = [_rec("r", "a && b")]
-    assert br._outras_recomendacoes(recs, set(), "<pre>a &amp;&amp; b</pre>") == ""
-
-
-def test_fora_da_capa_a_recomendacao_continua_inteira_e_mesmo_com_comando_repetido():
-    html = br._outras_recomendacoes(_recs(6), set(), "<pre>cmd --opcao 5</pre>")
-    assert "rec-5" in html and "motivo de rec-5" in html and '<span class="o n">6</span>' in html
 
 
 def test_nenhuma_recomendacao_desaparece_do_documento():
@@ -137,15 +106,3 @@ def test_nenhuma_recomendacao_desaparece_do_documento():
     for rec in r["recomendacoes"]:
         assert rec["titulo"] in html, rec["titulo"]
         assert rec["comando"] in html, rec["comando"]
-
-
-def test_titulo_da_capa_aparece_uma_vez_so():
-    r = relatorio_grande()
-    html = br.render_html_v3(r)
-    assert all(html.count(rec["titulo"]) == 1 for rec in r["recomendacoes"])
-    assert html.count("Prioridade 1 ·") == 1
-
-
-def test_comando_escapado_na_linha_curta():
-    assert "<script>" not in br._outras_recomendacoes([_rec("r", "echo '<script>'", esforco="<u>")], set())
-    assert "<u>" not in br._outras_recomendacoes([_rec("r", "x", esforco="<u>")], set())

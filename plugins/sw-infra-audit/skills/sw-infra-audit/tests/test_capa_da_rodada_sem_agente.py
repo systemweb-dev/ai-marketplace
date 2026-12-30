@@ -4,7 +4,7 @@ import pytest
 import build_report as br
 from lib.adaptadores import promql
 from lib.blocos import render_bloco
-from lib.capa import render_capa
+from tests.apoio_inicio import render_capa
 from lib.coletores.docker import USO_POR_NO
 from lib.dados_blocos import nao_coletado_vigente
 from lib.regras import REGRAS
@@ -25,27 +25,25 @@ def _capa(achados, recomendacoes=()):
 
 
 def _itens(html):
-    return html.split('class="bl-prio"', 1)[1].split("</ol>", 1)[0].split("<li>")[1:]
+    return [item.split("</li>", 1)[0] for item in html.split('<li class="rl-cartao"')[1:]]
 
 
 # --- 1. prioridades sem recomendação
-def test_sem_recomendacao_a_capa_usa_os_problemas_mais_graves():
+def test_sem_recomendacao_entram_os_problemas_mais_graves():
     html = _capa([_achado("OPS_NO_LIMITS", "low"), _achado("SEC_USER_ROOT", "medium", "a"),
                   _achado("SEC_USER_ROOT", "medium", "b"), _achado("OPS_NODE_DOWN", "high")])
     primeiro, segundo, terceiro = _itens(html)
-    assert "Nó fora do ar" in primeiro and "bl-nivel-crit" in primeiro and ">Alto<" in primeiro
-    assert ">Infraestrutura<" in primeiro and "1 ocorrência." in primeiro
-    assert "Roda como root" in segundo and ">Médio<" in segundo and ">Segurança<" in segundo
-    assert "2 ocorrências." in segundo and "SEC_USER_ROOT" not in html
-    assert "Sem limite de CPU/memória" in terceiro and ">Baixo<" in terceiro
+    assert "Nó fora do ar" in primeiro and "Infraestrutura · impacto alto" in primeiro
+    assert "Roda como root" in segundo and "Segurança · impacto médio" in segundo and "SEC_USER_ROOT" not in html
+    assert "Sem limite de CPU/memória" in terceiro and "impacto baixo" in terceiro
 
 
-def test_mesma_gravidade_vem_quem_mais_ocorre_e_para_em_cinco():
+def test_mesma_gravidade_vem_quem_mais_ocorre_e_o_resto_e_contado():
     regras = ("OPS_NO_LIMITS", "OPS_NO_HEALTHCHECK", "OPS_ENGINE_DRIFT", "OPS_NODE_DRAIN",
               "OPS_TLS_EXPIRED", "OPS_TASK_FAILING")
     achados = [_achado(r, "low") for r in regras] + [_achado("OPS_ENGINE_DRIFT", "low", "b")]
-    itens = _itens(_capa(achados))
-    assert len(itens) == 5 and "Versões de engine divergentes" in itens[0]
+    html = _capa(achados)
+    assert len(_itens(html)) == 3 and "Versões de engine divergentes" in _itens(html)[0] and "mais 3:" in html
 
 
 def test_recomendacao_vem_antes_e_o_problema_completa_as_vagas():

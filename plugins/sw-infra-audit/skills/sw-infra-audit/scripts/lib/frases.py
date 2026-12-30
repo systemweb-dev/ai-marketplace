@@ -1,0 +1,127 @@
+"""A frase grande e o estado de cada parte, escritos pelos dados: nunca contradizem o número ao lado."""
+from lib.html_comum import inteiro, percentual, plural
+
+EXTENSO = ("nenhuma", "uma", "duas", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez")
+ESTADOS = {"agir": "Agir agora", "atencao": "Atenção", "ok": "Tudo certo", "sem_medida": "Não medido"}
+USO_DE_ATENCAO, USO_ALTO = 70, 85
+
+
+def extenso(n):
+    return EXTENSO[n] if n < len(EXTENSO) else inteiro(n)
+
+
+def estado(urgencias, fora=False, alerta=False, medida=True):
+    """Vale a primeira que casar. `urgencias` são as das ações da parte."""
+    if fora or "agora" in urgencias:
+        return "agir"
+    if alerta or urgencias:
+        return "atencao"
+    return "ok" if medida else "sem_medida"
+
+
+def inicio(nota, agora, parcial=False):
+    if not nota:
+        return "Sem nota nesta rodada."
+    parciais = (nota.get("limites") or {}).get("parciais", 0)
+    fora = nota["base"] - nota["online"] - parciais
+    if fora:
+        comeco = plural(fora, "serviço fora do ar", "serviços fora do ar")
+    elif parciais:
+        comeco = "Quase tudo no ar"
+    else:
+        comeco = "Tudo no ar no que foi lido" if parcial else "Tudo no ar"
+    if agora:
+        return f"{comeco}, com {extenso(agora)} {'coisa' if agora == 1 else 'coisas'} para fazer agora."
+    return f"{comeco}, com alertas para acompanhar." if nota.get("com_alerta") else f"{comeco}."
+
+
+def fazer(agora, resto, parcial=False):
+    if not agora and not resto:
+        return "Nada a fazer no que foi lido." if parcial else "Nada a fazer nesta rodada."
+    if not agora:
+        return "Nada urgente. O resto pode esperar."
+    comeco = f"{extenso(agora).capitalize()} {'coisa' if agora == 1 else 'coisas'} agora."
+    return f"{comeco} O resto pode esperar." if resto else comeco
+
+
+def sistemas(conta, parcial=False):
+    if not sum(conta.values()):
+        return "Nenhum sistema foi medido."
+    if conta.get("crit"):
+        return f"{plural(conta['crit'], 'sistema está', 'sistemas estão')} fora do ar."
+    if conta.get("warn"):
+        return f"Quase tudo. {plural(conta['warn'], 'sistema pede', 'sistemas pedem')} atenção."
+    return "No que foi lido, todos no ar." if parcial else "Sim. Todos no ar."
+
+
+def maquinas(itens, fora=0):
+    if fora:
+        return f"{plural(fora, 'máquina está', 'máquinas estão')} fora do ar."
+    medidas = [(i.get(campo), rotulo, i.get("nome")) for i in itens
+               for campo, rotulo in (("memoria", "da memória"), ("disco", "do disco"), ("cpu", "da CPU"))
+               if i.get(campo) is not None]
+    if not medidas:
+        return "O uso das máquinas não foi medido."
+    cheias = {nome for uso, _, nome in medidas if uso >= USO_ALTO}
+    uso, rotulo, nome = max(medidas, key=lambda m: m[0])
+    if len(cheias) == 1:
+        return f"Uma: {nome}, em {percentual(uso)} {rotulo}."
+    if cheias:
+        return f"{extenso(len(cheias)).capitalize()}. A pior é {nome}, em {percentual(uso)} {rotulo}."
+    if uso >= USO_DE_ATENCAO:
+        return f"Nenhuma cheia. A maior é {nome}, em {percentual(uso)} {rotulo}."
+    sem_medida = len(itens) - len({nome for _, _, nome in medidas})
+    if sem_medida:
+        return f"Nenhuma das medidas. {plural(sem_medida, 'não foi medida', 'não foram medidas')}."
+    return "Nenhuma. Todas têm folga."
+
+
+def sites(certo, vencendo, fora, urls=0):
+    if fora:
+        return f"{plural(fora, 'endereço está', 'endereços estão')} fora do ar."
+    if vencendo:
+        return f"{plural(vencendo, 'certificado vence', 'certificados vencem')} em breve."
+    if certo is not None:
+        return f"{percentual(certo)} dos acessos dão certo."
+    return f"{plural(urls, 'URL medida', 'URLs medidas')}." if urls else "Os acessos não foram medidos."
+
+
+def dados(paradas, fora_do_limite, filas, servicos):
+    if paradas:
+        return f"{plural(paradas, 'fila está parada', 'filas estão paradas')}."
+    if fora_do_limite:
+        return f"{plural(fora_do_limite, 'medida fora do limite', 'medidas fora do limite')}."
+    if filas:
+        return "As filas estão andando."
+    return (f"{plural(servicos, 'serviço de dados medido', 'serviços de dados medidos')}." if servicos
+            else "Filas e bancos não foram medidos.")
+
+
+def cair(itens, mediu, parcial=False):
+    if not mediu:
+        return "Os pontos de falha não foram medidos."
+    if itens:
+        return f"{plural(len(itens), 'ponto derruba', 'pontos derrubam')} mais de uma coisa."
+    return "Nenhum ponto único de falha no que foi lido." if parcial else "Nenhum ponto único de falha apontado."
+
+
+def seguranca(graves, outros, mediu, parcial=False):
+    if not mediu:
+        return "A segurança não foi medida."
+    if graves:
+        return f"{plural(graves, 'falha grave', 'falhas graves')} para corrigir."
+    if outros:
+        return f"Nada grave. {plural(outros, 'cuidado', 'cuidados')} a tomar."
+    return "Nenhuma falha no que foi lido. Parte da rodada não foi lida." if parcial else "Nenhuma falha encontrada."
+
+
+def ferramentas(ajustes, lidas):
+    if not lidas:
+        return "Nenhuma ferramenta respondeu."
+    return f"{plural(ajustes, 'ajuste sugerido', 'ajustes sugeridos')}." if ajustes else "Nada a ajustar."
+
+
+def registro(aceites, vencidos):
+    if vencidos:
+        return f"{plural(vencidos, 'risco aceito venceu', 'riscos aceitos venceram')}."
+    return f"{plural(aceites, 'risco aceito', 'riscos aceitos')} por você." if aceites else "Nenhum risco aceito."

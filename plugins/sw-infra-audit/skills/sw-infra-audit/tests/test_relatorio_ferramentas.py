@@ -29,7 +29,7 @@ def gerar(pasta, alvos, ferramentas=None, trilha=None):
 
 
 def bloco(html):
-    achado = re.search(r'<section class="bl-parte" id="ferramentas-citadas">.*?(?=<section class="bl-parte")', html, re.S)
+    achado = re.search(r'<section class="pt" id="ferramentas">.*?(?=<section class="pt")', html, re.S)
     return achado.group(0) if achado else ""
 
 
@@ -48,6 +48,14 @@ def test_mostra_resumo_observacoes_e_de_onde_veio(tmp_path):
         assert trecho in parte
 
 
+def test_como_conferir_aparece_mesmo_sem_ajuste(tmp_path):
+    _, html = gerar(tmp_path / "r", [SITE, GRAFANA],
+                    [{"alvo": "grafana", "resumo": "x", "observacoes": [observacao(1, conferir="veja o painel de filas")]}],
+                    {"leituras": LEITURAS, "motivo": None})
+
+    assert "veja o painel de filas" in bloco(html) and "O que ajustar" not in bloco(html)
+
+
 def test_so_as_oito_primeiras_observacoes(tmp_path):
     _, html = gerar(tmp_path / "r", [SITE, GRAFANA],
                     [{"alvo": "grafana", "resumo": "x", "observacoes": [observacao(n) for n in range(1, 11)]}],
@@ -64,7 +72,7 @@ def test_so_as_oito_primeiras_observacoes(tmp_path):
 def test_sem_leitura_boa_diz_sem_dados_e_o_motivo(tmp_path, trilha, motivo):
     _, html = gerar(tmp_path / "r", [SITE, GRAFANA], trilha=trilha)
 
-    assert "sem dados" in bloco(html) and motivo in bloco(html)
+    assert "Não medido" in bloco(html) and motivo in bloco(html)
 
 
 @pytest.mark.parametrize("ferramentas", [
@@ -104,11 +112,15 @@ def test_texto_vindo_da_ferramenta_nao_vira_html_nem_vaza_senha(tmp_path):
     assert "<script>x" not in html and "v4l0r-plantado" not in html and "/<b>a" not in html
 
 
-def test_sem_ferramenta_o_relatorio_nao_muda(tmp_path):
-    """Com ferramenta, só o bloco dela e o nome dela entre os alvos da rodada podem ser diferentes."""
-    _, sem = gerar(tmp_path / "sem", [SITE])
-    _, com = gerar(tmp_path / "com", [SITE, GRAFANA])
+def _partes(html):
+    corpo = html.split("<main", 1)[1].split("</main>", 1)[0]
+    return dict(re.findall(r'<section class="pt" id="(\w+)">(.*?)(?=<section class="pt"|$)', corpo, re.S))
 
-    resto = com.replace(bloco(com), "").replace("2 alvos", "1 alvo").replace("site, grafana", "site")
-    assert bloco(sem) == "" and bloco(com) != ""
-    assert resto.replace('<span class="nome">grafana · https://grafana.exemplo.test</span>', "") == sem
+
+def test_ferramenta_so_acrescenta_a_parte_dela(tmp_path):
+    """Os assuntos não mudam: só o Início (quadro novo) e o Registro (lista de alvos) falam dela."""
+    sem = _partes(gerar(tmp_path / "sem", [SITE])[1])
+    com = _partes(gerar(tmp_path / "com", [SITE, GRAFANA])[1])
+
+    assert set(com) - set(sem) == {"ferramentas"} and "nenhuma ferramenta citada" in sem["registro"]
+    assert {p for p in sem if sem[p] != com[p]} == {"inicio", "registro"}

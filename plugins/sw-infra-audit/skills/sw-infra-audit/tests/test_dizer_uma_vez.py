@@ -103,6 +103,26 @@ def test_o_motivo_com_mais_componentes_vem_primeiro():
     assert html.index("comum") < html.index("raro")
 
 
+def test_perguntas_com_os_mesmos_componentes_dividem_uma_lista_de_nomes():
+    html = br._mudos_por_motivo([_mudo(c, p, "sem exporter") for c in ("api", "web") for p in ("app.cpu", "app.memoria")]
+                                + [_mudo("api", "app.uptime", "sem exporter")])
+
+    assert "app.cpu · app.memoria" in html and "5 perguntas" in html
+    assert html.count(">web<") == 1 and html.count(">api<") == 2     # a de `app.uptime` é outra lista
+
+
+def test_aviso_de_pergunta_sem_resposta_sai_uma_vez_para_todos_os_alvos():
+    def alvo(nome, pct, componente):
+        return {"nome": nome, "coletado": True, "cobertura": {"pct": pct, "mudos": [_mudo(componente, "banco.uso", "sem fonte")]}}
+
+    html = br._pendencias_novo([alvo("um", 50, "mariadb"), alvo("dois", 80, "mariadb"), alvo("tres", 90, "redis")])
+
+    assert html.count("Estas perguntas a skill sabe fazer") == 1 and "3 perguntas sem resposta" in html
+    assert "um 50% · dois 80% · tres 90%" in html
+    # o mesmo nome em dois servidores precisa dizer de qual é
+    assert all(f">{nome}<" in html for nome in ("mariadb (um)", "mariadb (dois)", "redis"))
+
+
 def test_respostas_do_cartao_dizem_o_motivo_uma_vez():
     """Três perguntas descartadas pela mesma razão imprimiam o mesmo parágrafo três vezes
     dentro do MESMO cartão."""
@@ -180,7 +200,7 @@ def _relatorio_sem_achado_critico():
 def test_as_recomendacoes_aparecem_mesmo_sem_nada_para_agir_hoje():
     html = br.render_html_v3(_relatorio_sem_achado_critico())
 
-    assert 'id="problemas"' in html      # a parte continua no relatório
+    assert 'id="fazer"' in html      # a parte continua no relatório
     assert "O que fazer primeiro" in html
     assert "Subir segunda réplica do Traefik" in html
 
@@ -188,8 +208,8 @@ def test_as_recomendacoes_aparecem_mesmo_sem_nada_para_agir_hoje():
 def test_as_partes_que_a_capa_promete_tem_ancora():
     html = br.render_html_v3(_relatorio_sem_achado_critico())
 
-    assert 'id="saude-por-sistema"' in html
-    assert 'id="riscos-aceitos"' in html
+    assert 'id="sistemas"' in html
+    assert "Riscos aceitos" in html.split('id="registro"', 1)[1]
 
 
 def test_alvo_nao_confirmado_aparece_com_o_nome_dele():
@@ -206,8 +226,9 @@ def test_alvo_nao_confirmado_aparece_com_o_nome_dele():
 def test_cada_parte_tem_o_mesmo_cabecalho():
     html = br.render_html_v3(_relatorio_sem_achado_critico())
 
-    assert re.findall(r'<section class="bl-parte" id="([^"]+)"', html) == [
-        "saude-por-sistema", "detalhes-tecnicos", "problemas", "registro"]
+    partes = re.findall(r'<section class="pt" id="[^"]+">', html)
+    assert len(partes) >= 5
+    assert len(re.findall(r'<section class="pt" id="[^"]+"><header class="pt-f', html)) == len(partes)
 
 
 def test_a_decisao_vem_antes_da_medida():

@@ -1,12 +1,11 @@
-"""Um bloco para os servidores host: o índice de problemas no topo, e uma área por servidor com os
-grupos "Problemas e o que fazer", "Estado dos serviços" e "Informativo", nesta ordem.
+"""Um bloco para os servidores host: uma área por servidor, com "Estado dos serviços" e "Informativo".
 
-A máquina do servidor (disco, memória, carga) fica no bloco Máquinas, e o banco e a busca nos blocos
-deles: aqui entram só os problemas de quem não tem bloco próprio.
+A máquina do servidor (disco, memória, carga) fica no bloco Máquinas, o banco e a busca nos blocos
+deles, e o problema na parte do assunto, uma vez.
 """
 import re
 
-from lib import cartao, graficos
+from lib import graficos
 from lib.blocos import bloco
 from lib.html_comum import SEM_DADO, _e, inteiro, medido, painel, plural, tamanho
 from lib.limites_produto import LIMITE_DE_REINICIOS
@@ -17,7 +16,7 @@ def _ic(nome, classe="ic"):
 
 
 def _grupo(titulo, corpo):
-    return f'<div class="grp"><h5>{_e(titulo)}</h5>{corpo}</div>'
+    return f'<div class="grp" data-divide><h5>{_e(titulo)}</h5>{corpo}</div>'
 
 
 def _dias(d):
@@ -77,16 +76,13 @@ def _area(s):
     linhas = "".join(f"<dt>{r}</dt><dd>{_e(v)}</dd>" for r, v in meta if v)
     ident = "srv-" + re.sub(r"[^a-z0-9]+", "-", str(s["nome"]).lower()).strip("-")
     grupos = ""
-    if s["problemas"]:
-        grupos += _grupo("Problemas e o que fazer",
-                         '<div class="fxs">' + "".join(cartao.cartao(a) for a in s["problemas"]) + "</div>")
     if s["servicos"]:
         grupos += _grupo("Estado dos serviços",
-                         f'<div class="svcs">{"".join(_servico(sv) for sv in s["servicos"])}</div>{_memoria(s)}')
+                         f'<div class="svcs" data-divide>{"".join(_servico(sv) for sv in s["servicos"])}</div>{_memoria(s)}')
     informativo = _informativo(s)
     if informativo:
         grupos += _grupo("Informativo", f'<div class="infs">{informativo}</div>')
-    return (f'<div class="srv"><header class="srv-h"><h4 id="{ident}">{_e(s["nome"])}</h4>'
+    return (f'<div class="srv" data-divide><header class="srv-h" data-cabeca><h4 id="{ident}">{_e(s["nome"])}</h4>'
             f'<dl class="srv-meta">{linhas}</dl></header>{grupos}</div>')
 
 
@@ -95,12 +91,6 @@ def render(dados):
     itens = dados.get("itens")
     if not itens:
         return ""
-    todos = [a for s in itens for a in s["todos"]]
-    if todos:
-        topo = (f'<div class="sv-topo"><h4>{plural(len(todos), "problema", "problemas")} nos servidores</h4>'
-                f'{cartao.indice(todos)}</div>')
-    else:
-        topo = '<p class="sv-topo bl-mini">Nenhum problema nos servidores.</p>'
     servicos = sum(len(s["servicos"]) for s in itens)
     resumo = f'{plural(len(itens), "servidor", "servidores")} · {plural(servicos, "serviço", "serviços")}'
-    return painel("Serviços dos servidores", resumo, topo + "".join(_area(s) for s in itens), cheio=True)
+    return painel("Serviços dos servidores", resumo, "".join(_area(s) for s in itens), cheio=True)

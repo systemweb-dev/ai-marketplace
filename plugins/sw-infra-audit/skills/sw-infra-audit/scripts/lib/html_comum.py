@@ -11,7 +11,7 @@ def nao_medido(motivo):
 
 def painel(titulo, resumo, corpo, cheio=False):
     classe = "bl-pn bl-cheio" if cheio else "bl-pn"
-    return (f'<section class="{classe}"><header><h3>{_e(titulo)}</h3>'
+    return (f'<section class="{classe}" data-divide><header data-cabeca><h3>{_e(titulo)}</h3>'
             f'<span>{_e(resumo)}</span></header>{corpo}</section>')
 
 

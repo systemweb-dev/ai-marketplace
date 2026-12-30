@@ -1,4 +1,7 @@
+import re
+
 import build_report as br
+from tests.fixtures.relatorio_grande import relatorio_grande
 from tests.test_build_report_v3 import relatorio
 
 
@@ -9,16 +12,16 @@ def dados():
     return r
 
 
-def test_as_cinco_partes_aparecem_na_ordem():
+def test_as_partes_aparecem_na_ordem():
     html = br.render_html_v3(dados())
-    ids = ["bl-capa", "saude-por-sistema", "detalhes-tecnicos", "problemas", "registro"]
-    posicoes = [html.index(f'id="{i}"') for i in ids]
+    ids = ["inicio", "fazer", "sistemas", "maquinas", "sites", "cair", "seguranca", "registro"]
+    posicoes = [html.index(f'<section class="pt" id="{i}"') for i in ids]
     assert posicoes == sorted(posicoes)
 
 
 def test_seccoes_antigas_sairam():
     html = br.render_html_v3(dados())
-    for fora in ("Agir agora", "Redes, secrets e configs", "Instrumentos", "Topologia"):
+    for fora in ("Detalhes técnicos", "Redes, secrets e configs", "Instrumentos", "Topologia"):
         assert fora not in html
 
 
@@ -27,7 +30,7 @@ def test_toda_recomendacao_aparece_mesmo_sem_regra_correspondente():
     r["recomendacoes"] = [{"alvo": "cluster", "titulo": "Sem regra", "comando": "ls"},
                           {"alvo": "cluster", "titulo": "Com regra", "regra": "spof", "comando": "pwd"}]
     html = br.render_html_v3(r)
-    assert "Sem regra" in html and "Outras recomendações" in html and "pwd" in html
+    assert "Sem regra" in html and "<pre>ls</pre>" in html and "pwd" in html
 
 
 def test_alvo_fora_da_rodada_vira_uma_linha_com_os_nomes():
@@ -42,10 +45,9 @@ def test_riscos_aceitos_e_o_que_falta_declarar_ficam():
     assert "Riscos aceitos" in html and "O que falta declarar" in html
 
 
-def test_pontos_ficam_depois_da_saude_e_antes_dos_detalhes():
-    html = br.render_html_v3(dados())
-    assert html.index('id="saude-por-sistema"') < html.index("TLS em dia") < html.index('id="detalhes-tecnicos"')
-    assert html.index("Traefik sem redundância") < html.index('id="detalhes-tecnicos"')
+def test_pontos_ficam_no_inicio():
+    inicio = br.render_html_v3(dados()).split('id="inicio"', 1)[1].split('id="fazer"', 1)[0]
+    assert "TLS em dia" in inicio and "Traefik sem redundância" in inicio
 
 
 def test_fortes_e_fracos_escapam_html_e_traduzem_id_de_regra():
@@ -55,11 +57,12 @@ def test_fortes_e_fracos_escapam_html_e_traduzem_id_de_regra():
     assert "&lt;b&gt;solto&lt;/b&gt;" in html and "Ver SEC_USER_ROOT" not in html
 
 
-def test_painel_duplo_agrupa_banco_cache_consumo_e_falhas():
-    html = br.render_html_v3(dados())
-    par = html[html.index('<div class="bl-par">'):]
-    assert par.index("Bancos de dados") < par.index("Cache") < par.index("Maiores consumidores") \
-        < par.index("Pontos únicos de falha")
+def test_cada_bloco_sai_uma_vez_e_na_parte_do_assunto():
+    html = br.render_html_v3(relatorio_grande())
+    partes = dict(re.findall(r'<section class="pt" id="(\w+)">(.*?)(?=<section class="pt"|</main>)', html, re.S))
+    for titulo, parte in (("Maiores consumidores", "sistemas"), ("Máquinas", "maquinas"), ("URLs mais acessadas", "sites"),
+                          ("Filas", "dados"), ("Pontos únicos de falha", "cair")):
+        assert [p for p in partes if f"<h3>{titulo}</h3>" in partes[p]] == [parte], titulo
 
 
 def test_medidas_por_stack_somam_cpu_e_memoria_e_o_que_falta_fica_de_fora():
@@ -93,7 +96,8 @@ def test_memoria_em_bytes_nao_vira_percentual_na_saude():
 def test_regra_com_achado_alto_nao_some_na_contagem_dos_baixos():
     corte = dict(br_op().SEM_CORTE, baixos_em_contagem=True)
     achados = [{"regra": "x", "severidade": "low", "objeto": "a"}, {"regra": "x", "severidade": "high", "objeto": "b"}]
-    assert br._regras_visiveis(achados, corte) == {"x"} and "bl-prob" in br._problemas(achados, [], corte)
+    problemas = "".join(b for blocos in br._problemas(achados, [], corte).values() for b in blocos)
+    assert br._regras_visiveis(achados, corte) == {"x"} and 'id="regra-x"' in problemas
 
 
 def br_op():

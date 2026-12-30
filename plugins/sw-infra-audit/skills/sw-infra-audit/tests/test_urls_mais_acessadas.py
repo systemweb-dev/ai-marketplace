@@ -15,6 +15,7 @@ import collect
 from lib import agregacao_urls as au
 from lib import alvos as alvos_mod
 from lib import catalogo_logs, cobertura, http_get, orcamento_paginas as op
+from lib import report as report_mod
 from lib.adaptadores import REGISTRO, logql, todos
 from lib.blocos import render_bloco
 from lib.dados_blocos import dados_do_papel
@@ -540,10 +541,12 @@ def test_html_escapa_o_caminho():
     assert "<b>/<b>" not in html.replace("&lt;", "") and "&lt;b&gt;" in html
 
 
-def test_bloco_sai_nos_detalhes_tecnicos_depois_de_sites():
-    corte = dict(op.SEM_CORTE, filas_max=op.FILAS_MAX)
-    html = br._blocos_tecnicos(alvos_com(resposta_medida([item("a.test", "/x")])), corte)
-    assert html.index("Serviços web") < html.index("URLs mais acessadas")
+def test_bloco_sai_na_parte_sites_depois_dos_servicos_web():
+    r = {**report_mod.novo(AT), "alvos": [
+        {**report_mod.novo_alvo("a0", "docker", "context: a0"), "saude": "🟢", **alvo}
+        for alvo in alvos_com(resposta_medida([item("a.test", "/x")]))]}
+    sites = br.render_html_v3(r).split('id="sites"', 1)[1].split('<section class="pt"', 1)[0]
+    assert sites.index("Serviços web") < sites.index("URLs mais acessadas")
 
 
 # ---------------------------------------------------------------- orçamento de páginas

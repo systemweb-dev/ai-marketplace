@@ -54,7 +54,8 @@ def test_nenhuma_classe_do_v3_fica_sem_regra():
 
 def test_nenhuma_classe_dos_blocos_fica_sem_regra():
     fontes = list((LIB / "blocos").glob("*.py")) + [LIB / "html_comum.py", LIB / "capa.py",
-                                                     LIB / "graficos.py", LIB / "cartao.py"]
+                                                     LIB / "graficos.py", LIB / "cartao.py",
+                                                     LIB / "partes.py", LIB / "pagina.py"]
     css = _css()
     achadas = set()
     for p in fontes:
@@ -103,7 +104,7 @@ SEM_DADO = {"motivo": "sem exporter"}
 
 
 def _capas():
-    from lib.capa import render_capa
+    from tests.apoio_inicio import render_capa
 
     def nota(valor, faixa, **resto):
         return {"valor": valor, "faixa": faixa, "parcial": False, "online": 3, "base": 4,
@@ -157,7 +158,7 @@ def test_os_dados_de_exemplo_cobrem_todos_os_tons_e_faixas():
     emitidas = set(re.findall(r'class="([^"]*)"', _html_de_exemplo()))
     texto = " ".join(emitidas).split()
     esperadas = {f"{prefixo}-{tom}" for tom in ("ok", "warn", "crit")
-                 for prefixo in ("bl-c", "bl-fl", "bl-tag", "bl-q", "bl-imp", "bl-nivel")}
+                 for prefixo in ("bl-c", "bl-fl", "bl-tag", "bl-q", "bl-imp")}
     esperadas |= {f"bl-f-{faixa}" for faixa in ("bom", "atencao", "critico")}
     esperadas |= {"bl-sd", "bl-nm", "bl-cheio"}
 
@@ -225,7 +226,7 @@ def test_nenhuma_funcao_do_v3_fica_inalcancavel():
     chamadas = {no.func.id for no in ast.walk(arvore)
                 if isinstance(no, ast.Call) and isinstance(no.func, ast.Name)}
     # o ponto de entrada e o que o `collect`/`build` chamam de fora não precisam de chamador
-    entradas = {"render_html_v3", "montar_contexto", "build"}
+    entradas = {"render_html_v3", "montar_contexto", "build", "_gerar_pdf"}
     # Órfãs que JÁ existiam quando esta trava foi escrita (v0.16.0). Estão aqui nomeadas, e não
     # perdoadas em silêncio: cada uma tem uma irmã viva que faz a mesma coisa, e é essa
     # duplicação que arma a armadilha. Removê-las é limpeza de outro ciclo — o que esta trava

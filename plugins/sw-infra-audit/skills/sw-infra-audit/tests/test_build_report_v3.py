@@ -52,7 +52,7 @@ def test_o_que_existe_vem_antes_do_que_esta_errado(tmp_path):
 
     assert "context: ctx" in html and "exemplo.invalido" in html
     # o diagnostico comeca em Problemas; antes dele so vem o mapa do que existe
-    assert html.index('class="bl-hm">cluster') < html.index('id="problemas"'), \
+    assert html.index('class="bl-hm">cluster') < html.index('id="regra-spof"'), \
         "o mapa do que existe vem antes do diagnóstico"
 
 
@@ -63,7 +63,7 @@ def test_a_nota_unica_aparece_quando_a_rodada_a_calculou(tmp_path):
 
     html = montar(tmp_path, dados)
 
-    assert "Nota geral" in html and "Nota 79 de 100" in html
+    assert "Por que esta nota" in html and "Nota 79 de 100" in html
 
 
 def test_sem_nota_calculada_a_capa_diz_que_nao_ha_nota(tmp_path):

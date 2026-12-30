@@ -12,14 +12,10 @@ BUILD = "scripts/build_report.py"
 
 # (nome, arquivo, trecho original, trecho mutado, teste que precisa cair)
 MUTACOES = [
-    ("outras recomendações ignora o corte", BUILD,
+    ("problema visível ignora o corte", BUILD,
      "if not _so_em_contagem(itens, corte)}",
      "if True}",
-     "test_outras_recomendacoes_recebem_a_de_regra_que_o_corte_escondeu"),
-    ("outras recomendações deixa de filtrar", BUILD,
-     'if r.get("regra") in regras:',
-     "if False:",
-     "test_outras_recomendacoes_recebem_a_de_regra_que_o_corte_escondeu"),
+     "test_problema_que_o_corte_escondeu_nao_conta_como_visivel"),
     ("_comandos sem escape no comando", BUILD,
      """comando = f'<pre>{_e(r.get("comando"))}</pre>'""",
      """comando = f'<pre>{r.get("comando")}</pre>'""",

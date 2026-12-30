@@ -15,6 +15,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from collections import Counter
 
 from lib import metrics, stacks
@@ -23,8 +24,9 @@ from lib.nota import nota_geral
 from lib.dados_blocos import nao_coletado_vigente
 from lib.html_comum import _e
 from lib.redact import scrub_text
-from lib.regras import esperada
+from lib.regras import PARTE_DA_REGRA, esperada
 from lib.rule_meta import meta as rule_meta
+from lib.urgencia import conferir_recomendacoes
 
 TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                         "..", "assets", "report-template", "template.html")
@@ -690,15 +692,18 @@ def _conferir_ferramentas(report, trilha):
             isinstance(f, dict) and isinstance(f.get("resumo") or "", str) and isinstance(f.get("observacoes") or [], list)
             and all(isinstance(o, dict) and all(isinstance(o.get(k), str) and o[k].strip() for k in ("titulo", "porque"))
                     for o in f.get("observacoes") or []) for f in escritas):
-        raise ValueError("ferramentas: é uma lista de {alvo, resumo, observacoes: [{titulo, porque, leitura}]}, "
-                         "com título e motivo preenchidos em cada observação")
+        raise ValueError("ferramentas: é uma lista de {alvo, resumo, observacoes: [{titulo, porque, leitura, "
+                         "ajuste?, conferir?}]}, com título e motivo preenchidos em cada observação")
     for f in escritas:
         nome = f.get("alvo")
         if nome not in citadas:
             raise ValueError(f"ferramentas: {nome!r} não é uma ferramenta desta rodada, ou aparece duas vezes")
         citadas.remove(nome)
         com_corpo = {x["n"] for x in trilha.get(nome, {}).get("leituras", []) if not x["motivo"]}
-        for o in f.get("observacoes") or []:
+        for n, o in enumerate(f.get("observacoes") or [], 1):
+            for campo in ("ajuste", "conferir"):
+                if not isinstance(o.get(campo) or "", str):
+                    raise ValueError(f"ferramentas: `{campo}` da observação {n} de {nome!r} precisa ser texto")
             if type(o.get("leitura")) is not int or o["leitura"] not in com_corpo:
                 raise ValueError(f"ferramentas: a observação {o.get('titulo')!r} de {nome!r} cita a leitura "
                                  f"{o.get('leitura')!r}: precisa ser o número de uma leitura que trouxe resposta")
@@ -730,9 +735,10 @@ def build(report, out_dir, formato="html+pdf"):
             except ValueError:
                 raise ValueError(f"a trilha {f.name} está corrompida: comece outra rodada") from None
     _conferir_ferramentas(report, trilha)
-    pagina = render_html_v3(report, trilha)
+    conferir_recomendacoes(report.get("recomendacoes"))
+    partes, gerado_em = _montar(report, trilha)
     with open(html_path, "w", encoding="utf-8") as f:
-        f.write(pagina)
+        f.write(_pagina(partes, gerado_em, folhas=False))
 
     pdf_path, pdf_motivo = None, None
     if formato == "html+pdf":
@@ -742,19 +748,8 @@ def build(report, out_dir, formato="html+pdf"):
                           "ou o google-chrome para gerar o PDF.")
         else:
             destino = os.path.join(out_dir, "relatorio.pdf")
-            try:
-                subprocess.run([chrome, "--headless=new", "--disable-gpu", "--no-sandbox",
-                                "--no-pdf-header-footer", f"--print-to-pdf={destino}",
-                                f"file://{os.path.abspath(html_path)}"],
-                               check=True, capture_output=True, timeout=PDF_TIMEOUT)
-                pdf_path = destino
-            except subprocess.TimeoutExpired:
-                # Relatório grande demais para o tempo dado. Dizer "sem Chromium" aqui mandaria
-                # o operador instalar o que já está instalado.
-                pdf_motivo = (f"o Chromium passou de {PDF_TIMEOUT}s convertendo a página e o "
-                              f"tempo esgotou — o HTML está pronto.")
-            except (subprocess.SubprocessError, OSError) as erro:
-                pdf_motivo = f"a conversão falhou: {type(erro).__name__}: {erro}"
+            pdf_motivo = _gerar_pdf(chrome, _pagina(partes, gerado_em, folhas=True), destino)
+            pdf_path = None if pdf_motivo else destino
     return {"html": html_path, "pdf": pdf_path, "pdf_motivo": pdf_motivo}
 
 
@@ -1526,27 +1521,11 @@ def _ocorrencias(itens, limite=None, detalhe_na_regra=False):
     return f'<div class="rks">{"".join(linhas)}</div>{rodape}'
 
 
-def _bloco_remediacao(cr):
-    """Os blocos do catalogo, na ordem em que a duvida aparece: o que fazer, como conferir e
-    quando NAO fazer. O catalogo e versionado e revisado em pull request — nada aqui e
-    escrito na hora.
-    """
-    if not cr:
-        return ('<p class="bl-mini">Esta regra ainda não tem ficha de remediação em '
-                '<code>references/remediacao/</code>.</p>')
-    partes = []
-    for chave, rotulo in (("como_resolver", "O que fazer"), ("como_confirmar", "Como conferir"),
-                          ("quando_nao_fazer", "Quando não fazer")):
-        if cr.get(chave):
-            partes.append(f'<h4>{rotulo}</h4>{_rich(cr[chave])}')
-    return "".join(partes)
-
-
 TOM_DA_SEVERIDADE = {"critical": "crit", "high": "crit", "medium": "warn"}
 
 
 def _comando(r):
-    """A capa só traz as 5 primeiras: fora dela, este bloco é o único lugar do `porque`."""
+    """O cartão de "O que fazer" só aponta para cá: este bloco é o único lugar do `porque`."""
     porque = f'<p>{_e(r.get("porque"))}</p>' if r.get("porque") else ""
     comando = f'<pre>{_e(r.get("comando"))}</pre>' if r.get("comando") else ""
     esforco = f'<p class="bl-mini">esforço {_e(r.get("esforco"))}</p>' if r.get("esforco") else ""
@@ -1558,25 +1537,33 @@ def _comandos(recomendacoes):
 
 
 def _achado_bloco(regra, itens, completo, limite=None, recomendacoes=()):
-    """Um problema, na ordem do mockup: a esquerda o que significa e o que fazer, a direita
-    quem foi afetado. `completo` traz a explicacao de por que importa."""
-    cr = next((a.get("como_resolver") for a in itens if a.get("como_resolver")), None)
-    titulo = (cr or {}).get("titulo") or rule_meta(regra).get("label", regra)
+    """Um problema: à esquerda o que é e quem foi afetado, à direita como fazer e como conferir."""
+    cr = next((a.get("como_resolver") for a in itens if a.get("como_resolver")), None) or {}
     pior = min((a.get("severidade") for a in itens),
                key=lambda sv: ORDEM_SEVERIDADE.index(sv) if sv in ORDEM_SEVERIDADE else 9)
-    nivel = (f'<span class="bl-nivel bl-nivel-{TOM_DA_SEVERIDADE.get(pior, "ok")}">'
-             f'{_e(ROTULO_SEVERIDADE.get(pior, pior))}</span>')
     # a frase que vale para TODAS as ocorrencias e escrita aqui, uma vez, antes da lista
     comum = _detalhe_comum(itens)
-    frase = f'<p class="detalhe-da-regra">{_e(comum)}</p>' if comum else ""
-    significa = (f'<h4>O que significa</h4>{_rich(cr["por_que_importa"])}'
-                 if completo and cr and cr.get("por_que_importa") else "")
-    esquerda = frase + significa + _bloco_remediacao(cr) + _comandos(recomendacoes)
-    direita = (f'<h4>Afetados: {_plural(len(itens), "ocorrência", "ocorrências")}</h4>'
-               + _ocorrencias(itens, limite, detalhe_na_regra=bool(comum))
-               + f'<h4>Fonte da regra</h4><p class="bl-mini regra">{_e(regra)}</p>')
-    return (f'<article class="bl-prob" id="regra-{_e(regra)}">{nivel}<h3>{_e(titulo)}</h3>'
-            f'<div class="bl-pgrid"><div>{esquerda}</div><div>{direita}</div></div></article>')
+    esquerda = f'<p class="detalhe-da-regra">{_e(comum)}</p>' if comum else ""
+    # regra sem ficha não pode ficar sem motivo: o do catálogo é curto, mas existe para toda regra
+    motivo = cr.get("por_que_importa") or rule_meta(regra).get("why")
+    if completo and motivo:
+        esquerda += f'<h4>O que significa</h4>{_rich(motivo)}'
+    esquerda += (f'<h4>Afetados: {_plural(len(itens), "ocorrência", "ocorrências")}</h4>'
+                 + _ocorrencias(itens, limite, detalhe_na_regra=bool(comum)))
+    if cr.get("quando_nao_fazer"):
+        esquerda += f'<h4>Quando não fazer</h4>{_rich(cr["quando_nao_fazer"])}'
+    esquerda += f'<p class="bl-mini regra">Regra {_e(regra)}</p>'
+    fazer = _rich(cr["como_resolver"]) if cr.get("como_resolver") else (
+        '<p>Esta regra ainda não tem ficha de remediação em <code>references/remediacao/</code>.</p>')
+    conferir = [_rich(cr["como_confirmar"])] if cr.get("como_confirmar") else []
+    conferir += [f'<p>{_e(r["conferir"])}</p>' for r in recomendacoes if r.get("conferir")]
+    direita = (f'<h4>Como fazer</h4>{_comandos(recomendacoes)}{fazer}'
+               + (f'<h4>Como conferir</h4>{"".join(conferir)}' if conferir else ""))
+    return (f'<article class="rl-problema rl-g-{TOM_DA_SEVERIDADE.get(pior, "ok")}" id="regra-{_e(regra)}" data-divide>'
+            f'<h3><span class="bl-nivel">{_e(ROTULO_SEVERIDADE.get(pior, pior))}</span>'
+            f'{_e(cr.get("titulo") or rule_meta(regra).get("label", regra))}</h3>'
+            f'<div class="rl-par" data-colunas><div class="rl-prob" data-divide>{esquerda}</div>'
+            f'<div class="rl-faz" data-divide>{direita}</div></div></article>')
 
 
 def _aceites_novo(aceites):
@@ -1609,17 +1596,31 @@ def _mudos_por_motivo(mudos):
         return ""
     grupos = {}
     for m in mudos:
-        grupos.setdefault(str(m.get("motivo") or "—"), []).append(
-            f'{m.get("componente")} · {m.get("pergunta")}')
+        perguntas = grupos.setdefault(str(m.get("motivo") or "—"), {})
+        perguntas.setdefault(str(m.get("pergunta")), []).append(str(m.get("componente")))
     blocos = []
-    for motivo, itens in sorted(grupos.items(), key=lambda kv: (-len(kv[1]), kv[0])):
-        etiquetas = "".join(f'<span class="nome">{_e(i)}</span>' for i in sorted(itens))
-        blocos.append(f'<div class="motivo">'
-                      f'<p class="mt"><b class="n">{len(itens)}</b> '
-                      f'{"pergunta" if len(itens) == 1 else "perguntas"} · um motivo só'
-                      f'</p><p class="mtx">{_e(motivo)}</p>'
-                      f'<div class="nomes">{etiquetas}</div></div>')
+    for motivo, perguntas in sorted(grupos.items(), key=lambda kv: (-sum(map(len, kv[1].values())), kv[0])):
+        total = sum(map(len, perguntas.values()))
+        por_nomes = {}      # perguntas com os mesmos componentes dividem uma lista de nomes
+        for pergunta, nomes in sorted(perguntas.items()):
+            por_nomes.setdefault(tuple(sorted(nomes)), []).append(pergunta)
+        listas = "".join(
+            f'<p class="bl-mini">{_e(" · ".join(juntas))}</p><div class="nomes">'
+            + "".join(f'<span class="nome">{_e(nome)}</span>' for nome in nomes) + "</div>"
+            for nomes, juntas in por_nomes.items())
+        blocos.append(f'<div class="motivo"><p class="mt">{_plural(total, "pergunta", "perguntas")}: '
+                      f'{_e(motivo)}</p>{listas}</div>')
     return "".join(blocos)
+
+
+def _sem_ambiguidade(por_alvo):
+    """{alvo: [mudos]} numa lista só. O nome que existe em mais de um alvo ganha o do alvo ao lado."""
+    donos = {}
+    for alvo, mudos in por_alvo.items():
+        for m in mudos:
+            donos.setdefault(m.get("componente"), set()).add(alvo)
+    return [dict(m, componente=f'{m.get("componente")} ({alvo})') if len(donos[m.get("componente")]) > 1 else m
+            for alvo, mudos in por_alvo.items() for m in mudos]
 
 
 def _pendencias_novo(alvos):
@@ -1631,7 +1632,7 @@ def _pendencias_novo(alvos):
     aponta para esta secao; se ela nao os listasse, o ponteiro seria uma promessa vazia e
     o relatorio ficaria mudo justamente sobre o proprio silencio.
     """
-    linhas = []
+    linhas, sem_resposta, vazias, coberturas = [], {}, {}, []
     for a in alvos:
         if a.get("coletado") is False:
             continue
@@ -1665,25 +1666,16 @@ def _pendencias_novo(alvos):
                     f'<b>Papel errado faz a pergunta errada:</b> o relatório pode estar medindo '
                     f'a coisa certa no lugar errado.</p>'
                     f'<div class="l"><span>{nomes}</span></div></div>')
-            linhas_mudas = _mudos_por_motivo(cobertura["mudos"])
-            linhas.append(
-                f'<div class="item crit"><div class="dt">'
-                f'<b>{_plural(len(cobertura["mudos"]), "pergunta sem resposta", "perguntas sem resposta")}</b>'
-                f'<span class="p">cobertura {_e(cobertura.get("pct"))}%</span></div>'
-                f'<p>Estas perguntas a skill sabe fazer e não foram respondidas. '
-                f'<b>Silêncio não é saúde</b>: enquanto elas não responderem, a auditoria não '
-                f'pode assinar que está tudo convergido.</p>{linhas_mudas}</div>')
+            sem_resposta[a.get("nome")] = cobertura["mudos"]
+            coberturas.append((a.get("nome"), f'{cobertura.get("pct")}%'))
 
         # o bloco diz "sem dado"; o motivo de cada resposta vazia fica aqui, agrupado
         ja_ditos = {(m.get("componente"), m.get("pergunta")) for m in (a.get("cobertura") or {}).get("mudos") or []}
-        vazias = [{"componente": c.get("nome"), "pergunta": r.get("pergunta"), "motivo": r.get("motivo")}
-                  for c in a.get("componentes") or [] if c.get("papel") in PAPEIS_COM_BLOCO
-                  for r in c.get("respostas") or [] if r.get("sem_dados") or r.get("erro_interno")
-                  if (c.get("nome"), r.get("pergunta")) not in ja_ditos]
-        if vazias:
-            linhas.append(f'<div class="item"><div class="dt"><b>'
-                          f'{_plural(len(vazias), "medida sem resposta", "medidas sem resposta")}</b>'
-                          f'<span class="p">{_e(a.get("nome"))}</span></div>{_mudos_por_motivo(vazias)}</div>')
+        vazias[a.get("nome")] = [
+            {"componente": c.get("nome"), "pergunta": r.get("pergunta"), "motivo": r.get("motivo")}
+            for c in a.get("componentes") or [] if c.get("papel") in PAPEIS_COM_BLOCO
+            for r in c.get("respostas") or [] if r.get("sem_dados") or r.get("erro_interno")
+            if (c.get("nome"), r.get("pergunta")) not in ja_ditos]
 
         # `analise` é prosa que o agente escreveu POR CIMA do fato — não é medida. Incluí-la
         # aqui fazia a lacuna encolher conforme o agente falava mais: 54 componentes sem
@@ -1702,43 +1694,29 @@ def _pendencias_novo(alvos):
                 f'<code>metricas_url</code> ou <code>admin_url</code> no <code>alvos.toml</code> '
                 f'para o relatório medi-los.</p>'
                 f'<div class="tags">{etiquetas}</div></div>')
+    # uma vez para a rodada inteira: por alvo, o mesmo aviso saía uma vez por servidor
+    mudos = _sem_ambiguidade(sem_resposta)
+    if mudos:
+        cobertura = coberturas[0][1] if len(coberturas) == 1 else " · ".join(" ".join(c) for c in coberturas)
+        linhas.append(
+            f'<div class="item crit"><div class="dt">'
+            f'<b>{_plural(len(mudos), "pergunta sem resposta", "perguntas sem resposta")}</b>'
+            f'<span class="p">cobertura {_e(cobertura)}</span></div>'
+            f'<p>Estas perguntas a skill sabe fazer e não foram respondidas. '
+            f'<b>Silêncio não é saúde</b>: enquanto elas não responderem, a auditoria não '
+            f'pode assinar que está tudo convergido.</p>{_mudos_por_motivo(mudos)}</div>')
+    medidas = _sem_ambiguidade(vazias)
+    if medidas:
+        linhas.append(f'<div class="item"><div class="dt"><b>'
+                      f'{_plural(len(medidas), "medida sem resposta", "medidas sem resposta")}</b>'
+                      f'<span class="p">{_e(", ".join(n for n in vazias if vazias[n]))}</span></div>'
+                      f'{_mudos_por_motivo(medidas)}</div>')
     return "".join(linhas)
-
-
-def _recomendacao_inteira(ordem, r):
-    """Com o comando pronto — e so para EXIBIR. Quem decide aplicar e o dono, depois
-    de ler o 'quando nao fazer' da regra."""
-    cmd = f'<pre>{_e(r.get("comando"))}</pre>' if r.get("comando") else ""
-    # `alto` numa etiqueta e `medio` na coluna da direita eram duas palavras soltas:
-    # uma e IMPACTO, a outra e ESFORCO, e nada na pagina dizia qual era qual.
-    etiquetas = "".join(f'<span class="tag">{rotulo} {_e(v)}</span>'
-                        for rotulo, v in (("impacto", r.get("impacto")),
-                                          ("alvo", r.get("alvo"))) if v)
-    tags = f'<div class="tags">{etiquetas}</div>' if etiquetas else ""
-    # .rec e uma grade de TRES colunas: o numero, o miolo e o esforco a direita.
-    # Com dois filhos o miolo caia na coluna de 40px e saia uma palavra por linha.
-    return (f'<div class="rec{" top" if ordem == 1 else ""}">'
-            f'<span class="o n">{ordem}</span>'
-            f'<div><h4>{_e(r.get("titulo"))}</h4>'
-            f'<p>{_e(r.get("porque"))}</p>{tags}{cmd}</div>'
-            f'<span class="quando">esforço'
-            f'<em>{_e(r.get("esforco") or "—")}</em></span></div>')
-
-
-def _so_o_comando(ordem, r):
-    """Título e motivo já estão na capa: aqui fica o que ela não traz, ligado pelo número."""
-    esforco = f' · esforço {_e(r.get("esforco"))}' if r.get("esforco") else ""
-    return f'<div class="bl-cmd"><p class="bl-mini">Prioridade {ordem}{esforco}</p><pre>{_e(r.get("comando"))}</pre></div>'
 
 
 # `busca` fica de fora: no cluster ela não tem pergunta e segue em "Outros sistemas"; a do host
 # tem bloco próprio, e `_outros_papeis` já pula os alvos host.
 PAPEIS_COM_BLOCO = {"entrada", "fila", "banco", "cache", "maquina", "app"}
-
-
-def _parte(ident, titulo, sub, corpo):
-    return (f'<section class="bl-parte" id="{_e(ident)}"><div class="bl-parte-t"><h2>{_e(titulo)}</h2>'
-            f'<span class="bl-mini">{_e(sub)}</span></div>{corpo}</section>')
 
 
 def _servicos_de(alvo):
@@ -1869,10 +1847,10 @@ def _balanco(alvos, nota, fortes, fracos):
 
     def coluna(titulo, itens):
         linhas = "".join(f"<li>{_e(_legivel(i))}</li>" for i in itens)
-        return f"<div><h4>{titulo}</h4><ul>{linhas}</ul></div>" if linhas else ""
+        return f"<div data-divide><h4>{titulo}</h4><ul>{linhas}</ul></div>" if linhas else ""
     bons, ruins = pontos(alvos, nota, fortes, fracos)
     colunas = coluna("Pontos positivos", bons) + coluna("Pontos de atenção", ruins)
-    return painel("Pontos positivos e pontos de atenção", "", f'<div class="bl-livre bl-bal" id="pontos-positivos-e-de-atencao">{colunas}</div>',
+    return painel("Pontos positivos e pontos de atenção", "", f'<div class="bl-livre bl-bal" data-colunas data-divide>{colunas}</div>',
                   cheio=True) if colunas else ""
 
 
@@ -1905,17 +1883,19 @@ def _regras_visiveis(achados, corte):
 
 
 def _problemas(achados, recomendacoes, corte):
-    baixos, corpo = [], ""
+    """{parte: [blocos]}: cada problema na parte do seu assunto."""
+    por_parte, baixos = {p: [] for p in dict.fromkeys(PARTE_DA_REGRA.values())}, {}
     for regra, itens in _agrupar_por_regra(_a_cobrar(achados)):
+        parte = PARTE_DA_REGRA.get(regra, "sistemas")
         if _so_em_contagem(itens, corte):
-            baixos.append((regra, len(itens)))
+            baixos.setdefault(parte, []).append(
+                f"<li>{_e(rule_meta(regra).get('label', regra))}: {len(itens)}. {_e(rule_meta(regra)['why'])}</li>")
             continue
         recs = [r for r in recomendacoes if r.get("regra") == regra]
-        corpo += _achado_bloco(regra, itens, completo=True, limite=corte["afetados_max"], recomendacoes=recs)
-    if baixos:
-        corpo += ('<ul class="bl-baixos">'
-                  + "".join(f"<li>{_e(rule_meta(r).get('label', r))}: {n}</li>" for r, n in baixos) + "</ul>")
-    return corpo
+        por_parte[parte].append(_achado_bloco(regra, itens, completo=True, limite=corte["afetados_max"], recomendacoes=recs))
+    for parte, linhas in baixos.items():
+        por_parte[parte].append(f'<ul class="bl-baixos">{"".join(linhas)}</ul>')
+    return por_parte
 
 
 def _esperados_em_contagem(achados):
@@ -1925,32 +1905,6 @@ def _esperados_em_contagem(achados):
     texto = "achado esperado não entra aqui: descreve" if quantos == 1 \
         else "achados esperados não entram aqui: descrevem"
     return f'<p class="bl-mini">{quantos} {texto} o funcionamento normal.</p>'
-
-
-def _texto_de_comando(texto):
-    return " ".join(html.unescape(str(texto)).split())
-
-
-def _comandos_exibidos(problemas):
-    """Comparar com o bloco inteiro, e não por trecho: `docker ps` não está dentro de `docker ps -a`."""
-    return {_texto_de_comando(t) for t in re.findall(r"<(?:pre|code)>(.*?)</(?:pre|code)>", problemas, re.S)}
-
-
-def _outras_recomendacoes(recomendacoes, regras, problemas=""):
-    """Nenhuma some: a da capa perde o que repete, e só sai daqui quando o comando já está no
-    problema agrupado. Sem comando, a capa já a mostra por inteiro. Fora da capa, este é o único
-    lugar do texto dela."""
-    from lib.capa import MAXIMO_DE_PRIORIDADES
-    exibidos = _comandos_exibidos(problemas)
-    inteiras, comandos = "", ""
-    for ordem, r in enumerate(recomendacoes, 1):
-        if r.get("regra") in regras:
-            continue
-        if ordem > MAXIMO_DE_PRIORIDADES:
-            inteiras += _recomendacao_inteira(ordem, r)
-        elif r.get("comando") and _texto_de_comando(r["comando"]) not in exibidos:
-            comandos += _so_o_comando(ordem, r)
-    return f"<h3>Outras recomendações</h3>{comandos}{inteiras}" if comandos or inteiras else ""
 
 
 SINAL_DA_SAIDA = {"137": "SIGKILL", "143": "SIGTERM"}
@@ -1963,13 +1917,19 @@ def _saidas_do_no(no):
                       for codigo in sorted(codigos))
 
 
+def _nos(alvo):
+    """Os nós lidos. `node ls` que falhou grava o motivo no lugar da lista."""
+    nos = (alvo.get("fatos") or {}).get("nodes")
+    return nos if isinstance(nos, list) else []
+
+
 def _nos_resumidos(alvos):
-    com_nos = [a for a in alvos if (a.get("fatos") or {}).get("nodes")]
+    com_nos = [a for a in alvos if _nos(a)]
     return [{"nome": (f'{a.get("nome")} · {n.get("hostname")}' if len(com_nos) > 1 else n.get("hostname")),
              "lider": n.get("leader"), "estado": n.get("state"), "tarefas": n.get("tasks_running"),
              "falhadas": n.get("tasks_failed"), "saidas": _saidas_do_no(n),
              "capacidade": _fmt_capacity(n.get("capacity")), "engine": n.get("engine")}
-            for a in com_nos for n in a["fatos"]["nodes"]]
+            for a in com_nos for n in _nos(a)]
 
 
 def _linha_de_disco(nome, disco):
@@ -2030,42 +1990,21 @@ def _outros_papeis(alvos):
     return painel("Outros sistemas", "sem bloco próprio", f'<div class="bl-livre">{_camadas(outros)}</div>', cheio=True)
 
 
-def _fontes_das_medidas(alvos):
-    """Número sem fonte não existe: os blocos mostram o número, e a fonte vale uma vez, aqui."""
+def _respostas_com_dado(alvos):
+    return [r for a in alvos for c in a.get("componentes") or [] for r in c.get("respostas") or []
+            if not r.get("sem_dados")]
+
+
+def _faixa_de_resposta(alvos):
     from lib.blocos.entrada import FAIXA_DE_LATENCIA
     from lib.html_comum import inteiro
-    respostas = [r for a in alvos for c in a.get("componentes") or [] for r in c.get("respostas") or []
-                 if not r.get("sem_dados")]
-    fontes = sorted({str(r["fonte"]) for r in respostas if r.get("fonte")})
-    if not fontes:
+    if not any(r.get("pergunta") == "entrada.latencia" for r in _respostas_com_dado(alvos)):
         return ""
-    faixa = ""
-    if any(r.get("pergunta") == "entrada.latencia" for r in respostas):
-        faixa = (f' Tempo de resposta: bom até {inteiro(FAIXA_DE_LATENCIA["bom_ate"])} ms, '
-                 f'ruim a partir de {inteiro(FAIXA_DE_LATENCIA["ruim_a_partir"])} ms.')
-    return f'<p class="bl-mini">Fonte das medidas: {_e(" · ".join(fontes))}.{_e(faixa)}</p>'
+    return (f'<p class="bl-mini">Tempo de resposta: bom até {inteiro(FAIXA_DE_LATENCIA["bom_ate"])} ms, '
+            f'ruim a partir de {inteiro(FAIXA_DE_LATENCIA["ruim_a_partir"])} ms.</p>')
 
 
-def _blocos_tecnicos(alvos, corte):
-    from lib.blocos import render_bloco
-
-    def blocos(*papeis):
-        return "".join(render_bloco(p, _dados_com_corte(p, alvos, corte)) for p in papeis)
-    # banco com dado de host (gráficos, cartões) não cabe em meia coluna: vai à largura toda
-    cheio = _banco_de_host(alvos)
-    par = ("cache", "consumo", "falhas") if cheio else ("banco", "cache", "consumo", "falhas")
-    return (blocos("servidores", "maquinas", "entrada", "urls", "fila")
-            + (blocos("banco") if cheio else "")
-            + f'<div class="bl-par">{blocos(*par)}</div>'
-            + blocos("busca") + _outros_papeis(alvos) + _fontes_das_medidas(alvos))
-
-
-def _banco_de_host(alvos):
-    return any(c.get("papel") == "banco" for a in alvos if a.get("tipo") == "host"
-               for c in a.get("componentes") or [])
-
-
-CAMPOS_DA_RECOMENDACAO = ("alvo", "titulo", "porque", "comando", "impacto", "esforco")
+CAMPOS_DA_RECOMENDACAO = ("alvo", "titulo", "porque", "comando", "impacto", "esforco", "urgencia", "conferir")
 
 
 def _sem_segredo(texto):
@@ -2078,33 +2017,25 @@ MAXIMO_DE_OBSERVACOES = 8
 
 def _ferramentas(r, trilha):
     """O que a IA achou em cada ferramenta citada. São observações: sem gravidade e fora da nota."""
-    from lib.html_comum import painel
-
     escritas = {f["alvo"]: f for f in r.get("ferramentas") or []}
-    paineis = []
+    citadas = []
     for a in r["alvos"]:
         if a.get("tipo") != "ferramenta" or a.get("coletado") is False:
             continue
         registro = trilha.get(a["nome"], {"leituras": [], "motivo": None})
         leituras = {x["n"]: x for x in registro["leituras"]}
-        if all(x["motivo"] for x in leituras.values()):
-            motivos = [x["motivo"] for x in leituras.values()]
-            motivo = registro["motivo"] or (motivos[-1] if motivos else "a ferramenta não foi lida nesta rodada")
-            corpo = f'<p class="bl-mini">sem dados: {_e(motivo)}</p>'
-        else:
-            escrita = escritas.get(a["nome"], {})
-            observacoes = escrita.get("observacoes") or []
-            itens = "".join(f'<li><b>{_e(o["titulo"])}</b> {_e(o["porque"])} <span class="bl-mini">leitura '
-                            f'{o["leitura"]}: {_e(leituras[o["leitura"]]["caminho"])}</span></li>'
-                            for o in observacoes[:MAXIMO_DE_OBSERVACOES])
-            sobra = len(observacoes) - MAXIMO_DE_OBSERVACOES
-            corpo = (f'<p>{_e(escrita.get("resumo") or "Lida, sem resumo escrito.")}</p>'
-                     + (f"<ul>{itens}</ul>" if itens else "")
-                     + (f'<p class="bl-mini">mais {sobra} no report.json</p>' if sobra > 0 else ""))
-        paineis.append(painel(a["nome"], _plural(len(leituras), "leitura", "leituras"),
-                              f'<div class="bl-livre">{corpo}</div>', cheio=True))
-    return _parte("ferramentas-citadas", "Ferramentas citadas", "observações da IA, fora da nota",
-                  "".join(paineis)) if paineis else ""
+        motivos = [x["motivo"] for x in leituras.values()]
+        escrita = escritas.get(a["nome"], {})
+        observacoes = escrita.get("observacoes") or []
+        citadas.append({
+            "nome": a["nome"], "lidas": len(leituras),
+            "sem_dados": (registro["motivo"] or (motivos[-1] if motivos else "a ferramenta não foi lida nesta rodada"))
+            if all(motivos) else None,
+            "resumo": escrita.get("resumo") or "Lida, sem resumo escrito.",
+            "observacoes": [dict(o, caminho=leituras[o["leitura"]]["caminho"])
+                            for o in observacoes[:MAXIMO_DE_OBSERVACOES]],
+            "sobra": max(0, len(observacoes) - MAXIMO_DE_OBSERVACOES)})
+    return citadas
 
 
 def _redigir_texto_do_agente(r):
@@ -2115,7 +2046,7 @@ def _redigir_texto_do_agente(r):
 
     def ferramenta(f):
         return dict(f, resumo=_sem_segredo(f.get("resumo")), observacoes=[
-            dict(o, titulo=_sem_segredo(o.get("titulo")), porque=_sem_segredo(o.get("porque")))
+            dict(o, **{k: _sem_segredo(o.get(k)) for k in ("titulo", "porque", "ajuste", "conferir")})
             for o in f.get("observacoes") or []])
 
     def componente(c):
@@ -2133,13 +2064,42 @@ def _redigir_texto_do_agente(r):
                 alvos=[alvo(a) for a in r["alvos"]])
 
 
-def render_html_v3(r, trilha=None):
-    """Monta as cinco partes do relatorio. Uma passada de substituicao, sempre: substituir em
-    laco reprocessaria o texto ja inserido, e um `%%CORPO%%` escrito pelo agente no resumo
-    injetaria uma secao inteira no relatorio."""
+PAPEIS_DAS_PARTES = ("entrada", "urls", "fila", "banco", "cache", "busca", "consumo", "falhas", "maquinas", "servidores")
+
+
+def _clusters_mudos(alvos):
+    """Clusters cuja lista de serviços não foi lida: no lugar dela o coletor grava o motivo."""
+    return [a.get("nome") for a in _da_rodada(alvos)
+            if a.get("tipo") == "docker" and not isinstance((a.get("fatos") or {}).get("services"), list)]
+
+
+def _nao_se_aplica(alvos, papeis, ferramentas, cobrados):
+    """{parte: motivo}. Só sai do menu o que não existe na rodada: fica o que não respondeu, e fica
+    sempre a parte que tem problema a explicar."""
+    tipos = {a.get("tipo") for a in _da_rodada(alvos)}
+    fora = {}
+    if not tipos & {"docker", "host"}:
+        fora["maquinas"] = "nenhum servidor nem cluster nesta rodada"
+    if not tipos & {"docker", "http"} and not papeis & {"entrada", "urls"}:
+        fora["sites"] = "nenhum site nem cluster nesta rodada"
+    if "docker" not in tipos:
+        fora["cair"] = "o mapa de dependências só existe para cluster"
+        fora["seguranca"] = "fora de cluster, a skill só confere banco ou cache aberto para toda a rede, e nada foi apontado"
+    if not papeis & {"fila", "banco", "cache", "busca"} and not _clusters_mudos(alvos):
+        fora["dados"] = "nenhuma fila nem banco nesta rodada"
+    if not ferramentas:
+        fora["ferramentas"] = "nenhuma ferramenta citada"
+    com_problema = {PARTE_DA_REGRA.get(a.get("regra")) for a in cobrados}
+    return {parte: motivo for parte, motivo in fora.items() if parte not in com_problema}
+
+
+def _montar(r, trilha):
+    """As partes do relatório, iguais para a página e para o PDF."""
     from lib import orcamento_paginas as op
-    from lib.capa import render_capa, saude_por_sistema
+    from lib.capa import saude_por_sistema
     from lib.dados_blocos import dados_do_papel, medidas_por_stack
+    from lib.partes import montar_partes
+    from lib.urgencia import acoes
 
     if r.get("schema_version") == 3:      # o erro de schema continua sendo o de `montar_contexto`
         r = _redigir_texto_do_agente(r)
@@ -2147,9 +2107,8 @@ def render_html_v3(r, trilha=None):
     alvos = ctx["alvos"]
     achados = ctx["achados"]
     inventario = _inventario_da_rodada(ctx["inventario"], alvos)
-    quantos = len(inventario)
     cobrados = _a_cobrar(achados)
-    titulo = f'Auditoria de infraestrutura — {_plural(quantos, "alvo", "alvos")}'
+    ferramentas = _ferramentas(r, trilha)
 
     urls = dados_do_papel("urls", alvos)
     top = (r.get("opcoes") or {}).get("top")   # vale também no aperto de páginas: foi pedido
@@ -2160,57 +2119,101 @@ def render_html_v3(r, trilha=None):
                        "filas": len(dados_do_papel("fila", alvos).get("filas") or []),
                        "recomendacoes": len(ctx["recomendacoes"]),
                        "pontos_de_falha": len(dados_do_papel("falhas", alvos).get("itens") or []),
-                       "nos": sum(len((a.get("fatos") or {}).get("nodes") or []) for a in alvos),
+                       "nos": sum(len(_nos(a)) for a in alvos),
                        "consumo": len(dados_do_papel("consumo", alvos).get("itens") or []),
                        "urls": op.linhas_de_urls(urls, top), "urls_sites": len(urls.get("sites") or []),
                        "servidores": len(servidores),
                        "servicos_host": sum(len(s["servicos"]) for s in servidores),
-                       "cartoes": sum(len(s["todos"]) for s in servidores),
                        "colecoes": sum(len(i.get("colecoes") or []) for i in
                                        dados_do_papel("busca", alvos).get("itens") or []),
                        "bancos_host": sum(1 for a in alvos if a.get("tipo") == "host"
                                           for c in a.get("componentes") or [] if c.get("papel") == "banco"),
+                       "observacoes": sum(len(f["observacoes"]) for f in ferramentas),
                        "top": top})
-    resumo = _rich(_EMOJI_DE_ESTADO.sub(_palavra_de_estado, ctx["resumo"])) if ctx["resumo"] else ""
-    ctx["certificados"] = _certificados_de(alvos)
     por_nome = sorted(alvos, key=lambda x: x.get("nome") or "")
-    # O alvo com série vem primeiro: um alvo sem medida, à frente na ordem, apagaria a capa.
-    ctx["tendencias"] = next((a["tendencias"] for a in por_nome
-                              if any((a.get("tendencias") or {}).values())),
-                             next((a["tendencias"] for a in por_nome if a.get("tendencias")), {}))
-    ctx["motivo_do_que_faltou"] = _motivo_do_que_faltou(alvos)
     # Report anterior à nota não a traz; afirmar "nenhum serviço foi medido" seria falso.
     nota = r.get("nota_geral") or nota_geral(alvos, r.get("aceites") or [])
-    capa = render_capa(ctx, nota, resumo, _faltou(alvos))
-    avisos = f'<p class="bl-aviso">{_e(" ".join(corte["avisos"]))}</p>' if corte["avisos"] else ""
-    saude = _parte("saude-por-sistema", "Saúde por sistema", "Disponibilidade dos últimos 7 dias",
-                   saude_por_sistema(alvos, ctx["aceites"], corte["juntar_online"],
-                                     medidas_por_stack(alvos)))
+    papeis = {c.get("papel") for a in _da_rodada(alvos) for c in a.get("componentes") or []}
+    dados = {papel: _dados_com_corte(papel, alvos, corte) for papel in PAPEIS_DAS_PARTES}
+    fontes = sorted({str(x["fonte"]) for x in _respostas_com_dado(alvos) if x.get("fonte")})
     balanco = _balanco(alvos, nota, ctx["fortes"], ctx["fracos"])
-    detalhes = _parte("detalhes-tecnicos", "Detalhes técnicos", "por tipo de sistema",
-                      _blocos_tecnicos(alvos, corte))
-    agrupados = _problemas(achados, ctx["recomendacoes"], corte)
-    problemas = _parte("problemas", "Problemas", "cada um explicado uma vez",
-                       ((agrupados + _outras_recomendacoes(ctx["recomendacoes"], _regras_visiveis(achados, corte),
-                                                          agrupados))
-                       or '<p class="bl-mini">Nenhum problema nesta rodada.</p>') + _esperados_em_contagem(achados))
-    registro = _parte("registro", "Registro", "riscos aceitos e o que falta declarar",
-                      '<h3 id="riscos-aceitos">Riscos aceitos</h3>'
-                      + (_aceites_novo(ctx["aceites"]) or '<p class="bl-mini">Nenhum risco aceito.</p>')
-                      + '<h3 id="o-que-falta-declarar">O que falta declarar</h3>'
-                      + (_pendencias_novo(alvos) or '<p class="bl-mini">Nada a declarar.</p>')
-                      + f'<p class="nota-legenda">{NOTA_DO_PAPEL}</p>'
-                      + "".join(_divergencias(a) for a in alvos)
-                      + _alvos_da_rodada(inventario))
-    repl = {
-        "%%TITLE%%": _e(titulo),
-        "%%FONTES%%": _fontes(),
-        "%%CAPA%%": f'<div id="bl-capa">{capa}</div>{avisos}{_fora_da_rodada(alvos)}',
-        "%%CORPO%%": saude + balanco + detalhes + _ferramentas(r, trilha or {}) + problemas + registro,
-    }
+    ctx.update(
+        nota=nota, corte=corte, dados=dados, papeis=papeis, ferramentas=ferramentas,
+        resumo_html=_rich(_EMOJI_DE_ESTADO.sub(_palavra_de_estado, ctx["resumo"])) if ctx["resumo"] else "",
+        certificados=_certificados_de(alvos), faltou=_faltou(alvos), motivo_do_que_faltou=_motivo_do_que_faltou(alvos),
+        # O alvo com série vem primeiro: um alvo sem medida, à frente na ordem, apagaria os números.
+        tendencias=next((a["tendencias"] for a in por_nome if any((a.get("tendencias") or {}).values())),
+                        next((a["tendencias"] for a in por_nome if a.get("tendencias")), {})),
+        achados=cobrados, problemas=_problemas(achados, ctx["recomendacoes"], corte),
+        acoes=acoes(ctx["recomendacoes"], cobrados, _regras_visiveis(achados, corte), {f["nome"] for f in ferramentas}),
+        fonte=" · ".join(fontes) or "nenhuma fonte de medida",
+        mediu_seguranca=any(isinstance((a.get("fatos") or {}).get("services"), list) for a in alvos)
+        or any(PARTE_DA_REGRA.get(a.get("regra")) == "seguranca" for a in achados),
+        mediu_falhas=any("impact_points" in (a.get("fatos") or {}) and a.get("nome") not in _clusters_mudos(alvos)
+                         for a in alvos),
+        nao_se_aplica=_nao_se_aplica(alvos, papeis, ferramentas, cobrados), clusters_mudos=_clusters_mudos(alvos),
+        parcial=bool(_clusters_mudos(alvos)) or any(a.get("tipo") == "host" and not a.get("fatos") for a in _da_rodada(alvos)),
+        html={"saude": saude_por_sistema(alvos, ctx["aceites"], corte["juntar_online"], medidas_por_stack(alvos)),
+              "outros": _outros_papeis(alvos), "faixa_de_resposta": _faixa_de_resposta(alvos), "balanco": balanco,
+              "aceites": _aceites_novo(ctx["aceites"]) or '<p class="bl-mini">Nenhum risco aceito.</p>',
+              "pendencias": _pendencias_novo(alvos) or '<p class="bl-mini">Nada a declarar.</p>',
+              "divergencias": "".join(_divergencias(a) for a in alvos), "alvos": _alvos_da_rodada(inventario),
+              "esperados": _esperados_em_contagem(achados), "fora": _fora_da_rodada(alvos),
+              "papel": f'<p class="nota-legenda">{NOTA_DO_PAPEL}</p>'})
+    return montar_partes(ctx), ctx["gerado_em"]
+
+
+def _pagina(partes, gerado_em, folhas):
+    """Uma passada de substituição, sempre: em laço, um `%%CORPO%%` escrito pelo agente injetaria uma
+    seção inteira no relatório."""
+    from lib.capa import _data_completa
+    from lib.pagina import corpo_da_pagina
+    repl = {"%%TITLE%%": "Auditoria incompleta" if folhas else "Auditoria de infraestrutura",
+            "%%FONTES%%": _fontes(), "%%MODO%%": "folhas" if folhas else "rolagem",
+            "%%CORPO%%": corpo_da_pagina(partes, _data_completa(gerado_em), folhas)}
     with open(TEMPLATE_V3, encoding="utf-8") as f:
-        pagina = f.read()
-    return re.sub(r"%%[A-Z_]+%%", lambda m: repl.get(m.group(0), m.group(0)), pagina)
+        return re.sub(r"%%[A-Z_]+%%", lambda m: repl.get(m.group(0), m.group(0)), f.read())
+
+
+def render_html_v3(r, trilha=None):
+    return _pagina(*_montar(r, trilha or {}), folhas=False)
+
+
+def _folhas_do_pdf(caminho):
+    """(folhas prometidas pelo título, páginas no arquivo). O título só traz o número se o script terminou."""
+    with open(caminho, "rb") as f:
+        dados = f.read()
+    titulo = re.search(rb"/Title \(Auditoria de infraestrutura, (\d+) folhas\)", dados)
+    return int(titulo[1]) if titulo else None, len(re.findall(rb"/Type\s*/Page\b", dados))
+
+
+def _gerar_pdf(chrome, pagina, destino):
+    """None quando deu certo; senão, o motivo. A página fica na pasta da rodada, que o Chromium de pacote
+    snap também lê, com nome imprevisível e só para o dono (0600)."""
+    fd, folhas = tempfile.mkstemp(prefix=".folhas-", suffix=".html", dir=os.path.dirname(destino))
+    novo = f"{folhas}.pdf"      # num nome próprio, um PDF antigo da pasta não passa por novo
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(pagina)
+        subprocess.run([chrome, "--headless=new", "--disable-gpu", "--no-sandbox", "--no-pdf-header-footer",
+                        "--window-size=1123,794",   # a largura da folha: menor que isso, a medição usaria as regras de celular
+                        f"--print-to-pdf={novo}", f"file://{os.path.abspath(folhas)}"],
+                       check=True, capture_output=True, timeout=PDF_TIMEOUT)
+        prometidas, paginas = _folhas_do_pdf(novo)
+        if prometidas != paginas:
+            return "a montagem das folhas não terminou, e um PDF incompleto não é entregue — o HTML está pronto."
+        os.replace(novo, destino)
+    except subprocess.TimeoutExpired:
+        # Dizer "sem Chromium" aqui mandaria o operador instalar o que já está instalado.
+        return (f"o Chromium passou de {PDF_TIMEOUT}s convertendo a página e o tempo esgotou — "
+                f"o HTML está pronto.")
+    except (subprocess.SubprocessError, OSError) as erro:
+        return f"a conversão falhou: {type(erro).__name__}: {erro}"
+    finally:
+        os.unlink(folhas)
+        if os.path.exists(novo):
+            os.unlink(novo)
+    return None
 
 
 def main(argv=None):

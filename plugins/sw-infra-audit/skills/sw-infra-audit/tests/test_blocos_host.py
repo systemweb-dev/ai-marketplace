@@ -8,13 +8,12 @@ def _html(papel, alvos):
     return render_bloco(papel, dados_do_papel(papel, alvos))
 
 
-def test_banco_do_host_mostra_medidores_barras_e_o_cartao():
+def test_banco_do_host_mostra_medidores_e_barras():
     html = _html("banco", [alvo_host_banco()])
     assert "Conexões em uso" in html and "alerta em 80%" in html
     assert "Idade do backup" in html and "limite 2 dias" in html and "acima do limite" in html
     assert "Tamanho por banco" in html and ">loja<" in html
     assert "Consultas lentas" in html and "Binlog" in html
-    assert 'id="p-banco-01-mariadb-backup-atrasado"' in html and "<b>O que fazer</b>" in html
 
 
 def test_banco_do_cluster_nao_ganha_campo_que_nao_existe():
@@ -23,11 +22,10 @@ def test_banco_do_cluster_nao_ganha_campo_que_nao_existe():
     assert "loja_db" in html and "18 conexões" in html
 
 
-def test_maquinas_mostra_carga_boot_marca_de_90_e_o_cartao_fora_da_grade():
+def test_maquinas_mostra_carga_boot_e_marca_de_90():
     html = _html("maquinas", [alvo_host_banco()])
     assert "Carga" in html and "Desde o boot" in html and "41 dias" in html
     assert 'class="gf-lim" x="90.00%"' in html
-    assert html.index('class="bl-maqs"') < html.index('id="p-banco-01-banco-01-disco-quase-cheio"')
 
 
 def test_busca_mostra_colecoes_com_status_em_icone_e_rotulo():

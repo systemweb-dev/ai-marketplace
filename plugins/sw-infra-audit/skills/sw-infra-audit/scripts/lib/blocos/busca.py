@@ -1,5 +1,5 @@
 """Coleções da busca vetorial (Qdrant): pontos em barra, e o status em ícone e rótulo."""
-from lib import cartao, graficos
+from lib import graficos
 from lib.blocos import bloco
 from lib.html_comum import _e, humano, nao_medido, painel, plural
 
@@ -21,8 +21,6 @@ def _colecao(c, maior):
 
 
 def _item(i):
-    problemas = "".join(cartao.cartao(p) for p in i.get("problemas") or [])
-    cartoes = f'<div class="fxs">{problemas}</div>' if problemas else ""
     colecoes = sorted(i.get("colecoes") or [], key=lambda c: (-(c.get("pontos") or 0), str(c.get("nome"))))
     if not colecoes:
         corpo = nao_medido(i.get("motivo") or "nenhuma coleção respondeu")
@@ -31,7 +29,7 @@ def _item(i):
         resto = len(colecoes) - COLECOES_MAX
         mais = f'<p class="br-mais">e mais {resto}</p>' if resto > 0 else ""
         corpo = f'<div class="qd">{"".join(_colecao(c, maior) for c in colecoes[:COLECOES_MAX])}</div>{mais}'
-    return f'<div class="bl-db">{cartoes}<b>{_e(i.get("nome"))} · {_e(i.get("alvo"))}</b>{corpo}</div>'
+    return f'<div class="bl-db" data-inteiro><b>{_e(i.get("nome"))} · {_e(i.get("alvo"))}</b>{corpo}</div>'
 
 
 @bloco("busca")

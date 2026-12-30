@@ -7,7 +7,7 @@ import pytest
 import build_report as br
 from lib import blocos as b
 from lib import catalogo, orcamento_paginas as op, perguntas
-from lib.capa import render_capa
+from tests.apoio_inicio import render_capa
 from lib.dados_blocos import dados_do_papel
 from tests.test_build_report_v3 import relatorio
 
@@ -181,17 +181,11 @@ def test_texto_do_agente_nao_leva_senha_ao_pdf(tmp_path):
 
 
 # --- 7. âncoras dos testes de mutação
-def test_outras_recomendacoes_recebem_a_de_regra_que_o_corte_escondeu():
+def test_problema_que_o_corte_escondeu_nao_conta_como_visivel():
     baixo = {"regra": "regra_baixa", "severidade": "low"}
     alto = {"regra": "regra_alta", "severidade": "high"}
     corte = dict(op.SEM_CORTE, baixos_em_contagem=True)
-    regras = br._regras_visiveis([baixo, alto], corte)
-    na_capa = [{"titulo": f"capa {i}"} for i in range(5)]
-    html = br._outras_recomendacoes([*na_capa, {"regra": "regra_baixa", "titulo": "escondida"},
-                                     {"regra": "regra_alta", "titulo": "no-problema"},
-                                     {"titulo": "solta"}], regras)
-    assert "Outras recomendações" in html and "escondida" in html and "solta" in html
-    assert "no-problema" not in html
+    assert br._regras_visiveis([baixo, alto], corte) == {"regra_alta"}
 
 
 def test_sem_corte_a_regra_baixa_fica_no_proprio_problema():

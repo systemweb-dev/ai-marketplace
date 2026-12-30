@@ -1,6 +1,6 @@
 import math
 
-from lib import cartao, graficos
+from lib import graficos
 from lib.blocos import bloco
 from lib.html_comum import _e, inteiro, medido, nao_medido, painel, percentual, plural
 COLUNAS_DOS_NOS = (("Nó", "bl-e"), ("Estado", "bl-e"), ("Tarefas", "bl-d"), ("Falhadas", "bl-d"),
@@ -47,7 +47,7 @@ def _boot(dias):
 def _cartao(i):
     carga = _medida("Carga", i["carga"]) if i.get("carga") is not None else ""
     boot = _boot(i["boot"]) if i.get("boot") is not None else ""
-    return (f'<article class="bl-maq"><header><b>{medido(i.get("nome"))}</b></header>'
+    return (f'<article class="bl-maq" data-inteiro><header><b>{medido(i.get("nome"))}</b></header>'
             f'{_medida("CPU", i.get("cpu"))}{_medida("Memória", i.get("memoria"))}'
             f'{_medida("Disco", i.get("disco"))}{carga}{_previsao(i.get("dias"))}{boot}</article>')
 
@@ -85,7 +85,5 @@ def render(dados):
     cheios = sum(1 for i in itens if i.get("disco") is not None and i["disco"] > 85)
     medidas = sum(1 for i in itens if any(i.get(k) is not None for k in ("cpu", "memoria", "disco", "dias", "carga", "boot")))
     resumo = plural(medidas, "medida", "medidas") + (f" · {cheios} com disco acima de 85%" if cheios else "")
-    problemas = "".join(cartao.cartao(p) for i in itens for p in i.get("problemas") or [])
-    cartoes = f'<div class="fxs bl-maq-fx">{problemas}</div>' if problemas else ""
-    return painel("Máquinas", resumo, f'<div class="bl-maqs">{"".join(_cartao(i) for i in itens)}</div>{cartoes}{nos}',
+    return painel("Máquinas", resumo, f'<div class="bl-maqs" data-divide>{"".join(_cartao(i) for i in itens)}</div>{nos}',
                   cheio=True)

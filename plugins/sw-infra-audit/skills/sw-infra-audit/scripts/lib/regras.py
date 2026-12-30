@@ -57,6 +57,21 @@ REGRAS = {
 }
 
 
+# Em que parte do relatório o problema é explicado. Lista fechada, sem padrão: regra nova sem parte
+# quebra o teste, em vez de cair calada num assunto qualquer.
+PARTE_DA_REGRA = {regra: parte for parte, regras in {
+    "seguranca": ("SEC_PRIVILEGED", "SEC_DOCKER_SOCK", "SEC_DOCKER_SOCK_EXPECTED", "SEC_PORT_EXPOSED",
+                  "SEC_IMAGE_UNPINNED", "SEC_USER_ROOT", "SEC_BIND_ALL_INTERFACES"),
+    "dados": ("fila_sem_consumidor", "backup_atrasado", "conexoes_no_limite"),
+    "maquinas": ("disco_quase_cheio", "memoria_sem_folga", "OPS_NODE_DOWN", "OPS_NODE_DRAIN", "OPS_ENGINE_DRIFT",
+                 "OPS_DAEMON_UNREACHABLE", "OPS_TLS_EXPIRED", "OPS_TLS_EXPIRING", "servico_reiniciando",
+                 "servico_declarado_ausente"),
+    "sites": ("sem_tls", "certificado_vencendo", "http_fora_do_ar", "http_resposta_de_erro"),
+    "sistemas": ("OPS_SERVICE_STOPPED", "OPS_REPLICAS_DEGRADED", "OPS_TASK_FAILING", "OPS_NO_HEALTHCHECK",
+                 "OPS_NO_LIMITS", "OPS_JOB_COMPLETED"),
+}.items() for regra in regras}
+
+
 def severidade(regra, padrao="info"):
     return REGRAS.get(regra, {}).get("severidade_padrao", padrao)
 

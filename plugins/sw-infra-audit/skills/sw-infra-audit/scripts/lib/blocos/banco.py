@@ -1,4 +1,4 @@
-from lib import cartao, graficos
+from lib import graficos
 from lib.blocos import bloco
 from lib.html_comum import inteiro, medido, nao_medido, painel, percentual, plural, tamanho
 from lib.limites_produto import LIMITE_DE_CONEXOES
@@ -42,9 +42,7 @@ def _graficos(i):
 
 
 def _item(i):
-    problemas = "".join(cartao.cartao(p) for p in i.get("problemas") or [])
-    cartoes = f'<div class="fxs">{problemas}</div>' if problemas else ""
-    return (f'<div class="bl-db">{cartoes}<b>{medido(i.get("nome"))}</b><span>{_conexoes(i.get("conexoes"))}</span>'
+    return (f'<div class="bl-db" data-inteiro><b>{medido(i.get("nome"))}</b><span>{_conexoes(i.get("conexoes"))}</span>'
             f'{_fatos(i)}{_graficos(i)}</div>')
 
 
@@ -54,8 +52,8 @@ def render(dados):
     if not itens:
         return painel("Bancos de dados", "", nao_medido(dados.get("motivo", "sem fonte")))
     corpo = "".join(_item(i) for i in itens)
-    if any(i.get(k) for i in itens for k in ("uso", "backup", "por_banco", "problemas")):
+    if any(i.get(k) for i in itens for k in ("uso", "backup", "por_banco")):
         # com gráfico e cartão o painel vai à largura toda, e os bancos ficam lado a lado
         return painel("Bancos de dados", plural(len(itens), "medido", "medidos"),
-                      f'<div class="bl-dbs">{corpo}</div>', cheio=True)
+                      f'<div class="bl-dbs" data-divide>{corpo}</div>', cheio=True)
     return painel("Bancos de dados", plural(len(itens), "medido", "medidos"), corpo)

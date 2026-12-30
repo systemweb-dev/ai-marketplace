@@ -57,9 +57,9 @@ def test_todo_link_do_indice_tem_destino():
     assert not orfaos, f"link sem destino no relatório: {sorted(orfaos)}"
 
 
-def test_as_cinco_partes_existem_como_ancora():
+def test_as_partes_existem_como_ancora():
     """Sem elas, o Chromium nao gera destino de pagina para navegar pelo PDF."""
-    assert _ancoras(_pagina()) >= {"bl-capa", "saude-por-sistema", "detalhes-tecnicos", "problemas", "registro"}
+    assert _ancoras(_pagina()) >= {"inicio", "fazer", "sistemas", "maquinas", "seguranca", "registro"}
 
 
 def test_nenhuma_ancora_repetida():
@@ -83,4 +83,4 @@ def test_regra_sem_achado_nao_vira_problema():
                                     if a["severidade"] != "medium"]
     html = build_report.render_html_v3(dados)
 
-    assert html.count('class="bl-prob"') == 2
+    assert set(re.findall(r'id="regra-([^"]+)"', html)) == {"spof", "higiene"}

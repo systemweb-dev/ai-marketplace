@@ -1,7 +1,8 @@
 """A capa diz quem pede atenção e explica a nota com fatos da rodada."""
 import re
 
-from lib.capa import render_capa
+from lib.capa import _nomes_da_barra, _nomes_por_estado, contar_estados, saude_por_sistema, sistemas_da_rodada
+from tests.apoio_inicio import render_capa
 from lib.nota import nota_geral
 
 PRATICAS = {"disponibilidade": {"ha_pct": 30}, "seguranca": {"high": 0, "med": 78},
@@ -22,17 +23,22 @@ def capa(a, aceites=()):
     return render_capa({"alvos": [a], "aceites": list(aceites)}, nota, "", [])
 
 
+def nomes(a):
+    return _nomes_da_barra(_nomes_por_estado({"alvos": [a], "aceites": []}))
+
+
 def texto_do_porque(html):
     casou = re.search(r'<p class="bl-porque">(.*?)</p>', html)
     return re.sub(r"<[^>]+>", "", casou.group(1)) if casou else None
 
 
-def test_com_alerta_aparece_em_amarelo_e_a_barra_separa_as_cores():
-    a = alvo([ok(1), ok(2), {"name": "loja_api", "replicas": "2/2", "tasks_failed": 3},
-              {"name": "loja_fila", "replicas": "1/2"}, {"name": "loja_web", "replicas": "0/1"}])
-    html = capa(a)
-    assert '<em class="bl-hal">1 com alerta</em>' in html
-    assert ('<i style="flex:2"></i><s style="flex:2"></s><u style="flex:1"></u>') in html
+def test_com_alerta_aparece_em_amarelo_e_o_quadro_separa_as_cores():
+    a = alvo([{"name": "a_ok", "replicas": "1/1"}, {"name": "b_ok", "replicas": "1/1"},
+              {"name": "c_api", "replicas": "2/2", "tasks_failed": 3},
+              {"name": "d_fila", "replicas": "1/2"}, {"name": "e_web", "replicas": "0/1"}])
+    assert "3 de 5 online, 1 com alerta" in capa(a)
+    assert ">Online, com alerta<" in saude_por_sistema([a], [])
+    assert contar_estados(sistemas_da_rodada([a], [])[0]) == {"ok": 2, "warn": 2, "crit": 1}
 
 
 def test_sem_alerta_nao_ha_aviso_amarelo():
@@ -43,19 +49,19 @@ def test_sem_alerta_nao_ha_aviso_amarelo():
 def test_cita_nomes_curtos_por_ordem_de_gravidade():
     a = alvo([ok(1), {"name": "loja_api", "replicas": "2/2", "tasks_failed": 3},
               {"name": "loja_fila", "replicas": "1/2"}, {"name": "loja_web", "replicas": "0/1"}])
-    assert "<small>Fora: web. Parcial: fila. Com alerta: api</small>" in capa(a)
+    assert "<small>Fora: web. Parcial: fila. Com alerta: api</small>" in nomes(a)
 
 
 def test_nome_repetido_entre_stacks_fica_inteiro():
     a = alvo([{"name": "a_api", "replicas": "0/1"}, {"name": "b_api", "replicas": "0/1"}])
-    assert "Fora: a_api, b_api" in capa(a)
+    assert "Fora: a_api, b_api" in nomes(a)
 
 
 def test_limite_de_cinco_nomes_no_total_e_o_resto_contado():
     fora = [{"name": f"s_f{i}", "replicas": "0/1"} for i in range(3)]
     parciais = [{"name": f"s_p{i}", "replicas": "1/2"} for i in range(4)]
     alertas = [{"name": f"s_a{i}", "replicas": "1/1", "tasks_failed": 1} for i in range(2)]
-    html = capa(alvo(fora + parciais + alertas))
+    html = nomes(alvo(fora + parciais + alertas))
     assert "Fora: f0, f1, f2. Parcial: p0, p1 e mais 2. Com alerta: 2" in html
 
 
@@ -105,7 +111,7 @@ def test_nota_abaixo_do_teto_nao_diz_limitada():
 
 def test_parcela_nao_medida_e_dita():
     assert texto_do_porque(capa(alvo([ok(1)], {}))) == (
-        "Por que esta nota: Serviços: 1 de 1 online. Redundância não medida. Boas práticas não medidas.")
+        "Por que esta nota: Serviços: 1 de 1 online. Nota parcial: nem tudo foi medido. Redundância não medida. Boas práticas não medidas.")
 
 
 def test_redundancia_media():

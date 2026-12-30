@@ -129,4 +129,4 @@ def render(dados):
     maior = max((f.get("prontas") or 0) for f in filas)
     corpo = "".join(_linha(f, maior) for f in ordenadas[:limite])
     return painel("Filas", _resumo(filas),
-                  f'<div class="bl-qs-l">{corpo}</div>{_demais(ordenadas[limite:] if limite else [])}', cheio=True)
+                  f'<div class="bl-qs-l" data-divide>{corpo}</div>{_demais(ordenadas[limite:] if limite else [])}', cheio=True)

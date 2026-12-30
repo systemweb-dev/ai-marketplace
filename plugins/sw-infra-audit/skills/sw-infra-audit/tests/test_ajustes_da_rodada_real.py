@@ -164,7 +164,7 @@ def test_resumo_dentro_do_limite_passa(tmp_path, capsys, resumo):
 def test_emoji_de_status_some_do_resumo_sem_mudar_o_sentido(entrada, esperado):
     r = relatorio()
     r["resumo"] = entrada
-    capa = br.render_html_v3(r).split('id="bl-capa"', 1)[1].split("</header>", 1)[0]
+    capa = br.render_html_v3(r).split('id="inicio"', 1)[1].split("</header>", 1)[0]
     assert esperado in capa and not re.search("[🔴🟡🟢]", capa)
 
 
@@ -270,7 +270,8 @@ def _grande():
 @com_pdf
 def test_capa_cheia_cabe_na_primeira_folha(tmp_path):
     pdf = br.build(_grande(), str(tmp_path), formato="html+pdf")["pdf"]
-    assert "Não medido" in " ".join(_texto_das_paginas(pdf)[0].split())
+    primeira = " ".join(_texto_das_paginas(pdf)[0].split())
+    assert all(trecho in primeira for trecho in ("79", "Fazer agora", "Sistemas", "Registro"))
 
 
 @com_pdf
