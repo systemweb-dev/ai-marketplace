@@ -140,8 +140,9 @@ bater. Nas rodadas seguintes a coleta compara o declarado com o encontrado e avi
 - **Socket** (recomendado para MariaDB, Postgres e Redis instalados no servidor): o cliente do próprio
   servidor, com o usuário do SSH, sem senha. No Postgres é `runuser -u postgres`, que exige `root`. No
   Qdrant, é a API local em `127.0.0.1`.
-- **Senha** (só MariaDB e MySQL nesta versão): pergunte o usuário de leitura e o **nome** da variável
-  de ambiente que guarda a senha — nunca a senha. Diga ao dono para exportá-la antes da auditoria.
+- **Senha** (só MariaDB e MySQL nesta versão): pergunte só o usuário de leitura; o nome da chave
+  a skill sugere (`ALVO_COMPONENTE_PASSWORD`). Depois rode `configurar.py keys --criar` e diga ao dono para
+  preencher o valor no `keys.env` (ver "Chaves de acesso").
 - **Container**: o cliente dentro do container (`docker exec`), só para componente com origem
   `container:`.
 - **Nenhum**: não ler; as perguntas do produto saem `sem dados` por escolha do dono.
@@ -253,14 +254,41 @@ metricas_url = "http://prometheus.interno:9090"
 nome = "infra_rabbitmq"         # no Swarm, o nome do SERVIÇO: `<stack>_<serviço>`
 papel = "fila"
 admin_url = "http://198.51.100.20:15672"
-senha_env = "SENHA_BROKER"      # o NOME da variável; o valor nunca fica no arquivo
+senha_env = "PRODUCAO_INFRA_RABBITMQ_PASSWORD"   # o NOME da chave; o valor nunca fica no arquivo
 usuario = "auditoria"           # opcional; o padrão é `guest`
 ```
 
-**A senha** é lida do ambiente no momento da coleta, vai em header de autenticação e **não
+**A senha** é lida do `keys.env` (ou do ambiente) no momento da coleta, vai em header de autenticação e **não
 entra** no `alvos.toml`, no argv, no `report.json`, no HTML nem no PDF. Ela é amarrada ao
 (alvo, host, porta) daquele componente: não serve para outro destino. Senha escrita na própria
 URL (`http://usuario:senha@host`) é **recusada** ao ler o `alvos.toml`.
+
+### Chaves de acesso
+
+As senhas e chaves moram num arquivo só do dono, fora de todo projeto: `~/.config/sw-infra-audit/keys.env`,
+uma linha `NOME=valor` por chave, sem espaço em volta do `=` (o valor é literal: um espaço depois do
+`=` passa a fazer parte da senha). O `alvos.toml` guarda só o NOME (`senha_env`). Na coleta, o arquivo
+vence o ambiente; sem o nome no arquivo, vale a variável de ambiente, como antes.
+
+- **Nome:** `ALVO_COMPONENTE_TIPO`, em maiúsculas, com `PASSWORD`, `TOKEN` ou `API_KEY` no fim
+  (`PRODUCAO_INFRA_RABBITMQ_PASSWORD`). Nome antigo em maiúsculas segue valendo; nome com minúscula ou
+  símbolo só vale pelo ambiente, e o `keys` avisa em qual componente ele está, sem mostrá-lo.
+- **Onde declarar:** banco, cache e busca recebem o `senha_env` pelo `configurar.py leitura`. Para
+  componente de fila não há comando: com o sim do dono, acrescente a linha `senha_env = "..."` ao
+  componente no `alvos.toml` (guarde uma cópia antes) e rode `configurar.py keys --criar`.
+- **Criar e conferir:** `configurar.py keys` lista onde está cada chave pedida; `configurar.py keys
+  --criar` cria o arquivo já fechado e deixa `NOME=` para o dono preencher. Linha com valor vazio
+  conta como chave ausente.
+- **Só do dono:** arquivo que outro usuário consegue ler, atalho (symlink) ou arquivo de outro dono é
+  recusado sem ser lido, com o conserto na mensagem (`chmod 600`). Os componentes que precisavam de
+  chave saem `sem dados` e o resto da auditoria segue.
+- **Nunca peça o valor de uma chave no chat**, nem o cole em comando ou arquivo de projeto: diga ao
+  dono para abrir o `keys.env` e preencher ele mesmo. A skill não imprime o valor em lugar nenhum.
+  Se o dono já colou a senha na conversa, não a grave em lugar nenhum, nem no `keys.env`: deixe a
+  linha `NOME=` em branco para ele preencher e recomende trocar a senha, porque ela ficou no histórico.
+- **A chave vai para o endereço do componente que a cita.** Qualquer `alvos.toml` pode citar qualquer
+  nome do arquivo, e o prefixo do alvo no nome é só convenção. Antes de confirmar a rodada num
+  `alvos.toml` que não foi você quem escreveu, confira para onde cada `senha_env` aponta.
 
 **URLs mais acessadas** vêm do log de acesso do proxy, e só se o alvo docker declarar a `logs_url`
 (opcional, a raiz do Loki, com egress só para ela):
@@ -383,7 +411,7 @@ Ele lista o que está calado e por quê. Então, **via `AskUserQuestion`**:
   `configurar.py alvos --sugerir --context <ctx>` e declarar o endereço **antes** de seguir. Uma linha no `alvos.toml`
   costuma ser a diferença entre um relatório com medidas e um relatório com rótulos.
 - **Componente de fila sem `admin_url`** → pergunte o endereço da API de administração e o
-  **nome** da variável de ambiente que guarda a senha. Nunca peça a senha em si, nem a escreva
+  **nome** da chave que guarda a senha (ver "Chaves de acesso"). Nunca peça a senha em si, nem a escreva
   em arquivo ou comando.
 - **Papel sem pergunta nesta versão** → isso é limite da skill, não configuração. Diga qual
   papel, não ofereça conserto que não existe, e siga.
@@ -496,6 +524,7 @@ inclusive as que ficarem órfãs no futuro. Para uma fila, use `--componente` e
 | `ignorar` | Acertar o `.gitignore`: esconde a pasta, mantém o `config.toml` |
 | `descobrir --alvo <host> [--gravar <nomes>]` | Listar o que roda num host por SSH; com `--gravar`, acrescentar os componentes escolhidos |
 | `leitura --alvo <host> --componente <nome> --modo <modo>` | Gravar como a skill lê um banco, cache ou busca do host (`socket`, `senha`, `container`, `nenhum`) e, para banco, a pasta e o limite do backup |
+| `keys [--criar]` | Listar onde está cada chave de acesso que os alvos pedem (no arquivo, no ambiente, faltando); com `--criar`, criar o `keys.env` com os nomes que faltam |
 
 É o único que escreve fora da pasta do relatório. Nunca sobrescreve um `alvos.toml` existente: o
 `descobrir --gravar` só **acrescenta** blocos `[[alvo.componente]]` e o `leitura` só **acrescenta**

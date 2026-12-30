@@ -82,7 +82,7 @@ def test_segunda_gravacao_e_recusada_e_nao_muda_nada(tmp_path, capsys):
 
 
 @pytest.mark.parametrize("extra,mensagem", [
-    (["--modo", "senha"], "--modo senha exige --usuario e --senha-env"),
+    (["--modo", "senha"], "--modo senha exige --usuario"),
     (["--modo", "socket", "--usuario", "leitor"], "--usuario e --senha-env só valem com --modo senha"),
     (["--modo", "senha", "--usuario", "leitor", "--senha-env", "minuscula"], "--senha-env é o NOME"),
     (["--modo", "senha", "--usuario", "lei tor", "--senha-env", "S"], "--usuario só com"),

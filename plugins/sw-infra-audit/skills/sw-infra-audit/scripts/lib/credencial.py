@@ -1,8 +1,10 @@
-"""A senha sai do ambiente, entra num header e não aparece em mais lugar nenhum.
+"""A senha sai do arquivo de chaves do dono (ou do ambiente), entra num header e não aparece em
+mais lugar nenhum.
 
-O `alvos.toml` declara `senha_env = "NOME_DA_VARIAVEL"` — o NOME, nunca o valor. O arquivo vive
-fora do git com permissão 600, mas "fora do git" não é o mesmo que "seguro de imprimir": basta
-um traceback para o conteúdo dele virar log.
+O `alvos.toml` declara `senha_env = "NOME_DA_CHAVE"` — o NOME, nunca o valor. O valor mora em
+`~/.config/sw-infra-audit/keys.env` (lido por `lib/keys.py`) e, na falta dele ali, no ambiente
+do processo. "Fora do git" não é o mesmo que "seguro de imprimir": basta um traceback para o
+conteúdo virar log, e por isso o dicionário de chaves nunca sai deste módulo.
 
 A credencial é amarrada a **(alvo, host, porta)**, e `para(url)` recusa qualquer outro destino.
 Não existe credencial "da rodada": num alvo com dois componentes autenticados, a senha de um
@@ -15,13 +17,31 @@ que torna verificável, na Task 13, que nenhum adaptador toca `os.environ`.
 """
 import os
 
-from lib import http_get
+from lib import http_get, keys
 
 USUARIO_PADRAO = "guest"
 
 
 class CredencialFaltando(Exception):
-    """`senha_env` declarado, variável ausente no ambiente."""
+    """`senha_env` declarado, chave ausente no keys.env e no ambiente."""
+
+
+class ArquivoDeChavesRecusado(CredencialFaltando):
+    """O `keys.env` existe e foi recusado. É da família de `CredencialFaltando` porque é essa
+    que os adaptadores capturam: o componente sai `sem dados` e a auditoria segue."""
+
+
+def _fonte(ambiente):
+    """De onde sai o valor: o `ambiente` explícito, ou o do processo sobreposto pelo `keys.env`.
+
+    O arquivo vence. Arquivo recusado é recusa total — cair para o ambiente esconderia do dono
+    que o arquivo dele está exposto."""
+    if ambiente is not None:
+        return ambiente
+    try:
+        return {**os.environ, **keys.ler()}
+    except keys.Recusado as erro:
+        raise ArquivoDeChavesRecusado(str(erro)) from None
 
 
 class Credencial:
@@ -79,12 +99,12 @@ def de_componente(componente, alvo, ambiente=None):
     nome_da_variavel = componente.get("senha_env")
     if not nome_da_variavel:
         return None
-    ambiente = os.environ if ambiente is None else ambiente
+    ambiente = _fonte(ambiente)
     if nome_da_variavel not in ambiente:
         raise CredencialFaltando(
             f"o componente {componente.get('nome')!r} declara senha_env="
-            f"{nome_da_variavel!r}, mas essa variável não está no ambiente — exporte-a antes "
-            f"de rodar a auditoria")
+            f"{nome_da_variavel!r}, mas essa variável não está no ambiente nem em {keys.ROTULO} "
+            f"— rode `configurar.py keys --criar` e preencha o valor lá")
     destino = http_get.destino(componente.get("admin_url"))
     if destino[0] is None or destino[1] is None:
         # Sem destino resolvido, `_destino` viraria (None, None) — e `para()` compara tuplas,
@@ -151,11 +171,12 @@ def de_componente_ssh(componente, alvo, destino, porta, ambiente=None):
     if not usuario or not nome_da_variavel:
         raise CredencialFaltando(f"o componente {componente.get('nome')!r} declara leitura = "
                                  f'"senha" sem usuario e senha_env')
-    ambiente = os.environ if ambiente is None else ambiente
+    ambiente = _fonte(ambiente)
     if nome_da_variavel not in ambiente:
         raise CredencialFaltando(
             f"o componente {componente.get('nome')!r} declara senha_env={nome_da_variavel!r}, mas "
-            f"essa variável não está no ambiente — exporte-a antes de rodar a auditoria")
+            f"essa variável não está no ambiente nem em {keys.ROTULO} — rode `configurar.py keys "
+            f"--criar` e preencha o valor lá")
     senha = ambiente[nome_da_variavel]
     for texto in (usuario, senha):
         if any(c in texto for c in "\n\r\0"):
@@ -163,3 +184,15 @@ def de_componente_ssh(componente, alvo, destino, porta, ambiente=None):
                 f"o usuário ou a senha do componente {componente.get('nome')!r} tem quebra de "
                 f"linha, que o arquivo de opções do cliente não representa")
     return CredencialSsh(alvo, destino, porta, componente.get("nome"), usuario, senha)
+
+
+def situacao(nomes):
+    """Onde está cada chave pedida: "no arquivo", "no ambiente" ou "faltando". Nunca o valor.
+
+    Mora aqui porque este é o módulo que pode ler o ambiente; o `configurar.py` só imprime."""
+    try:
+        do_arquivo = keys.ler()
+    except keys.Recusado as erro:
+        raise ArquivoDeChavesRecusado(str(erro)) from None
+    return {nome: "no arquivo" if nome in do_arquivo
+            else "no ambiente" if nome in os.environ else "faltando" for nome in nomes}

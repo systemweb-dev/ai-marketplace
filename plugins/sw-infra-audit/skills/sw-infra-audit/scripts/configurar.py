@@ -112,7 +112,8 @@ def migrar(args) -> int:
         origem = f"copiado de {LEGADO_NO_HOME} — pode apagar o antigo"
     else:
         linhas = ["# Alvos da sw-infra-audit. Mora na pasta do relatório, que fica fora do git.",
-                  "# A senha nunca vem aqui: declare o NOME da variável de ambiente em senha_env.", ""]
+                  "# A senha nunca vem aqui: declare o NOME da chave em senha_env; o valor fica em "
+                  "~/.config/sw-infra-audit/keys.env.", ""]
         for ctx in contexts_docker():
             linhas += ["[[alvo]]", f'nome = "{ctx["nome"]}"', 'tipo = "docker"',
                        f'context = "{ctx["nome"]}"',
@@ -319,7 +320,7 @@ USUARIO_DE_LEITURA = re.compile(r"[A-Za-z0-9._@-]{1,64}")
 NOME_DE_VARIAVEL = re.compile(r"[A-Z_][A-Z0-9_]{0,63}")
 
 
-def _campos_de_leitura(args, componente):
+def _campos_de_leitura(args, componente, alvo_nome):
     """Os `(campo, valor)` a gravar, ou ValueError com a frase para o dono. Nada aqui toca arquivo."""
     from lib import catalogo_produto
     from lib.vagas import pasta_valida
@@ -329,19 +330,24 @@ def _campos_de_leitura(args, componente):
                          f"{componente['nome']!r} tem papel {componente.get('papel')!r}")
     campos = [("leitura", args.modo)]
     if args.modo == "senha":
-        if not args.usuario or not args.senha_env:
-            raise ValueError("--modo senha exige --usuario e --senha-env (o NOME da variável de "
-                             "ambiente, nunca a senha)")
+        if not args.usuario:
+            raise ValueError("--modo senha exige --usuario (o --senha-env é opcional: sem ele, a "
+                             "skill sugere o nome da chave)")
+        senha_env = args.senha_env or re.sub(
+            r"[^A-Z0-9]", "_", f"{alvo_nome}_{componente['nome']}_PASSWORD".upper())
         catalogo = catalogo_produto.do_produto(componente.get("produto"))
         if catalogo is None or "senha" not in catalogo["cliente"]:
             raise ValueError(f"o produto {componente.get('produto')!r} não tem leitura com senha "
                              f"nesta versão (só MariaDB e MySQL)")
         if not USUARIO_DE_LEITURA.fullmatch(args.usuario):
             raise ValueError("--usuario só com letras, números, ponto, hífen, sublinhado e @")
-        if not NOME_DE_VARIAVEL.fullmatch(args.senha_env):
-            raise ValueError("--senha-env é o NOME de uma variável de ambiente, em maiúsculas "
-                             "(ex.: SENHA_BANCO_01)")
-        campos += [("usuario", args.usuario), ("senha_env", args.senha_env)]
+        if not NOME_DE_VARIAVEL.fullmatch(senha_env):
+            raise ValueError(
+                "--senha-env é o NOME de uma chave, em maiúsculas (ex.: BANCO_01_MARIADB_PASSWORD)"
+                if args.senha_env else
+                f"o nome sugerido {senha_env!r} não serve de nome de chave; informe um com "
+                f"--senha-env")
+        campos += [("usuario", args.usuario), ("senha_env", senha_env)]
     elif args.usuario or args.senha_env:
         raise ValueError("--usuario e --senha-env só valem com --modo senha")
     if args.modo == "container" and not str(componente.get("origem") or "").startswith("container:"):
@@ -369,7 +375,7 @@ def leitura(args) -> int:
         if componente is None:
             raise alvos_mod.AlvoInvalido(f"o alvo {args.alvo!r} não tem componente "
                                          f"{args.componente!r}")
-        campos = _campos_de_leitura(args, componente)
+        campos = _campos_de_leitura(args, componente, alvo["nome"])
         exigir_pasta_protegida(infra)
         original = Path(infra).read_text(encoding="utf-8")
         novo = gravacao_alvos.acrescentar_campos(original, alvo["nome"], componente["nome"], campos)
@@ -396,6 +402,49 @@ def leitura(args) -> int:
         return EXIT_ERRO
     print(f"leitura de {componente['nome']} gravada ({', '.join(c for c, _ in campos)}); cópia "
           f"anterior em {backup}")
+    if "senha_env" in novos:
+        print(f"chave: {novos['senha_env']} — rode `configurar.py keys --criar` e preencha o valor "
+              f"em ~/.config/sw-infra-audit/keys.env")
+    return EXIT_OK
+
+
+def chaves(args) -> int:
+    """Lista onde está cada chave que os alvos pedem; com --criar, prepara o keys.env."""
+    from lib import credencial, keys
+
+    try:
+        _, infra, _ = _caminhos(args)
+        declarados, avisos = alvos_mod.ler(infra)
+        citadas = [(f"{a['nome']}/{c['nome']}", c["senha_env"]) for a in declarados
+                   for c in a["componente"] if c.get("senha_env")]
+        # Fora do padrão não é impresso nem vai ao arquivo: pode ser a senha colada no lugar do nome.
+        tortas = sorted(onde for onde, nome in citadas
+                        if not (isinstance(nome, str) and keys.NOME.fullmatch(nome)))
+        pedidas = sorted({nome for onde, nome in citadas if onde not in tortas})
+        faltando = [n for n, onde in credencial.situacao(pedidas).items() if onde == "faltando"]
+        criadas = keys.acrescentar(faltando) if args.criar and faltando else None
+        onde_esta = credencial.situacao(pedidas)
+        sobrando = sorted(keys.nomes() - set(pedidas))
+    except (alvos_mod.AlvoInvalido, ConfigInvalida, credencial.CredencialFaltando,
+            keys.Recusado, ValueError) as erro:
+        print(str(erro), file=sys.stderr)
+        return EXIT_ERRO
+    for aviso in avisos:
+        print(aviso)
+    if declarados and not citadas:
+        print(f"nenhum componente declara senha_env em {infra}")
+    if criadas is not None:
+        print(f"{keys.ROTULO} pronto (permissão 600): {len(criadas)} nome(s) acrescentado(s)")
+    if tortas:
+        print(f"{len(tortas)} senha_env fora do padrão (maiúsculas, dígitos e _) em "
+              f"{', '.join(tortas)}: não entra no keys.env; troque pelo NOME da chave")
+    for nome in pedidas:
+        print(f"{nome}: {onde_esta[nome]}")
+    if sobrando:   # só a contagem: um "nome" que ninguém pediu pode ser a chave colada sem NOME=
+        print(f"{len(sobrando)} nome(s) no arquivo que nenhum componente cita")
+    if "faltando" in onde_esta.values():
+        print(f"preencha o valor das que faltam em {keys.ROTULO}, uma linha NOME=valor por chave"
+              + ("" if args.criar else " (`configurar.py keys --criar` cria o arquivo com os nomes)"))
     return EXIT_OK
 
 
@@ -442,12 +491,20 @@ def main(argv=None) -> int:
     lei.add_argument("--modo", required=True, choices=alvos_mod.LEITURAS)
     lei.add_argument("--usuario", default=None)
     lei.add_argument("--senha-env", dest="senha_env", default=None,
-                     help="o NOME da variável de ambiente, nunca a senha")
+                     help="o NOME da chave no keys.env, nunca a senha; sem ele, a skill sugere "
+                          "ALVO_COMPONENTE_PASSWORD")
     lei.add_argument("--backup-pasta", dest="backup_pasta", default=None)
     lei.add_argument("--backup-max-dias", dest="backup_max_dias", type=int, default=None)
     lei.add_argument("--infra", default=None)
     lei.add_argument("--padrao", default=None)
     lei.add_argument("--projeto", default=None)
+
+    key = sub.add_parser("keys", help="mostra onde está cada chave de acesso que os alvos pedem")
+    key.add_argument("--criar", action="store_true",
+                     help="cria o keys.env (600) e acrescenta NOME= para cada chave que falta")
+    key.add_argument("--infra", default=None)
+    key.add_argument("--padrao", default=None)
+    key.add_argument("--projeto", default=None)
 
     ign = sub.add_parser("ignorar", help="põe a pasta do relatório no .gitignore")
     ign.add_argument("--repo", default=".")
@@ -455,7 +512,8 @@ def main(argv=None) -> int:
 
     args = ap.parse_args(argv)
     return {"config": explicar, "migrar": migrar, "aceitar": aceitar, "alvos": sugerir,
-            "ignorar": ignorar, "descobrir": descobrir, "leitura": leitura}[args.comando](args)
+            "ignorar": ignorar, "descobrir": descobrir, "leitura": leitura,
+            "keys": chaves}[args.comando](args)
 
 
 if __name__ == "__main__":

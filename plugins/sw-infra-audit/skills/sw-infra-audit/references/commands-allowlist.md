@@ -49,7 +49,7 @@ A única chamada de rede da skill que leva credencial. Tudo passa por
 | Caminhos | só os de `references/apis/<familia>.toml`. O carregador (`lib/catalogo_api.py`) recusa `//`, `..`, esquema absoluto, rota de escrita (`contents`, `purge`, `publish`, `actions`…), rota GET que devolve segredo (`definitions`, `users`, `permissions`, `parameters`, `connections`…) e qualquer parâmetro que não seja `columns` |
 | Credencial | objeto `Credencial`, amarrado a (alvo, host, porta); `get_autenticado` chama `.para(url, alvo)` e recusa par solto ou string |
 | Senha na URL | recusada em `check_allowed` (todas as funções de rede) e ao ler o `alvos.toml` |
-| Origem da senha | variável de ambiente cujo **nome** está em `senha_env`, lida só por `lib/credencial.py` |
+| Origem da senha | `~/.config/sw-infra-audit/keys.env` (ou variável de ambiente), pelo **nome** que está em `senha_env`; o valor é lido só por `lib/credencial.py` |
 | Redirect | não é seguido — o header não viaja para outro host |
 | Resposta acima de 4 MB | recusada com o motivo dito, nunca cortada em silêncio |
 

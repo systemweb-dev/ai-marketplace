@@ -120,7 +120,7 @@ def test_papel_nao_provado_nao_e_medida_que_faltou():
 
 @pytest.mark.parametrize("motivo, curto", [
     (SEM_LIGACAO, "a métrica não identifica o serviço"), (SEM_EXPORTER, "não há exporter ligado"),
-    (SEM_SENHA, "falta a senha no ambiente"), ("o componente não declara `metricas_url` no alvos.toml", "não há fonte declarada"),
+    (SEM_SENHA, "falta a chave de acesso"), ("o componente não declara `metricas_url` no alvos.toml", "não há fonte declarada"),
     ("a fonte de métrica não respondeu", "a fonte não respondeu"), ("orçamento do alvo esgotado", "o tempo de coleta acabou"),
     ("outra coisa qualquer", "a fonte não trouxe o dado")])
 def test_motivo_em_poucas_palavras(motivo, curto):

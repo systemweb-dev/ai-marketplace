@@ -29,7 +29,7 @@ OPCIONAIS = {
 DESTINO = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*@[A-Za-z0-9][A-Za-z0-9._-]*")
 COMUNS = ("nome", "tipo", "componente")
 # o que um [[alvo.componente]] pode declarar. A senha nunca vem aqui: `senha_env` guarda o
-# NOME da variável de ambiente onde ela mora.
+# NOME da chave no keys.env (ou da variável de ambiente) onde ela mora.
 COMPONENTE_PERMITE = ("nome", "papel", "admin_url", "metricas_url", "senha_env",
                       "usuario", "produto", "portas", "origem",
                       "leitura", "backup_pasta", "backup_max_dias")
@@ -76,7 +76,7 @@ def _checar_url(nome, campo, valor):
         # valor — imprimir a URL recusada colocaria a senha no terminal e no log.
         raise AlvoInvalido(
             f"alvo {nome!r}: {campo} traz credencial embutida na URL (`usuario:senha@`). "
-            f"Tire-a de lá e declare `senha_env` com o NOME da variável de ambiente que "
+            f"Tire-a de lá e declare `senha_env` com o NOME da chave do keys.env que "
             f"guarda a senha")
     if partes.scheme not in ESQUEMAS or not partes.hostname:
         raise AlvoInvalido(f"alvo {nome!r}: {campo} precisa ser http(s) com host — {valor!r} não é")

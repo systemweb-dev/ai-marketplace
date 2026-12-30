@@ -1738,7 +1738,8 @@ def _certificados_de(alvos):
 
 CATEGORIA_DO_PAPEL = {"entrada": "proxy", "fila": "filas", "banco": "bancos", "cache": "cache", "busca": "busca",
                       "storage": "armazenamento", "observabilidade": "observabilidade", "maquina": "máquinas"}
-MOTIVOS_CURTOS = (("senha_env", "falta a senha no ambiente"),
+MOTIVOS_CURTOS = (("arquivo de chaves recusado", "o arquivo de chaves foi recusado"),
+                  ("senha_env", "falta a chave de acesso"),
                   ("etiqueta", "a métrica não identifica o serviço"),
                   ("não expõem o dado", "não há exporter ligado"),
                   ("não declara", "não há fonte declarada"),
