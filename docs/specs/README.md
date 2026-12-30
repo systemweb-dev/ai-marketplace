@@ -6,9 +6,10 @@ Tabela gerada por `scripts/dossie.py indice` — não edite à mão.
 <!-- DOSSIES:START -->
 | Trabalho | Estado | Criado | Tem |
 |---|---|---|---|
+| [sw-infra-audit: relatório novo](2026-12-30-sw-infra-audit-relatorio-novo/spec.md) | ⚪ concluído | 2026-12-30 | plano 13/13, 4 ref |
 | [sw-infra-audit: ferramentas citadas](2026-12-29-sw-infra-audit-ferramentas-citadas/spec.md) | ⚪ concluído | 2026-12-29 | plano 10/10 |
 | [sw-infra-audit: chaves num lugar só](2026-12-29-sw-infra-audit-chaves-num-lugar-so/spec.md) | ⚪ concluído | 2026-12-29 | plano 7/7 |
-| [sw-infra-audit: chaves de acesso e ferramentas citadas pelo dono](2026-12-29-sw-infra-audit-chaves-de-acesso-e-ferramentas-citadas-pelo-dono/spec.md) | 🟢 aprovado | 2026-12-29 | mapa 2/3 |
+| [sw-infra-audit: chaves de acesso e ferramentas citadas pelo dono](2026-12-29-sw-infra-audit-chaves-de-acesso-e-ferramentas-citadas-pelo-dono/spec.md) | 🟢 aprovado | 2026-12-29 | mapa 3/4 |
 | [sw-seo-tracking: tracking, adicionar destinos](2026-12-26-sw-seo-tracking-tracking-adicionar-destinos/spec.md) | ⚪ concluído | 2026-12-26 | plano 10/10 |
 | [sw-seo-tracking: SEO conferir tudo no código](2026-12-26-sw-seo-tracking-seo-conferir-tudo-no-codigo/spec.md) | ⚪ concluído | 2026-12-26 | plano 13/13 |
 | [sw-seo-tracking: tracking, auditar e padronizar](2026-12-25-sw-seo-tracking-tracking-auditar-e-padronizar/spec.md) | ⚪ concluído | 2026-12-25 | plano 7/8 |
