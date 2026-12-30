@@ -15,7 +15,7 @@ tipo: mapa
 | # | Fatia | Entrega | Depende de | Estado | Dossiê | Impacto |
 |---|---|---|---|---|---|---|
 | 1 | Chaves num lugar só | Arquivo `keys.env` na pasta de configuração do usuário; a skill lê dali, recusa arquivo legível por outros e diz quais chaves faltam | nada | concluido | [2026-12-29-sw-infra-audit-chaves-num-lugar-so](../2026-12-29-sw-infra-audit-chaves-num-lugar-so/spec.md) | |
-| 2 | Ferramentas citadas pelo dono | A skill pergunta se há outras ferramentas a analisar; para cada uma citada, diz o que configurar (endereço, chave, permissão mínima), grava o bloco no arquivo de alvos e lê por leitura livre, só GET; a IA interpreta | 1 | a fazer | | |
+| 2 | Ferramentas citadas pelo dono | A skill pergunta se há outras ferramentas a analisar; para cada uma citada, diz o que configurar (endereço, chave, permissão mínima), grava o bloco no arquivo de alvos e lê por leitura livre, só GET; a IA interpreta | 1 | concluido | [2026-12-29-sw-infra-audit-ferramentas-citadas](../2026-12-29-sw-infra-audit-ferramentas-citadas/spec.md) | |
 | 3 | Indicações e layout do relatório | Parte de indicações por ferramenta (o que vale ajustar e por quê) e melhoria do layout para acomodar isso | 2 | a fazer | | |
 
 ## Decisões que valem para todas as fatias
@@ -37,3 +37,5 @@ tipo: mapa
 ## Revisões do spec
 
 - **2026-12-29** — fatia 1 concluída (sw-infra-audit 0.23.0). Para a fatia 2: componente de fila ainda não tem comando que grave o `senha_env` (hoje é uma linha escrita à mão no `alvos.toml`); a ferramenta citada pelo dono deve gravar o nome da chave pelo mesmo caminho e criar a linha no `keys.env` com `keys.acrescentar`. Vale para as próximas fatias: a skill nunca grava valor de chave, nem quando o dono cola a senha na conversa; nome de chave fora do padrão nunca é impresso.
+- **2026-12-29** — o comando que grava `senha_env` em componente de fila saiu da fatia 2 por decisão do dono (independente das ferramentas citadas); fica como pendência avulsa. Até lá, a linha é escrita à mão no `alvos.toml`.
+- **2026-12-30** — fatia 2 concluída (sw-infra-audit 0.24.0). Para a fatia 3: o bloco "Ferramentas citadas" do relatório ainda não entra na conta do limite de páginas; as observações da IA são `ferramentas[]` no report.json, até 8 por ferramenta, cada uma ligada a uma leitura; observação com algo a fazer já pode virar recomendação, sem mudar a nota.
