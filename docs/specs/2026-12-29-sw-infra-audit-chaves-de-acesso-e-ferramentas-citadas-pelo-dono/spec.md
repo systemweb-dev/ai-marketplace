@@ -1,0 +1,39 @@
+---
+titulo: sw-infra-audit: chaves de acesso e ferramentas citadas pelo dono
+slug: 2026-12-29-sw-infra-audit-chaves-de-acesso-e-ferramentas-citadas-pelo-dono
+criado: 2026-12-29
+estado: aprovado
+tipo: mapa
+---
+
+# Mapa — sw-infra-audit: chaves de acesso e ferramentas citadas pelo dono
+
+**Objetivo geral:** a sw-infra-audit passa a ter um lugar único para as chaves de acesso e a ler qualquer ferramenta que o dono citar (dentro ou fora do cluster), dizendo o que precisa ser configurado para isso e trazendo indicações no relatório.
+
+## Fatias
+
+| # | Fatia | Entrega | Depende de | Estado | Dossiê | Impacto |
+|---|---|---|---|---|---|---|
+| 1 | Chaves num lugar só | Arquivo `keys.env` na pasta de configuração do usuário; a skill lê dali, recusa arquivo legível por outros e diz quais chaves faltam | nada | concluido | [2026-12-29-sw-infra-audit-chaves-num-lugar-so](../2026-12-29-sw-infra-audit-chaves-num-lugar-so/spec.md) | |
+| 2 | Ferramentas citadas pelo dono | A skill pergunta se há outras ferramentas a analisar; para cada uma citada, diz o que configurar (endereço, chave, permissão mínima), grava o bloco no arquivo de alvos e lê por leitura livre, só GET; a IA interpreta | 1 | a fazer | | |
+| 3 | Indicações e layout do relatório | Parte de indicações por ferramenta (o que vale ajustar e por quê) e melhoria do layout para acomodar isso | 2 | a fazer | | |
+
+## Decisões que valem para todas as fatias
+
+- A skill continua só leitura: nenhuma escrita, só `GET`, sem seguir redirecionamento, com limite de tamanho, e só para endereço e porta declarados e confirmados na rodada.
+- O valor de uma chave nunca aparece no arquivo de alvos, no argv, no log, no `report.json`, no HTML nem no PDF; o arquivo de alvos guarda só o nome da variável.
+- As chaves ficam num arquivo único na pasta de configuração do usuário, fora de todo projeto, com nome em inglês.
+- Não há catálogo por ferramenta: a skill pergunta ao dono quais ferramentas ele quer analisar e lê cada uma por leitura livre.
+- A skill indica o que configurar e o que vale ajustar; não configura nada na ferramenta do dono.
+- Toda decisão ao dono é por menu.
+
+## Fora do mapa
+
+- Catálogos prontos por ferramenta (GitHub, Grafana, Loki): descartados pelo dono em 2026-12-29.
+- Lista de cobrança do que "não pode faltar".
+- As ideias guardadas: o que mudou desde a última auditoria, sujeira do Docker, banco por dentro e backup, atualizações e fim de suporte.
+- Cofre de senhas externo e qualquer forma de escrita nas ferramentas.
+
+## Revisões do spec
+
+- **2026-12-29** — fatia 1 concluída (sw-infra-audit 0.23.0). Para a fatia 2: componente de fila ainda não tem comando que grave o `senha_env` (hoje é uma linha escrita à mão no `alvos.toml`); a ferramenta citada pelo dono deve gravar o nome da chave pelo mesmo caminho e criar a linha no `keys.env` com `keys.acrescentar`. Vale para as próximas fatias: a skill nunca grava valor de chave, nem quando o dono cola a senha na conversa; nome de chave fora do padrão nunca é impresso.

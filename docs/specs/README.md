@@ -6,10 +6,12 @@ Tabela gerada por `scripts/dossie.py indice` — não edite à mão.
 <!-- DOSSIES:START -->
 | Trabalho | Estado | Criado | Tem |
 |---|---|---|---|
+| [sw-infra-audit: chaves num lugar só](2026-12-29-sw-infra-audit-chaves-num-lugar-so/spec.md) | ⚪ concluído | 2026-12-29 | plano 7/7 |
+| [sw-infra-audit: chaves de acesso e ferramentas citadas pelo dono](2026-12-29-sw-infra-audit-chaves-de-acesso-e-ferramentas-citadas-pelo-dono/spec.md) | 🟢 aprovado | 2026-12-29 | mapa 1/3 |
 | [sw-seo-tracking: tracking, adicionar destinos](2026-12-26-sw-seo-tracking-tracking-adicionar-destinos/spec.md) | ⚪ concluído | 2026-12-26 | plano 10/10 |
 | [sw-seo-tracking: SEO conferir tudo no código](2026-12-26-sw-seo-tracking-seo-conferir-tudo-no-codigo/spec.md) | ⚪ concluído | 2026-12-26 | plano 13/13 |
 | [sw-seo-tracking: tracking, auditar e padronizar](2026-12-25-sw-seo-tracking-tracking-auditar-e-padronizar/spec.md) | ⚪ concluído | 2026-12-25 | plano 7/8 |
-| [sw-seo-tracking: SEO e tracking de marketing padronizado](2026-12-25-sw-seo-tracking-seo-e-tracking-de-marketing-padronizado/spec.md) | 🟢 aprovado | 2026-12-25 | mapa 3/5 |
+| [sw-seo-tracking: SEO e tracking de marketing padronizado](2026-12-25-sw-seo-tracking-seo-e-tracking-de-marketing-padronizado/spec.md) | 🟢 aprovado | 2026-12-25 | mapa 3/4 |
 | [QA no browser sem yml, passo a passo](2026-12-23-qa-no-browser-sem-yml-passo-a-passo/spec.md) | ⚪ concluído | 2026-12-23 | plano 8/9 |
 | [Janela do editor](2026-12-22-janela-de-incomodos-com-doses/spec.md) | ⚪ concluído | 2026-12-22 | plano 14/17 |
 | [Editor na tela do mockup](2026-12-22-editor-na-tela-do-mockup/spec.md) | 🟢 aprovado | 2026-12-22 | mapa 1/4 |
