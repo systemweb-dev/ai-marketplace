@@ -148,9 +148,14 @@ def get_autenticado(url, allowed_hosts, credencial, alvo=None, timeout=DEFAULT_T
         par = credencial.para(url, alvo)
         if par:
             usuario, senha = par
-            cru = f"{usuario}:{senha}".encode("utf-8")
-            req.add_header("Authorization",
-                           "Basic " + base64.b64encode(cru).decode("ascii"))
+            if credencial.modo == "bearer":
+                req.add_header("Authorization", f"Bearer {senha}")
+            elif credencial.modo == "cabecalho":
+                req.add_header(credencial.cabecalho, senha)
+            else:
+                cru = f"{usuario}:{senha}".encode("utf-8")
+                req.add_header("Authorization",
+                               "Basic " + base64.b64encode(cru).decode("ascii"))
     try:
         with _OPENER.open(req, timeout=timeout) as r:
             corpo = r.read(MAX_BYTES + 1)

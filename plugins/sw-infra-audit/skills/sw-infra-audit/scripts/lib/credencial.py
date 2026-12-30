@@ -15,7 +15,10 @@ também lê `os.environ`, com lista positiva, para montar o ambiente do processo
 justamente por essa lista ser positiva que a senha não chega lá). Concentrar o segredo aqui é o
 que torna verificável, na Task 13, que nenhum adaptador toca `os.environ`.
 """
+import base64
+import json
 import os
+from urllib.parse import quote
 
 from lib import http_get, keys
 
@@ -47,14 +50,29 @@ def _fonte(ambiente):
 class Credencial:
     """Amarrada a (alvo, host, porta). Não serializa e não se imprime."""
 
-    __slots__ = ("alvo", "componente", "usuario", "_senha", "_destino")
+    __slots__ = ("alvo", "componente", "usuario", "_senha", "_destino", "modo", "cabecalho", "_formas")
 
-    def __init__(self, alvo, componente, usuario, senha, destino):
+    def __init__(self, alvo, componente, usuario, senha, destino, modo="basic", cabecalho=None):
         self.alvo = alvo
         self.componente = componente
         self.usuario = usuario
         self._senha = senha
         self._destino = destino
+        self.modo = modo               # como `get_autenticado` monta o cabeçalho
+        self.cabecalho = cabecalho
+        self._formas = None
+
+    def ocultar(self, texto):
+        """`texto` sem nenhuma forma da senha. Existe para a senha não sair daqui nem para ser
+        apagada: quem limpa a resposta passa este método adiante, nunca o valor."""
+        if self._formas is None:       # uma resposta grande chama isto centenas de milhares de vezes
+            formas = {self._senha, base64.b64encode(self._senha.encode("utf-8")).decode("ascii"),
+                      base64.b64encode(f"{self.usuario}:{self._senha}".encode("utf-8")).decode("ascii"),
+                      quote(self._senha, safe=""), quote(self._senha), json.dumps(self._senha)[1:-1]}
+            self._formas = sorted(formas, key=len, reverse=True)     # a maior primeiro: uma contém a outra
+        for forma in self._formas:
+            texto = texto.replace(forma, "***")
+        return texto
 
     def para(self, url, alvo):
         """O `(usuario, senha)`, e só se a URL E o alvo forem os desta credencial.
@@ -119,7 +137,25 @@ def de_componente(componente, alvo, ambiente=None):
 
 
 class CredencialRecusada(Exception):
-    """Credencial que não vira arquivo de opções do cliente sem mudar de sentido."""
+    """Credencial que não vira arquivo de opções do cliente, nem cabeçalho, sem mudar de sentido."""
+
+
+def de_ferramenta(alvo, ambiente=None):
+    """A credencial de um alvo `ferramenta`, ou None quando ele não declara `chave_env`."""
+    nome = alvo.get("chave_env")
+    if not nome:
+        return None
+    chave = _fonte(ambiente).get(nome)
+    if not chave:
+        raise CredencialFaltando(f"a ferramenta {alvo['nome']!r} pede a chave {nome}, que não está em "
+                                 f"{keys.ROTULO} nem no ambiente — rode `configurar.py keys --criar` e "
+                                 f"preencha o valor lá")
+    if not (chave.isascii() and chave.isprintable()) or chave != chave.strip():
+        raise CredencialRecusada(f"a chave {nome} tem caractere que não cabe num cabeçalho HTTP "
+                                 f"(acento, quebra de linha, controle ou espaço no começo ou no fim)")
+    return Credencial(alvo=alvo["nome"], componente=None, usuario=alvo.get("usuario"), senha=chave,
+                      destino=http_get.destino(alvo["url"]), modo=alvo["chave_modo"],
+                      cabecalho=alvo.get("chave_cabecalho"))
 
 
 def _escapar(texto):
@@ -195,4 +231,4 @@ def situacao(nomes):
     except keys.Recusado as erro:
         raise ArquivoDeChavesRecusado(str(erro)) from None
     return {nome: "no arquivo" if nome in do_arquivo
-            else "no ambiente" if nome in os.environ else "faltando" for nome in nomes}
+            else "no ambiente" if os.environ.get(nome) else "faltando" for nome in nomes}

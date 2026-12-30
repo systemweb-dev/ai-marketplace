@@ -366,6 +366,29 @@ def _campos_de_leitura(args, componente, alvo_nome):
     return campos
 
 
+def _gravar_com_volta(infra, original, novo, esperado):
+    """Grava `novo` com cópia `.bak` e relê. Se não voltar `esperado`, desfaz, diz o motivo e devolve None."""
+    try:
+        dados = novo.encode("utf-8")       # antes de abrir: abrir para escrita já esvazia o arquivo
+    except UnicodeEncodeError:
+        print("texto com caractere inválido (não é UTF-8): nada foi gravado", file=sys.stderr)
+        return None
+    backup = Path(f"{infra}.bak")
+    backup.touch(mode=0o600, exist_ok=True)
+    backup.chmod(0o600)
+    backup.write_text(original, encoding="utf-8")
+    try:
+        Path(infra).write_bytes(dados)
+        if alvos_mod.ler(infra)[0] != esperado:
+            raise alvos_mod.AlvoInvalido("a releitura não trouxe exatamente o pedido")
+    except (alvos_mod.AlvoInvalido, OSError) as erro:
+        Path(infra).write_bytes(original.encode("utf-8"))
+        print(f"gravação desfeita: {erro}. O arquivo voltou ao original; cópia em {backup}",
+              file=sys.stderr)
+        return None
+    return backup
+
+
 def leitura(args) -> int:
     from lib import gravacao_alvos
 
@@ -382,29 +405,79 @@ def leitura(args) -> int:
     except (alvos_mod.AlvoInvalido, ConfigInvalida, ValueError, gravacao_alvos.GravacaoInvalida) as erro:
         print(str(erro), file=sys.stderr)
         return EXIT_ERRO
-    backup = Path(f"{infra}.bak")
-    backup.touch(mode=0o600, exist_ok=True)
-    backup.chmod(0o600)
-    backup.write_text(original, encoding="utf-8")
     novos = dict(campos)
     esperado = [{**a, "componente": [{**c, **novos} if (a["nome"] == alvo["nome"]
                                                         and c["nome"] == componente["nome"]) else c
                                      for c in a["componente"]]}
                 for a in alvos_mod.ler(infra)[0]]
-    try:
-        Path(infra).write_text(novo, encoding="utf-8")
-        if alvos_mod.ler(infra)[0] != esperado:
-            raise gravacao_alvos.GravacaoInvalida("a releitura não trouxe exatamente o pedido")
-    except (gravacao_alvos.GravacaoInvalida, alvos_mod.AlvoInvalido) as erro:
-        Path(infra).write_text(original, encoding="utf-8")
-        print(f"gravação desfeita: {erro}. O arquivo voltou ao original; cópia em {backup}",
-              file=sys.stderr)
+    backup = _gravar_com_volta(infra, original, novo, esperado)
+    if backup is None:
         return EXIT_ERRO
     print(f"leitura de {componente['nome']} gravada ({', '.join(c for c, _ in campos)}); cópia "
           f"anterior em {backup}")
     if "senha_env" in novos:
         print(f"chave: {novos['senha_env']} — rode `configurar.py keys --criar` e preencha o valor "
               f"em ~/.config/sw-infra-audit/keys.env")
+    return EXIT_OK
+
+
+URL_DE_FERRAMENTA = re.compile(r"https?://(?:[\w.-]+|\[[0-9a-fA-F:.]+\])(?::\d{1,5})?(?:[/?#][^\s@]*)?")
+SUFIXO_DA_CHAVE = {"bearer": "TOKEN", "cabecalho": "API_KEY", "basic": "PASSWORD"}
+
+
+def ferramenta(args) -> int:
+    """Acrescenta um alvo `ferramenta` e prepara a linha da chave no keys.env. Nunca recebe o valor."""
+    from lib import keys
+
+    chave = args.chave_env
+    if args.modo and not chave:
+        chave = re.sub(r"[^A-Z0-9]", "_", f"{args.nome}_{SUFIXO_DA_CHAVE[args.modo]}".upper())
+    if chave and not keys.NOME.fullmatch(chave):   # antes de tocar em arquivo: pode ser o token colado
+        print("--chave-env é o NOME da chave no keys.env (maiúsculas, dígitos e _), nunca o valor dela",
+              file=sys.stderr)
+        return EXIT_ERRO
+    # Aqui a mensagem não repete o que veio: é fácil colar o token no campo errado.
+    errado = ("--nome aceita letras, números, ponto, hífen e sublinhado" if not alvos_mod.NOME_VALIDO.fullmatch(args.nome)
+              else "--url precisa ser http(s)://servidor[:porta][/caminho], sem usuário nem senha"
+              if not URL_DE_FERRAMENTA.fullmatch(args.url)
+              else "--cabecalho é o NOME do cabeçalho, como X-API-Key; nome com dígito, só editando o alvos.toml"
+              if args.cabecalho and re.search(r"\d", args.cabecalho) else None)
+    if errado:
+        print(errado, file=sys.stderr)
+        return EXIT_ERRO
+    campos = {"nome": args.nome, "tipo": "ferramenta", "url": args.url, "olhar": args.olhar,
+              "chave_env": chave, "chave_modo": args.modo, "chave_cabecalho": args.cabecalho,
+              "usuario": args.usuario, "max_leituras": args.max_leituras}
+    campos = {k: v for k, v in campos.items() if v is not None}
+    try:
+        padrao, infra, projeto = _caminhos(args)
+        exigir_pasta_protegida(infra)
+        if not Path(infra).exists():
+            raise ConfigInvalida(f"não encontrei {infra} — rode `configurar.py migrar` para criar o primeiro")
+        existentes = alvos_mod.ler(infra)[0]
+        escolhidos = carregar(padrao=padrao, infra=infra, projeto=projeto).alvos_escolhidos()
+    except (alvos_mod.AlvoInvalido, ConfigInvalida) as erro:
+        print(str(erro), file=sys.stderr)
+        return EXIT_ERRO
+    original = Path(infra).read_text(encoding="utf-8")
+    # `json.dumps` escreve texto e inteiro como o TOML espera. [[alvo]] no fim do arquivo é sempre válido.
+    bloco = "\n".join(["[[alvo]]"] + [f"{k} = {json.dumps(v, ensure_ascii=False)}" for k, v in campos.items()])
+    backup = _gravar_com_volta(infra, original, original.rstrip("\n") + f"\n\n{bloco}\n",
+                               existentes + [{**campos, "componente": []}])
+    if backup is None:
+        return EXIT_ERRO
+    print(f"ferramenta {args.nome} gravada em {infra}; cópia anterior em {backup}")
+    if escolhidos and args.nome not in escolhidos:
+        print(f'este projeto escolhe os alvos da auditoria: acrescente "{args.nome}" à lista `alvos` de {projeto}')
+    if chave:
+        if args.url.lower().startswith("http://"):
+            print("atenção: com http:// a chave viaja sem criptografia; prefira https ou uma rede só sua")
+        try:
+            keys.acrescentar([chave])
+        except keys.Recusado as erro:
+            print(f"o bloco foi gravado, mas a linha da chave não: {erro}", file=sys.stderr)
+            return EXIT_ERRO
+        print(f"chave: {chave} — preencha o valor em {keys.ROTULO}")
     return EXIT_OK
 
 
@@ -417,6 +490,7 @@ def chaves(args) -> int:
         declarados, avisos = alvos_mod.ler(infra)
         citadas = [(f"{a['nome']}/{c['nome']}", c["senha_env"]) for a in declarados
                    for c in a["componente"] if c.get("senha_env")]
+        citadas += [(a["nome"], a["chave_env"]) for a in declarados if a.get("chave_env")]
         # Fora do padrão não é impresso nem vai ao arquivo: pode ser a senha colada no lugar do nome.
         tortas = sorted(onde for onde, nome in citadas
                         if not (isinstance(nome, str) and keys.NOME.fullmatch(nome)))
@@ -432,7 +506,7 @@ def chaves(args) -> int:
     for aviso in avisos:
         print(aviso)
     if declarados and not citadas:
-        print(f"nenhum componente declara senha_env em {infra}")
+        print(f"nenhum alvo pede chave em {infra}")
     if criadas is not None:
         print(f"{keys.ROTULO} pronto (permissão 600): {len(criadas)} nome(s) acrescentado(s)")
     if tortas:
@@ -441,15 +515,26 @@ def chaves(args) -> int:
     for nome in pedidas:
         print(f"{nome}: {onde_esta[nome]}")
     if sobrando:   # só a contagem: um "nome" que ninguém pediu pode ser a chave colada sem NOME=
-        print(f"{len(sobrando)} nome(s) no arquivo que nenhum componente cita")
+        print(f"{len(sobrando)} nome(s) no arquivo que nenhum alvo cita")
     if "faltando" in onde_esta.values():
         print(f"preencha o valor das que faltam em {keys.ROTULO}, uma linha NOME=valor por chave"
               + ("" if args.criar else " (`configurar.py keys --criar` cria o arquivo com os nomes)"))
     return EXIT_OK
 
 
+class _SemEco(argparse.ArgumentParser):
+    """O erro do argparse repete o argumento, que pode ser um token colado no lugar errado."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, allow_abbrev=False, **kwargs)     # `--c=x` ambíguo também repetiria o x
+
+    def error(self, message):
+        super().error(re.sub(r"(invalid \w+(?: value)?|unrecognized arguments): .*", r"\1 (valor não repetido)",
+                             message, flags=re.S))
+
+
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="Configuração da sw-infra-audit.")
+    ap = _SemEco(description="Configuração da sw-infra-audit.")
     sub = ap.add_subparsers(dest="comando", required=True)
     cfg = sub.add_parser("config", help="inspecionar a configuração efetiva")
     cfg.add_argument("--explicar", action="store_true", required=True)
@@ -499,6 +584,21 @@ def main(argv=None) -> int:
     lei.add_argument("--padrao", default=None)
     lei.add_argument("--projeto", default=None)
 
+    fer = sub.add_parser("ferramenta", help="declara uma ferramenta para a IA ler (só GET)")
+    fer.add_argument("--nome", required=True)
+    fer.add_argument("--url", required=True, help="a base; nada fora dela é lido")
+    fer.add_argument("--olhar", required=True, help="o que a IA deve procurar, em uma frase")
+    fer.add_argument("--modo", default=None, choices=alvos_mod.CHAVE_MODOS,
+                     help="como a chave viaja; sem ele, a leitura é anônima")
+    fer.add_argument("--chave-env", dest="chave_env", default=None,
+                     help="o NOME da chave no keys.env, nunca o valor; sem ele, a skill sugere")
+    fer.add_argument("--cabecalho", default=None, help="nome do cabeçalho, só com --modo cabecalho")
+    fer.add_argument("--usuario", default=None, help="só com --modo basic")
+    fer.add_argument("--max-leituras", dest="max_leituras", type=int, default=None, help="1 a 500; padrão 50")
+    fer.add_argument("--infra", default=None)
+    fer.add_argument("--padrao", default=None)
+    fer.add_argument("--projeto", default=None)
+
     key = sub.add_parser("keys", help="mostra onde está cada chave de acesso que os alvos pedem")
     key.add_argument("--criar", action="store_true",
                      help="cria o keys.env (600) e acrescenta NOME= para cada chave que falta")
@@ -512,7 +612,7 @@ def main(argv=None) -> int:
 
     args = ap.parse_args(argv)
     return {"config": explicar, "migrar": migrar, "aceitar": aceitar, "alvos": sugerir,
-            "ignorar": ignorar, "descobrir": descobrir, "leitura": leitura,
+            "ignorar": ignorar, "descobrir": descobrir, "leitura": leitura, "ferramenta": ferramenta,
             "keys": chaves}[args.comando](args)
 
 

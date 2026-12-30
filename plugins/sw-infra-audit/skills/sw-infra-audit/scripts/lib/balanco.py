@@ -55,7 +55,7 @@ def pontos(alvos, nota, fortes=(), fracos=()):
     altos = (nota.get("limites") or {}).get("altos")
     if altos:
         ruins.append(f"{plural(altos, 'ocorrência', 'ocorrências')} de gravidade alta para agir agora.")
-    coletados = [a for a in alvos if a.get("coletado") is not False]
+    coletados = [a for a in alvos if a.get("coletado") is not False and a.get("tipo") != "ferramenta"]
     for alvo in coletados:
         _do_alvo(alvo, f"{alvo.get('nome')}: " if len(coletados) > 1 else "", bons, ruins)
     _das_medidas(coletados, bons, ruins)

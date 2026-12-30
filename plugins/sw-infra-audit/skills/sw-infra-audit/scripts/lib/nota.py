@@ -94,7 +94,7 @@ def _conta_do_alvo(alvo, aceites):
 
 
 def nota_geral(alvos, aceites):
-    medidos = [a for a in alvos if a.get("coletado", True)]
+    medidos = [a for a in alvos if a.get("coletado", True) and a.get("tipo") != "ferramenta"]
     contas = [_conta_do_alvo(a, aceites) for a in medidos]
     base = sum(c["base"] for c in contas)
     if not base:

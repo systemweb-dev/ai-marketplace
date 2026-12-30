@@ -682,6 +682,28 @@ FORMATOS = ("html", "html+pdf")
 PDF_TIMEOUT = 180
 
 
+def _conferir_ferramentas(report, trilha):
+    """Observação só vale com a leitura que a sustenta: sem isto, a IA poderia afirmar o que não leu."""
+    citadas = [a["nome"] for a in report["alvos"] if a.get("tipo") == "ferramenta"]
+    escritas = report.get("ferramentas") or []
+    if not isinstance(escritas, list) or not all(
+            isinstance(f, dict) and isinstance(f.get("resumo") or "", str) and isinstance(f.get("observacoes") or [], list)
+            and all(isinstance(o, dict) and all(isinstance(o.get(k), str) and o[k].strip() for k in ("titulo", "porque"))
+                    for o in f.get("observacoes") or []) for f in escritas):
+        raise ValueError("ferramentas: é uma lista de {alvo, resumo, observacoes: [{titulo, porque, leitura}]}, "
+                         "com título e motivo preenchidos em cada observação")
+    for f in escritas:
+        nome = f.get("alvo")
+        if nome not in citadas:
+            raise ValueError(f"ferramentas: {nome!r} não é uma ferramenta desta rodada, ou aparece duas vezes")
+        citadas.remove(nome)
+        com_corpo = {x["n"] for x in trilha.get(nome, {}).get("leituras", []) if not x["motivo"]}
+        for o in f.get("observacoes") or []:
+            if type(o.get("leitura")) is not int or o["leitura"] not in com_corpo:
+                raise ValueError(f"ferramentas: a observação {o.get('titulo')!r} de {nome!r} cita a leitura "
+                                 f"{o.get('leitura')!r}: precisa ser o número de uma leitura que trouxe resposta")
+
+
 def build(report, out_dir, formato="html+pdf"):
     """Escreve o relatório. `formato` decide se o PDF também sai.
 
@@ -700,7 +722,15 @@ def build(report, out_dir, formato="html+pdf"):
         raise ValueError(f"schema {report.get('schema_version')!r}: este build lê o v3; "
                          f"relatórios anteriores ficam onde estão, como histórico")
     _recusar_resumo_grande(report.get("resumo"))
-    pagina = render_html_v3(report)
+    trilha = {}
+    if os.path.exists(os.path.join(out_dir, "ferramentas.json")):
+        with open(os.path.join(out_dir, "ferramentas.json"), encoding="utf-8") as f:
+            try:
+                trilha = json.load(f)
+            except ValueError:
+                raise ValueError(f"a trilha {f.name} está corrompida: comece outra rodada") from None
+    _conferir_ferramentas(report, trilha)
+    pagina = render_html_v3(report, trilha)
     with open(html_path, "w", encoding="utf-8") as f:
         f.write(pagina)
 
@@ -2043,11 +2073,50 @@ def _sem_segredo(texto):
     return scrub_text(texto, limit=None) if texto else texto
 
 
+MAXIMO_DE_OBSERVACOES = 8
+
+
+def _ferramentas(r, trilha):
+    """O que a IA achou em cada ferramenta citada. São observações: sem gravidade e fora da nota."""
+    from lib.html_comum import painel
+
+    escritas = {f["alvo"]: f for f in r.get("ferramentas") or []}
+    paineis = []
+    for a in r["alvos"]:
+        if a.get("tipo") != "ferramenta" or a.get("coletado") is False:
+            continue
+        registro = trilha.get(a["nome"], {"leituras": [], "motivo": None})
+        leituras = {x["n"]: x for x in registro["leituras"]}
+        if all(x["motivo"] for x in leituras.values()):
+            motivos = [x["motivo"] for x in leituras.values()]
+            motivo = registro["motivo"] or (motivos[-1] if motivos else "a ferramenta não foi lida nesta rodada")
+            corpo = f'<p class="bl-mini">sem dados: {_e(motivo)}</p>'
+        else:
+            escrita = escritas.get(a["nome"], {})
+            observacoes = escrita.get("observacoes") or []
+            itens = "".join(f'<li><b>{_e(o["titulo"])}</b> {_e(o["porque"])} <span class="bl-mini">leitura '
+                            f'{o["leitura"]}: {_e(leituras[o["leitura"]]["caminho"])}</span></li>'
+                            for o in observacoes[:MAXIMO_DE_OBSERVACOES])
+            sobra = len(observacoes) - MAXIMO_DE_OBSERVACOES
+            corpo = (f'<p>{_e(escrita.get("resumo") or "Lida, sem resumo escrito.")}</p>'
+                     + (f"<ul>{itens}</ul>" if itens else "")
+                     + (f'<p class="bl-mini">mais {sobra} no report.json</p>' if sobra > 0 else ""))
+        paineis.append(painel(a["nome"], _plural(len(leituras), "leitura", "leituras"),
+                              f'<div class="bl-livre">{corpo}</div>', cheio=True))
+    return _parte("ferramentas-citadas", "Ferramentas citadas", "observações da IA, fora da nota",
+                  "".join(paineis)) if paineis else ""
+
+
 def _redigir_texto_do_agente(r):
     """Cópia do report com o que o agente escreveu redigido. Quem escreve por cima dos fatos
     copia URL com credencial do que leu, e a allowlist da coleta não passa por esses campos."""
     def recomendacao(rec):
         return dict(rec, **{k: _sem_segredo(rec[k]) for k in CAMPOS_DA_RECOMENDACAO if k in rec})
+
+    def ferramenta(f):
+        return dict(f, resumo=_sem_segredo(f.get("resumo")), observacoes=[
+            dict(o, titulo=_sem_segredo(o.get("titulo")), porque=_sem_segredo(o.get("porque")))
+            for o in f.get("observacoes") or []])
 
     def componente(c):
         return dict(c, analise=_sem_segredo(c.get("analise")))
@@ -2060,10 +2129,11 @@ def _redigir_texto_do_agente(r):
                 fortes=[_sem_segredo(i) for i in r.get("fortes") or []],
                 fracos=[_sem_segredo(i) for i in r.get("fracos") or []],
                 recomendacoes=[recomendacao(x) for x in r.get("recomendacoes") or []],
+                ferramentas=[ferramenta(x) for x in r.get("ferramentas") or []],
                 alvos=[alvo(a) for a in r["alvos"]])
 
 
-def render_html_v3(r):
+def render_html_v3(r, trilha=None):
     """Monta as cinco partes do relatorio. Uma passada de substituicao, sempre: substituir em
     laco reprocessaria o texto ja inserido, e um `%%CORPO%%` escrito pelo agente no resumo
     injetaria uma secao inteira no relatorio."""
@@ -2136,7 +2206,7 @@ def render_html_v3(r):
         "%%TITLE%%": _e(titulo),
         "%%FONTES%%": _fontes(),
         "%%CAPA%%": f'<div id="bl-capa">{capa}</div>{avisos}{_fora_da_rodada(alvos)}',
-        "%%CORPO%%": saude + balanco + detalhes + problemas + registro,
+        "%%CORPO%%": saude + balanco + detalhes + _ferramentas(r, trilha or {}) + problemas + registro,
     }
     with open(TEMPLATE_V3, encoding="utf-8") as f:
         pagina = f.read()

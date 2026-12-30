@@ -68,6 +68,20 @@ Anônimo, pelo mesmo `lib/http_get.py`, para as URLs mais acessadas.
 | Resposta acima de 32 MB por janela | recusada com o motivo dito, nunca cortada em silêncio |
 | Linha bruta | nunca lida, gravada ou impressa; `Cookie` e `Authorization` não saem da consulta |
 
+## Egresso das ferramentas citadas (`explorar.py`)
+
+Alvo `tipo = "ferramenta"`: a IA escolhe o caminho, e o script decide se ele pode ser lido.
+
+| O que | Como |
+|---|---|
+| Método | `GET`, sempre, por `lib/http_get.get_autenticado` |
+| Destino | só `(host, porta)` e o caminho-base da `url` declarada, confirmada na rodada e igual ao `onde` do `report.json` |
+| Caminhos recusados | os que sairiam da base (`..`, `//`, `\`, também codificados) e os que têm um segmento `logout`, `signout`, `push`, `proxy`, `delete`, `restart`, `reload`, `shutdown`, `trigger`, `secret`, `secrets` ou `flush_shutdown` |
+| Quantidade | `max_leituras` por rodada (padrão 50, até 500), contada antes do `GET` em `ferramentas.json` |
+| Credencial | `chave_env` no `keys.env`, amarrada a (alvo, host, porta); modos `bearer`, `basic` e `cabecalho` |
+| Redirect | não é seguido |
+| Resposta | até 4 MB lidos, limpos de segredo por `lib/limpeza.py` e cortados em 24 mil caracteres por chamada; o corpo nunca vai a disco |
+
 ## Perfil ssh
 
 Molde único: `ssh -o BatchMode=yes -o ConnectTimeout=<n> -o RemoteCommand=none -o RequestTTY=no

@@ -11,18 +11,26 @@ import tomllib
 from pathlib import Path
 from urllib.parse import urlparse
 
+from lib import keys
 from lib.vagas import pasta_valida
 
 OBRIGATORIOS = {
     "docker": ("context",),
     "http": ("url",),
     "host": ("ssh_destino",),
+    "ferramenta": ("url", "olhar"),
 }
 OPCIONAIS = {
     "docker": ("metricas_url", "logs_url", "rotulos"),
     "http": (),
     "host": ("porta", "metricas_url", "acesso_restrito"),
+    "ferramenta": ("chave_env", "chave_modo", "chave_cabecalho", "usuario", "max_leituras"),
 }
+# Como a chave de uma ferramenta viaja: token no cabeçalho padrão, usuário e senha, ou cabeçalho próprio.
+CHAVE_MODOS = ("bearer", "basic", "cabecalho")
+# Os recusados mudariam o destino ou o corpo do pedido, ou repetiriam o que os outros modos já fazem.
+CABECALHO_DE_CHAVE = re.compile(r"(?!(?:host|cookie|authorization|content-length|transfer-encoding|connection)$)"
+                                r"[a-z0-9-]{1,64}", re.IGNORECASE)
 # `usuario@host`, os DOIS lados começando por letra ou número. Sem a âncora no primeiro caractere,
 # `-Jevil@host` passaria e viraria OPÇÃO do ssh — comando na máquina de quem audita. `fullmatch`,
 # não `$`: `$` casa antes de um "\n" no fim.
@@ -84,6 +92,37 @@ def _checar_url(nome, campo, valor):
         partes.port
     except ValueError as erro:
         raise AlvoInvalido(f"alvo {nome!r}: porta inválida em {campo} — {erro}") from erro
+
+
+def _checar_ferramenta(caminho, nome, bruto):
+    def recusar(motivo):
+        raise AlvoInvalido(f"{caminho.name}: ferramenta {nome!r}: {motivo}")
+
+    if "?" in bruto["url"] or "#" in bruto["url"]:
+        recusar("url é só a base, sem `?` nem `#`")
+    if not isinstance(bruto["olhar"], str):
+        recusar("olhar é um texto dizendo o que a IA deve procurar")
+    if bruto.get("componente"):
+        recusar("não tem componente; declare outro [[alvo]]")
+    chave, modo = bruto.get("chave_env"), bruto.get("chave_modo")
+    if bool(chave) != bool(modo):
+        recusar("chave_env e chave_modo só valem juntos")
+    if chave and not (isinstance(chave, str) and keys.NOME.fullmatch(chave)):
+        # Sem repetir o valor: o erro natural é colar o próprio token aqui.
+        recusar("chave_env precisa ser o NOME da chave no keys.env (maiúsculas, dígitos e _)")
+    if modo and modo not in CHAVE_MODOS:
+        recusar(f"chave_modo precisa ser um de: {', '.join(CHAVE_MODOS)}")
+    for campo, do_modo in (("usuario", "basic"), ("chave_cabecalho", "cabecalho")):
+        if modo == do_modo and not bruto.get(campo):
+            recusar(f'chave_modo = "{do_modo}" exige {campo}')
+        if modo != do_modo and campo in bruto:
+            recusar(f'{campo} só vale com chave_modo = "{do_modo}"')
+    if modo == "cabecalho" and not CABECALHO_DE_CHAVE.fullmatch(str(bruto["chave_cabecalho"])):
+        recusar("chave_cabecalho aceita só letras, dígitos e hífen, e não pode ser um cabeçalho "
+                "reservado como Host, Cookie ou Authorization")
+    maximo = bruto.get("max_leituras", 50)
+    if type(maximo) is not int or not 1 <= maximo <= 500:
+        recusar("max_leituras precisa ser inteiro de 1 a 500")
 
 
 SO_DE_HOST = ("origem", "leitura", "backup_pasta", "backup_max_dias")
@@ -222,6 +261,8 @@ def ler(caminho):
                 _checar_url(nome, campo, bruto[campo])
         if tipo == "host":
             _checar_host(caminho, nome, bruto)
+        if tipo == "ferramenta":
+            _checar_ferramenta(caminho, nome, bruto)
 
         rotulos = bruto.get("rotulos", {})
         if not isinstance(rotulos, dict) or not all(isinstance(v, str) for v in rotulos.values()):

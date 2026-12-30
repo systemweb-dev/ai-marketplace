@@ -347,7 +347,7 @@ def onde_de(alvo):
     """Como o alvo é identificado no relatório — sem credencial, sempre."""
     if alvo["tipo"] == "docker":
         return f"context: {alvo['context']}"
-    if alvo["tipo"] == "http":
+    if alvo["tipo"] in ("http", "ferramenta"):
         return alvo["url"]
     if alvo["tipo"] == "host":
         porta = f":{alvo['porta']}" if alvo.get("porta") else ""
@@ -483,6 +483,8 @@ def coletar_alvo(alvo, coletor, contexto, adaptadores=()):
     # diferentes.
     contexto = dict(contexto, alvo=alvo["nome"], docker_context=alvo.get("context"), cache={},
                     logs_url=alvo.get("logs_url"))
+    if alvo["tipo"] == "ferramenta":
+        return registro             # quem lê é a IA, depois, pelo explorar.py: aqui não há rede nem lacuna
     if coletor is None:
         registro["nao_coletado"].append(report_mod.na(f"tipo {alvo['tipo']} sem coletor nesta versão"))
         return registro

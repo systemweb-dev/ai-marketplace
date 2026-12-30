@@ -16,7 +16,7 @@ def stack_of(service_name):
 
 def varios_alvos(alvos):
     """Decide o prefixo da saúde e o das medidas: os dois lados precisam dar a mesma chave."""
-    return sum(1 for a in alvos if a.get("coletado", True)) > 1
+    return sum(1 for a in alvos if a.get("coletado", True) and a.get("tipo") != "ferramenta") > 1
 
 
 def no_alvo(alvo, texto, varios):

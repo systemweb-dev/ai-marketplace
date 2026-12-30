@@ -38,7 +38,7 @@ def test_lista_a_situacao_de_cada_chave_sem_valor(tmp_path, keys_env, monkeypatc
     assert codigo == 0
     assert "BANCO_01_MARIADB_PASSWORD: no arquivo" in saida
     assert "BANCO_02_MARIADB_PASSWORD: no ambiente" in saida
-    assert "2 nome(s) no arquivo que nenhum componente cita" in saida
+    assert "2 nome(s) no arquivo que nenhum alvo cita" in saida
     assert "SOBRANDO" not in saida and "TOKEN_COLADO" not in saida   # pode ser chave colada sem NOME=
     assert VALOR not in saida and "do-ambiente" not in saida
 
@@ -95,7 +95,7 @@ def test_alvos_sem_chave_nenhuma(tmp_path, capsys):
     sem = '[[alvo]]\nnome = "site"\ntipo = "http"\nurl = "https://exemplo.test"\n'
 
     assert keys_cmd(tmp_path, texto=sem) == 0
-    assert "nenhum componente declara senha_env" in capsys.readouterr().out
+    assert "nenhum alvo pede chave" in capsys.readouterr().out
 
 
 FORA_DO_PADRAO = ALVOS.replace('senha_env = "BANCO_02_MARIADB_PASSWORD"', 'senha_env = "S3nh4-colada!"')
