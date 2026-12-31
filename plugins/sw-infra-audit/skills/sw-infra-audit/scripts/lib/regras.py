@@ -60,18 +60,26 @@ REGRAS = {
     # --- site que entregou arquivo secreto (lib/acessos.py)
     "arquivo_exposto":          {"severidade_padrao": "critical", "origem": "acessos", "esperada": False},
     "arquivo_a_conferir":       {"severidade_padrao": "low",     "origem": "acessos", "esperada": False},
+    # --- o que passou a dar poder sobre o servidor (lib/acesso_novo.py)
+    "chave_nova":               {"severidade_padrao": "low",     "origem": "acesso", "esperada": False},
+    "tarefa_nova":              {"severidade_padrao": "low",     "origem": "acesso", "esperada": False},
+    "porta_nova":               {"severidade_padrao": "low",     "origem": "acesso", "esperada": False},
+    "container_com_poder":      {"severidade_padrao": "low",     "origem": "acesso", "esperada": False},
+    "acesso_inicial":           {"severidade_padrao": "low",     "origem": "acesso", "esperada": False},
 }
 
 # Fica aberta até o dono responder, limita a nota a 59 e deixa o alvo vermelho.
 REGRAS_DE_INVASAO = ("entrada_suspeita", "arquivo_exposto")
 # Para o aceite, as duas são o mesmo caso: a evidência pode ficar mais forte de uma rodada para a outra.
 REGRAS_DE_ARQUIVO = ("arquivo_exposto", "arquivo_a_conferir")
+# Pode ter sido o dono: fica aberta até ele responder, mas não mexe na nota nem na saúde.
+REGRAS_DE_NOVIDADE = ("chave_nova", "tarefa_nova", "porta_nova", "container_com_poder", "acesso_inicial")
 
 
 # Em que parte do relatório o problema é explicado. Lista fechada, sem padrão: regra nova sem parte
 # quebra o teste, em vez de cair calada num assunto qualquer.
 PARTE_DA_REGRA = {regra: parte for parte, regras in {
-    "invasao": ("entrada_suspeita", "senha_sob_ataque", *REGRAS_DE_ARQUIVO),
+    "invasao": ("entrada_suspeita", "senha_sob_ataque", *REGRAS_DE_ARQUIVO, *REGRAS_DE_NOVIDADE),
     "seguranca": ("SEC_PRIVILEGED", "SEC_DOCKER_SOCK", "SEC_DOCKER_SOCK_EXPECTED", "SEC_PORT_EXPOSED",
                   "SEC_IMAGE_UNPINNED", "SEC_USER_ROOT", "SEC_BIND_ALL_INTERFACES"),
     "dados": ("fila_sem_consumidor", "backup_atrasado", "conexoes_no_limite"),

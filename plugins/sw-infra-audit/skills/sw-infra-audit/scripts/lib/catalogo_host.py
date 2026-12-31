@@ -12,7 +12,7 @@ from lib.vagas import nomes
 
 ARQUIVO = Path(__file__).resolve().parent.parent.parent / "references" / "host" / "linux.toml"
 PROIBIDOS = set(";|&$`<>%\n\r")
-VAGAS_DO_MOLDE = {"unidade", "container", "backup_pasta"}
+VAGAS_DO_MOLDE = {"unidade", "container", "backup_pasta", "arquivos_de_chaves", "arquivo_de_chaves", "containers"}
 
 
 class CatalogoInvalido(Exception):

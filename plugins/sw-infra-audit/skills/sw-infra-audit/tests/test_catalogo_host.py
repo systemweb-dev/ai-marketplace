@@ -4,7 +4,8 @@ from lib import catalogo_host
 
 CHAVES = {"usuario", "kernel", "sistema", "disco", "memoria", "carga", "cpus", "boot",
           "servicos", "portas", "containers", "processos",
-          "ssh_hora", "ssh_registro", "ssh_entradas", "ssh_cobertura", "ssh_inicio", "ssh_config"}
+          "ssh_hora", "ssh_registro", "ssh_entradas", "ssh_cobertura", "ssh_inicio", "ssh_config",
+          "maquina", "contas", "tarefas_cron", "tarefas_systemd", "containers_soltos"}
 
 
 def test_o_catalogo_da_skill_traz_todos_os_comandos_e_a_lista_ignorar():

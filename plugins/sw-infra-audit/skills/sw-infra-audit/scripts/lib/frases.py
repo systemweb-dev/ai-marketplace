@@ -116,11 +116,15 @@ def seguranca(graves, outros, mediu, parcial=False):
     return "Nenhuma falha no que foi lido. Parte da rodada não foi lida." if parcial else "Nenhuma falha encontrada."
 
 
-def invasao(com_entrada, com_senha, tentativas, lidos, faltou, a_confirmar, sites=None):
+def invasao(com_entrada, com_senha, tentativas, lidos, faltou, a_confirmar, sites=None, novidades=None):
     """Contagens de servidores, menos `tentativas`. `sites` traz as dos sites, ou None se a rodada não os leu nem devia.
+    `novidades`, o que surgiu desde a última auditoria: {"novas", "onde", "iniciais", "faltou"}.
     Vale a primeira que casar."""
     s = sites or {"clusters": 0, "lidos": 0, "faltou": 0, "pedidos": 0, "piso": False, "expostos": 0, "a_conferir": 0}
+    n = novidades or {"novas": 0, "iniciais": "", "faltou": 0}
     faltas = [plural(faltou, "servidor", "servidores")] if faltou else []
+    if n["faltou"]:
+        faltas.append(plural(n["faltou"], "cluster", "clusters"))
     if s["faltou"]:
         faltas.append(f'os sites de {plural(s["faltou"], "cluster", "clusters")}')
     falta = f" Faltou verificar {' e '.join(faltas)}." if faltas else ""
@@ -136,6 +140,12 @@ def invasao(com_entrada, com_senha, tentativas, lidos, faltou, a_confirmar, site
     pedem = [f"{plural(com_senha, 'servidor precisa', 'servidores precisam')} fechar a senha."] if com_senha else []
     if s["a_conferir"]:
         pedem.append(f'Confira {plural(s["a_conferir"], "site", "sites")}.')
+    if n["novas"]:
+        pedem.append(f'Confira {plural(n["novas"], "novidade", "novidades")} em {n["onde"]}.')
+    if n["iniciais"]:
+        pedem.append(f'Confira quem tem acesso a {n["iniciais"]}.')
+    if pedem and not lidos and not s["lidos"]:
+        return f"{' '.join(pedem)} As tentativas de entrar não foram verificadas.{falta}"
     if pedem:
         return f"{houve}. {' '.join(pedem)}{falta}"
     if not lidos and not s["lidos"]:

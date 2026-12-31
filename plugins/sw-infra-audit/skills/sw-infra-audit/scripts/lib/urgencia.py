@@ -3,7 +3,7 @@
 Quem diz é a IA, que conhece a rodada; calada, vale a gravidade. Não mexe na nota nem na gravidade.
 """
 from lib.capa import _problemas_prioritarios
-from lib.regras import PARTE_DA_REGRA, REGRAS_DE_INVASAO
+from lib.regras import PARTE_DA_REGRA, REGRAS_DE_INVASAO, REGRAS_DE_NOVIDADE
 
 URGENCIAS = ("agora", "semana", "depois")
 DO_IMPACTO = {"crítico": "agora", "critico": "agora", "alto": "agora", "baixo": "depois"}
@@ -12,7 +12,7 @@ DO_IMPACTO = {"crítico": "agora", "critico": "agora", "alto": "agora", "baixo":
 def urgencia(item):
     if item.get("regra") in REGRAS_DE_INVASAO:
         return "agora"                # a IA não rebaixa uma possível invasão
-    if item.get("regra") == "arquivo_a_conferir":
+    if item.get("regra") in ("arquivo_a_conferir", *REGRAS_DE_NOVIDADE):
         return "semana"               # nem transforma uma dúvida em urgência
     return item.get("urgencia") or DO_IMPACTO.get(str(item.get("impacto") or "").strip().lower(), "semana")
 

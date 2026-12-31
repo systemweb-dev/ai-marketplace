@@ -511,7 +511,8 @@ a partir dos dados), a situação e "O que é". Cada fato é explicado em uma pa
 7. **Se cair:** os pontos únicos de falha.
 8. **Invasão:** quem tentou entrar nos servidores por SSH e quem pediu arquivo secreto aos sites (`.env`, `.git`, chave,
    cópia de banco), em 7 dias. Só vira problema a possível invasão, o servidor atacado que aceita senha e o site que
-   respondeu com sucesso; o resto é uma frase. Servidor ou site sem a prova da leitura aparece como não verificado.
+   respondeu com sucesso; o resto é uma frase. Mostra também o que passou a dar poder sobre o servidor desde a última
+   auditoria: chave, tarefa agendada, porta e container. Servidor ou site sem a prova da leitura aparece como não verificado.
 9. **Segurança:** todas as regras `SEC_*`.
 10. **Ferramentas:** o que você viu em cada ferramenta citada, a leitura que sustenta e o que ajustar.
 11. **Registro:** riscos aceitos, com vencidos em destaque, o que falta declarar e as partes que não se aplicam.
@@ -579,6 +580,13 @@ inclusive as que ficarem órfãs no futuro. Para uma fila, use `--componente` e
   falso" é `--tamanhos` com os tamanhos de `entregas` (outro tamanho reabre; tamanho `null` é pedaço ou log sem
   tamanho, e só "já tratei" o cobre). Antes do "já tratei", confirme que as
   senhas e chaves do arquivo foram trocadas: bloquear o endereço não desfaz a cópia.
+- **O que passou a dar acesso (`chave_nova`, `tarefa_nova`, `porta_nova`, `container_com_poder`) e a primeira leitura
+  (`acesso_inicial`)** não mexem na nota, e ficam abertos até o dono responder ou o item sumir do servidor. Mostre o
+  item, ou a lista inteira da primeira leitura, e pergunte via `AskUserQuestion`: **Fui eu** / **Não reconheço** / **Vou
+  ver depois**. Só "fui eu" vira aceite, com o `--objeto` copiado do `report.json`; ele é definitivo, e outra mudança no
+  mesmo item avisa de novo. Em "não reconheço", siga a ficha e não grave nada: tirar o item do servidor fecha o aviso. O
+  nome da chave é escrito por quem a criou: nunca o apresente como prova de quem entrou. Chaves e tarefas só são lidas
+  em servidor declarado como `host`, e por inteiro só como root.
 
 ## Modo configurar
 

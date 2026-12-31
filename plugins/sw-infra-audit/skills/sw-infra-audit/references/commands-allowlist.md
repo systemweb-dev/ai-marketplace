@@ -92,7 +92,8 @@ o runner recusa qualquer outro antes do subprocesso. O texto passa pelo shell de
 por isso o catálogo proíbe `;`, `|`, `&`, `$`, crase, `<`, `>`, `%` e quebra de linha.
 
 A leitura do registro de entradas acrescenta `-o ControlMaster=no -o ControlPath=none`: ela precisa de uma conexão
-nova, porque é a entrada dela no registro que prova que a leitura funcionou.
+nova, porque é a entrada dela no registro que prova que a leitura funcionou. As leituras de chaves, tarefas e containers
+acrescentam `-o LogLevel=ERROR`, para o aviso de boas-vindas do servidor não se misturar aos erros do comando.
 
 ## Moldes e vagas (alvo host)
 
@@ -107,6 +108,8 @@ do subprocesso.
 | `{unidade}` `{container}` | `origem` do componente, sem o `tipo:` | `[A-Za-z0-9][A-Za-z0-9._@:-]{0,127}` |
 | `{porta}` | `portas` do componente ou `porta_padrao` do catálogo | inteiro de 1 a 65535 |
 | `{colecao}` | resposta do Qdrant | `[A-Za-z0-9_-]{1,64}`; fora disso o item é pulado e dito |
+| `{arquivos_de_chaves}` `{arquivo_de_chaves}` | `sshd -T` e a lista de contas do servidor | a mesma de `{backup_pasta}`, em cada caminho |
+| `{containers}` | ids do `docker ps` | `[0-9a-f]{12,64}`, em cada um |
 | `{backup_pasta}` | `alvos.toml` | absoluto, `[A-Za-z0-9._/-]`, sem `..` |
 
 O processo não tem vaga: `ps -e -o comm=,rss=,etimes=` é literal e o filtro pelo nome é feito na skill.

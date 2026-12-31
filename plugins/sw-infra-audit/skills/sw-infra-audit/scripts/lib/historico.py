@@ -4,8 +4,8 @@ em alvos diferentes viram o mesmo achado, e o histórico mente.
 import json
 from pathlib import Path
 
-from lib import acessos
-from lib.regras import REGRAS_DE_INVASAO
+from lib import acesso_novo, acessos
+from lib.regras import REGRAS_DE_INVASAO, REGRAS_DE_NOVIDADE
 
 # o v2 não tinha componentes; comparar com ele vale, desde que o relatório diga a ressalva.
 # Recusar em silêncio faria a seção "desde a auditoria anterior" mentir por omissão.
@@ -76,6 +76,40 @@ def trazer_entradas_abertas(pasta_atual, alvos):
             return
 
 
+def _acesso(alvo):
+    return (alvo.get("fatos") or {}).get("acesso_novo") or {"fontes": {}, "contas": None}
+
+
+def comparar_acesso(pasta_atual, alvos, em):
+    """Acrescenta a cada alvo o que surgiu desde a última rodada que leu cada coisa, e o que segue aberto.
+
+    A própria pasta conta como rodada anterior: refazer nela não pode apagar nem repetir o que ela achou.
+    """
+    acesso_novo.repartir(alvos)
+    memoria = {a["nome"]: {"base": {}, "contas": None, "abertos": None} for a in alvos if a.get("tipo") in ("host", "docker")}
+    for _, relatorio in _anteriores(pasta_atual, com_a_atual=True) if memoria else ():
+        for antigo in relatorio.get("alvos", []):
+            m = memoria.get(antigo.get("nome"))
+            if m is None or not (relatorio.get("opcoes") or {}).get("acesso_novo"):
+                continue
+            if m["abertos"] is None:                  # toda rodada carrega o que está aberto: basta a mais nova
+                m["abertos"] = [a for a in antigo.get("achados") or [] if a.get("regra") in REGRAS_DE_NOVIDADE]
+            lido = _acesso(antigo)
+            for fonte, escopos in lido["fontes"].items():
+                for onde, dados in escopos.items():
+                    leituras = m["base"].setdefault((fonte, onde), [])
+                    # uma leitura inteira encerra a busca; a que leu em parte não diz o que faltou nela
+                    if dados["lido"] != "nao" and not (leituras and leituras[-1][0]["lido"] == "sim" and not leituras[-1][0]["sem_ler"]
+                                                       and not leituras[-1][0].get("cedidos")):
+                        leituras.append((dados, relatorio["generated_at"]))
+            if m["contas"] is None and lido["contas"] is not None:
+                m["contas"] = (lido["contas"], relatorio["generated_at"])
+    for alvo in alvos:
+        if m := memoria.get(alvo["nome"]):
+            alvo["achados"] += acesso_novo.comparar(alvo["nome"], (alvo.get("fatos") or {}).get("acesso_novo"), m["base"], m["contas"],
+                                                m["abertos"] or [], em)
+
+
 def _chaves(relatorio, com_componente=True):
     """A chave inclui o COMPONENTE: duas filas com o mesmo problema no mesmo alvo são dois
     achados distintos, e o histórico precisa distinguir 'resolveu uma' de 'resolveu as duas'.
@@ -105,8 +139,9 @@ def comparar(anterior, atual, nome_anterior):
     lidos = {a.get("nome") for a in atual.get("alvos", [])
              if _logins(a).get("lido") and _logins(a).get("aceita_senha") != "nao_sei"}
     # e a dúvida que saiu dos 7 dias não foi resolvida por ninguém
+    # e a novidade some também quando o dono a aceita, ou quando muda de novo
     resolvidos = {c for c in antes - agora
-                  if c[2] != "arquivo_a_conferir" and (c[2] != "senha_sob_ataque" or c[0] in lidos)}
+                  if c[2] not in ("arquivo_a_conferir", *REGRAS_DE_NOVIDADE) and (c[2] != "senha_sob_ataque" or c[0] in lidos)}
     saida = {"vs": nome_anterior,
              "resolvidos": _formatar(resolvidos),
              "novos": _formatar(agora - antes),

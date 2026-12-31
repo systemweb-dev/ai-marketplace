@@ -36,10 +36,22 @@ ssh_cobertura = "journalctl --system --until=-169hours --lines=1 --output=short-
 ssh_inicio = "journalctl --system --lines=+1 --output=short-unix --no-pager"
 ssh_config = "/usr/sbin/sshd -T"
 
+# O que dá poder sobre o servidor. `LC_ALL=C`: "não existe" e "sem permissão" só se distinguem pelo texto do erro. Das
+# tarefas sai só o hash do conteúdo; dos containers soltos, nada de ambiente nem de comando.
+maquina = "uname -n"
+contas = "getent passwd"
+tarefas_cron = "env LC_ALL=C find /etc/crontab /etc/anacrontab /etc/cron.d /etc/cron.hourly /etc/cron.daily /etc/cron.weekly /etc/cron.monthly /var/spool/cron -type f,l -exec sha256sum {} +"
+tarefas_systemd = "env LC_ALL=C find /etc/systemd/system -type f '(' -name '*.timer' -o -name '*.service' -o -name '*.conf' ')' -exec sha256sum {} +"
+containers_soltos = '''docker ps --no-trunc --format '{{.ID}}\t{{.Names}}\t{{.Ports}}\t{{json (.Label "com.docker.swarm.service.name")}}' '''
+
 # Moldes: comando com VAGA. Cada vaga tem validador em lib/vagas.py, e o runner monta o comando antes
 # do subprocesso. Os caracteres proibidos são os mesmos dos comandos literais.
 [molde]
 servico_unidade = "systemctl show {unidade} --property=ActiveState,ActiveEnterTimestampMonotonic,NRestarts,MemoryCurrent --no-pager"
 servico_container = '''docker inspect --format '{{.RestartCount}} {{json .State}}' {container}'''
 memoria_container = '''docker stats --no-stream --format '{{.MemUsage}}' {container}'''
+# quantas linhas de chave cada arquivo tem: o `ssh-keygen` pula calado a que não entende
+chaves_linhas = "env LC_ALL=C grep -cH '^[[:space:]]*[^#[:space:]]' {arquivos_de_chaves}"
+chaves_impressoes = "env LC_ALL=C ssh-keygen -l -f {arquivo_de_chaves}"
+containers_poderes = '''docker inspect --type container --format '{{.Id}}{{"\t"}}{{.HostConfig.Privileged}}{{"\t"}}{{.HostConfig.PidMode}}{{"\t"}}{{json .HostConfig.CapAdd}}{{"\t"}}{{json .Mounts}}' {containers}'''
 backup = "ls -l --time-style=full-iso {backup_pasta}"

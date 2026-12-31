@@ -6,7 +6,8 @@ from lib import catalogo_host
 def test_o_catalogo_traz_os_moldes_da_camada_comum_e_o_ps_literal():
     catalogo = catalogo_host.carregar()
     assert set(catalogo["moldes"]) == {"servico_unidade", "servico_container",
-                                       "memoria_container", "backup"}
+                                       "memoria_container", "backup", "chaves_linhas", "chaves_impressoes",
+                                       "containers_poderes"}
     assert catalogo["moldes"]["backup"] == "ls -l --time-style=full-iso {backup_pasta}"
     assert catalogo["comandos"]["processos"] == "ps -e -o comm=,rss=,etimes="
 

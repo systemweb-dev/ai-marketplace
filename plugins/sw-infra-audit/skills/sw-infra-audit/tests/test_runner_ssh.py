@@ -65,3 +65,24 @@ def test_conexao_nova_nao_reaproveita_a_aberta_e_o_aviso_volta():
 
     assert "ControlMaster=no" in m.call_args[0][0] and "ControlPath=none" in m.call_args[0][0]
     assert (saida, avisos) == ("root\n", ["Hint: aviso"])
+
+
+@pytest.mark.parametrize("codigo, devolve", [(1, "a\n"), (127, "a\n"), (0, "a\n"), (255, None)])
+def test_so_quem_pede_a_saida_pela_metade_a_recebe(codigo, devolve):
+    parcial = []
+    with mock.patch("lib.runner.subprocess.run", return_value=_ok("a\n", codigo, "find: 'x': Permission denied\n")) as m:
+        pedindo = runner.run_ssh("usuario@srv", None, "id -un", timeout=20, errors=[], parcial=parcial)
+        sem_pedir = runner.run_ssh("usuario@srv", None, "id -un", timeout=20, errors=[])
+
+    assert ["LogLevel=ERROR" in c[0][0] for c in m.call_args_list] == [True, False]      # sem o aviso de boas-vindas
+    assert pedindo == devolve and sem_pedir == ("a\n" if codigo == 0 else None)
+    assert parcial == (["find: 'x': Permission denied\n", codigo] if codigo in (1, 127) else [])
+
+
+def test_byte_invalido_na_saida_nao_derruba_a_leitura(tmp_path, monkeypatch):
+    ssh = tmp_path / "ssh"
+    ssh.write_text("#!/bin/sh\nprintf 'a\\377b\\n'\n")
+    ssh.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:/usr/bin:/bin")
+
+    assert runner.run_ssh("usuario@srv", None, "id -un", timeout=20) == "a\\xffb\n"

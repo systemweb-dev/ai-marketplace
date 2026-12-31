@@ -15,6 +15,13 @@ class Falha(NamedTuple):
     codigo: int = 1
 
 
+class Parcial(NamedTuple):
+    """Comando que falhou no meio: escreveu parte da saída e o motivo no stderr."""
+    saida: str
+    erro: str
+    codigo: int = 1
+
+
 def runner_falso(saidas, conexao=True, chamadas=None, registro=None):
     catalogo = catalogo_host.carregar()
     por_texto = {v: k for k, v in catalogo["comandos"].items()}
@@ -25,9 +32,10 @@ def runner_falso(saidas, conexao=True, chamadas=None, registro=None):
             return por_texto[comando]
         if "sql" in vagas:
             return vagas["sql"].replace("{colecao}", str(vagas.get("colecao", "{colecao}")))
-        return f"{por_molde[comando]}:{next(iter(vagas.values()))}"
+        valor = next(iter(vagas.values()))
+        return f"{por_molde[comando]}:{' '.join(valor) if isinstance(valor, list) else valor}"
 
-    def run_ssh(destino, porta, comando, timeout, errors=None, vagas=None, entrada=None, nova=False, avisos=None):
+    def run_ssh(destino, porta, comando, timeout, errors=None, vagas=None, entrada=None, nova=False, avisos=None, parcial=None):
         chave = _chave(comando, vagas)
         if chamadas is not None:
             chamadas.append(chave)
@@ -41,6 +49,11 @@ def runner_falso(saidas, conexao=True, chamadas=None, registro=None):
         saida = saidas.get(chave)
         if callable(saida):
             saida = saida(nova)
+        if isinstance(saida, Parcial):
+            if parcial is not None:
+                parcial += [saida.erro, saida.codigo]
+                return saida.saida
+            saida = Falha(saida.erro)
         if saida is None or isinstance(saida, Falha):
             if errors is not None:
                 falha = saida if isinstance(saida, Falha) else Falha(f"{chave} falhou")

@@ -665,7 +665,7 @@ def main(argv=None, coletores=None, adaptadores=None) -> int:
     relatorio = report_mod.novo(generated_at=args.at)
     relatorio["opcoes"] = {"janela": contexto["janela"], "orcamento": contexto["orcamento"],
                            "orcamento_urls": contexto["orcamento_urls"], "top": top, "dias_de_logins": logins.DIAS,
-                           "dias_de_acessos": acessos.DIAS}
+                           "dias_de_acessos": acessos.DIAS, "acesso_novo": True}
     for alvo in escolhidos:
         if alvo["nome"] not in confirmados:
             registro = report_mod.novo_alvo(alvo["nome"], alvo["tipo"], onde_de(alvo))
@@ -681,6 +681,7 @@ def main(argv=None, coletores=None, adaptadores=None) -> int:
     from lib import historico as hist
     # antes dos aceites, para o "era eu" valer também para o que veio de outra rodada
     hist.trazer_entradas_abertas(Path(args.out), relatorio["alvos"])
+    hist.comparar_acesso(Path(args.out), relatorio["alvos"], args.at)
     try:
         relatorio["aceites"] = aceites_mod.aplicar(relatorio["alvos"], cfg.aceites(),
                                                    hoje=args.at[:10])

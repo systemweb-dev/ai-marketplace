@@ -1,6 +1,6 @@
 import pytest
 
-from lib import vagas
+from lib import catalogo_host, vagas
 
 
 def test_vaga_e_nome_entre_uma_chave_e_o_formato_do_docker_nao_e():
@@ -29,3 +29,18 @@ def test_consulta_comum_e_aceita():
                             "information_schema.tables GROUP BY table_schema") is True
     assert vagas.sql_valido("SELECT count(*), current_setting('max_connections') "
                             "FROM pg_stat_activity") is True
+
+
+@pytest.mark.parametrize("molde, valor, aceita", [
+    ("chaves_impressoes", "/root/.ssh/authorized_keys", True), ("chaves_impressoes", "/root/a b", False),
+    ("chaves_linhas", ["/a", "/b"], True), ("chaves_linhas", ["/a", "/b;id"], False), ("chaves_linhas", [], False),
+    ("containers_poderes", ["a" * 64], True), ("containers_poderes", ["a" * 64, "--format"], False),
+    ("containers_poderes", "a" * 64, False)])
+def test_vagas_da_leitura_de_acesso(molde, valor, aceita):
+    texto = catalogo_host.carregar()["moldes"][molde]
+    [vaga] = vagas.nomes(texto)
+    if aceita:
+        assert vagas.preencher(texto, {vaga: valor}).endswith(" " + (" ".join(valor) if isinstance(valor, list) else valor))
+    else:
+        with pytest.raises(vagas.VagaInvalida, match=vaga):
+            vagas.preencher(texto, {vaga: valor})

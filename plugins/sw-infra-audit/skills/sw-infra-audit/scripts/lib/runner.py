@@ -94,7 +94,7 @@ def argv_ssh(destino, porta, comando, conexao=10, nova=False):
             *(["-p", str(porta)] if porta else []), destino, comando]
 
 
-def run_ssh(destino, porta, comando, timeout, errors=None, vagas=None, entrada=None, nova=False, avisos=None):
+def run_ssh(destino, porta, comando, timeout, errors=None, vagas=None, entrada=None, nova=False, avisos=None, parcial=None):
     """Roda UM comando de host. Sem `vagas`, o comando é um texto literal do catálogo de host; com
     `vagas`, é um molde dos catálogos, e `lib/vagas.py` o preenche com valores validados. Destino,
     porta e comando são conferidos ANTES do subprocesso; fora do permitido é bug de dev e levanta
@@ -103,7 +103,8 @@ def run_ssh(destino, porta, comando, timeout, errors=None, vagas=None, entrada=N
     `entrada` vai pelo stdin do ssh (o arquivo de opções com a senha do banco) e nunca pelo argv. Sem
     ela, o stdin é fechado: herdado da skill, um comando remoto poderia ler o terminal de quem audita.
 
-    `avisos` recebe o que o comando que deu certo escreveu no stderr.
+    `avisos` recebe o que o comando que deu certo escreveu no stderr. `parcial`, o do que falhou no meio, e o código: com
+    ela, a saída já escrita é devolvida, e quem chama decide o que faltou.
     """
     from lib import vagas as vagas_mod
     from lib.alvos import DESTINO
@@ -126,9 +127,12 @@ def run_ssh(destino, porta, comando, timeout, errors=None, vagas=None, entrada=N
         raise NotAllowed("a entrada do comando remoto precisa ser texto")
     label = f"ssh {destino}"
     cmd = argv_ssh(destino, porta, remoto, conexao=max(1, min(10, int(timeout))), nova=nova)
+    if parcial is not None:            # o aviso de boas-vindas do servidor sai no stderr e se misturaria aos erros
+        cmd[1:1] = ["-o", "LogLevel=ERROR"]
     kwargs = {"input": entrada} if entrada is not None else {"stdin": subprocess.DEVNULL}
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, shell=False,
+        # nome de arquivo pode ter byte inválido: vira `\\xNN`, e a leitura do servidor continua
+        p = subprocess.run(cmd, capture_output=True, text=True, errors="backslashreplace", timeout=timeout, shell=False,
                            env=ambiente(None), **kwargs)
     except subprocess.TimeoutExpired:
         _err(errors, label, f"timeout após {timeout}s")
@@ -141,6 +145,9 @@ def run_ssh(destino, porta, comando, timeout, errors=None, vagas=None, entrada=N
                             f"{_clean(p.stderr)}")
         _codigo(errors, 255)
         return None
+    if p.returncode != 0 and parcial is not None:
+        parcial += [p.stderr, p.returncode]
+        return p.stdout
     if p.returncode != 0:
         _err(errors, label, _clean(p.stderr) or f"saiu com código {p.returncode}")
         _codigo(errors, p.returncode)

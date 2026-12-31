@@ -5,6 +5,7 @@ chega ao adaptador sem mudar o contrato `perguntar(pergunta, componente, context
 """
 from lib import catalogo_host, descoberta, leitura_host, logins, produtos, redact, runner
 from lib import report as report_mod
+from lib.coletores import acesso_host
 from lib.orcamento import Prazo
 
 ACESSO = ("Acesso com a identidade SSH de quem executou a auditoria ({usuario}). "
@@ -148,5 +149,10 @@ def coletar(alvo, contexto):
     if descobertos:
         fatos["descobertos"] = descobertos
     fatos["logins"], achados = _logins(alvo, contexto, usuario)
+    try:
+        fatos["acesso_novo"] = acesso_host.ler(alvo, contexto)
+    except Exception:                 # resposta que ninguém previu não pode levar junto o resto do servidor
+        fatos["acesso_novo"] = {"maquina": None, "contas": None, "fontes": {},
+                                "faltas": ["não deu para ver chaves, tarefas, portas e containers (a leitura parou num erro interno)"]}
     return {"saude": "🟢", "fatos": fatos, "componentes": [maquina, *declarados], "achados": achados,
             "nao_coletado": notas}

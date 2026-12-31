@@ -33,6 +33,7 @@ def redact_container(insp):
         "env_keys": _env_keys(c.get("Env")),
         "privileged": bool(h.get("Privileged", False)),
         "cap_add": h.get("CapAdd") or [],
+        "pid_mode": h.get("PidMode") or "",
         "mounts": [{"type": m.get("Type"), "source": m.get("Source"), "target": m.get("Destination")}
                    for m in (insp.get("Mounts") or [])],
         "ports": _container_ports(insp),
@@ -77,7 +78,9 @@ def redact_service(insp):
         "privileged": bool((cs.get("Privileges", {}) or {}).get("Privileged") or False),
         "mounts": [{"type": m.get("Type"), "source": m.get("Source"), "target": m.get("Target")}
                    for m in (cs.get("Mounts") or [])],
+        "cap_add": list(cs.get("CapabilityAdd") or []),
         "ports": [p.get("PublishedPort") for p in (ep.get("Ports") or [])],
+        "tcp_ports": [p["PublishedPort"] for p in (ep.get("Ports") or []) if p.get("PublishedPort") and p.get("Protocol", "tcp") == "tcp"],
         "routing_labels": redact_labels(spec.get("Labels")),   # só prefixo declarado; valor sensível redigido
     }
 

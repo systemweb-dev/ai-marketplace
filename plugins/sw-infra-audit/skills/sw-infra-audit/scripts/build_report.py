@@ -1576,7 +1576,9 @@ def _itens_de_invasao(regra, itens, recomendacoes):
         itens, sobra = itens[:MAXIMO_A_CONFERIR], itens[MAXIMO_A_CONFERIR:]
     for n, a in enumerate(itens):
         cr = a.get("como_resolver") or {}
-        campos = (("Quem foi", f'<p>{_e(a.get("quem"))}</p>'), ("O que aconteceu", f'<p>{_e(a.get("aconteceu"))}</p>'),
+        lista = "".join(f"<li>{_e(linha)}</li>" for linha in a.get("lista") or ())
+        lista = f'<ul class="bl-baixos">{lista}</ul>' if lista else ""
+        campos = (("Quem foi", f'<p>{_e(a.get("quem"))}</p>'), ("O que aconteceu", f'<p>{_e(a.get("aconteceu"))}</p>' + lista),
                   ("O que pode acontecer", _rich(cr.get("por_que_importa"))),
                   ("Quando não fazer", _rich(cr.get("quando_nao_fazer"))))
         esquerda = "".join(f"<h4>{titulo}</h4>{corpo}" for titulo, corpo in campos)
@@ -1586,7 +1588,7 @@ def _itens_de_invasao(regra, itens, recomendacoes):
         blocos.append(
             f'<article class="rl-problema rl-g-{TOM_DA_SEVERIDADE.get(a.get("severidade"), "ok")}"{ancora} data-divide>'
             f'<h3><span class="bl-nivel">{_e(ROTULO_SEVERIDADE.get(a.get("severidade"), a.get("severidade")))}</span>'
-            f'{_e(cr.get("titulo") or rule_meta(regra).get("label", regra))}: {_e(a["objeto"] if a.get("site") else a.get("alvo"))}</h3>'
+            f'{_e(cr.get("titulo") or rule_meta(regra).get("label", regra))}: {_e(a["objeto"] if a.get("site") else a.get("onde") or a.get("alvo"))}</h3>'
             f'<div class="rl-par" data-colunas><div class="rl-prob" data-divide>{esquerda}</div>'
             f'<div class="rl-faz" data-divide><h4>Como resolver</h4>{_comandos(recs)}{_rich(cr.get("como_resolver"))}'
             f'<h4>Como conferir</h4>{conferir}</div></div></article>')
@@ -1917,7 +1919,8 @@ def _regras_visiveis(achados, corte):
 def _problemas(achados, recomendacoes, corte):
     """{parte: [blocos]}: cada problema na parte do seu assunto."""
     por_parte, baixos = {p: [] for p in dict.fromkeys(PARTE_DA_REGRA.values())}, {}
-    for regra, itens in _agrupar_por_regra(_a_cobrar(achados)):
+    # o que surgiu agora vem antes da lista de quem já tinha acesso
+    for regra, itens in sorted(_agrupar_por_regra(_a_cobrar(achados)), key=lambda grupo: grupo[0] == "acesso_inicial"):
         parte = PARTE_DA_REGRA.get(regra, "sistemas")
         if _so_em_contagem(itens, corte):
             baixos.setdefault(parte, []).append(
@@ -2111,7 +2114,7 @@ def _clusters_mudos(alvos):
 def _logins_da_rodada(r, alvos):
     """Servidores lidos ou não, máquinas de cluster que nenhum deles cobre e clusters sem lista de máquinas.
     None: rodada de antes desta leitura."""
-    from lib import acessos
+    from lib import acesso_novo, acessos
     from lib.logins import a_confirmar, em_parte
     opcoes = r.get("opcoes") or {}
     if not opcoes.get("dias_de_logins"):
@@ -2131,9 +2134,12 @@ def _logins_da_rodada(r, alvos):
     # rodada de antes da leitura dos sites não a promete: a parte continua só com os servidores
     sites = [(a.get("nome"), (a.get("fatos") or {}).get("acessos") or {"lido": False, "motivo": motivo(a)})
              for a in alvos if a.get("tipo") == "docker"] if opcoes.get("dias_de_acessos") else []
-    return {"servidores": servidores, "nos": nos, "clusters": clusters, "sites": sites,
+    acesso = [(a.get("nome"), lido) for a in _da_rodada(alvos) if (lido := (a.get("fatos") or {}).get("acesso_novo"))]
+    com_falta = {nome for nome, lido in acesso if acesso_novo.faltas(lido)}
+    return {"acesso": acesso, "faltou_clusters": len(com_falta - {nome for nome, _ in [*servidores, *clusters]}),
+            "servidores": servidores, "nos": nos, "clusters": clusters, "sites": sites,
             "faltou_sites": sum(not lido.get("junto_com") and (not lido["lido"] or acessos.em_parte(lido)) for _, lido in sites),
-            "faltou": len(nos) + len(clusters) + sum(not lido["lido"] or em_parte(lido) for _, lido in servidores),
+            "faltou": len(nos) + len(clusters) + sum(not lido["lido"] or em_parte(lido) or nome in com_falta for nome, lido in servidores),
             "a_confirmar": sum(a_confirmar(lido) for _, lido in servidores)}
 
 
@@ -2221,9 +2227,9 @@ def _montar(r, trilha):
         mediu_falhas=any("impact_points" in (a.get("fatos") or {}) and a.get("nome") not in _clusters_mudos(alvos)
                          for a in alvos),
         nao_se_aplica=_nao_se_aplica(alvos, papeis, ferramentas, cobrados, logins),
-        logins=logins or {"servidores": [], "nos": [], "clusters": [], "sites": [], "faltou": 0, "faltou_sites": 0, "a_confirmar": 0}, clusters_mudos=_clusters_mudos(alvos),
+        logins=logins or {"acesso": [], "faltou_clusters": 0, "servidores": [], "nos": [], "clusters": [], "sites": [], "faltou": 0, "faltou_sites": 0, "a_confirmar": 0}, clusters_mudos=_clusters_mudos(alvos),
         parcial=bool(_clusters_mudos(alvos)) or any(a.get("tipo") == "host" and not a.get("fatos") for a in _da_rodada(alvos))
-        or bool(logins and (logins["faltou"] or logins["faltou_sites"] or logins["a_confirmar"])),
+        or bool(logins and (logins["faltou"] or logins["faltou_sites"] or logins["faltou_clusters"] or logins["a_confirmar"])),
         html={"saude": saude_por_sistema(alvos, ctx["aceites"], corte["juntar_online"], medidas_por_stack(alvos)),
               "outros": _outros_papeis(alvos), "faixa_de_resposta": _faixa_de_resposta(alvos), "balanco": balanco,
               "aceites": _aceites_novo(ctx["aceites"]) or '<p class="bl-mini">Nenhum risco aceito.</p>',

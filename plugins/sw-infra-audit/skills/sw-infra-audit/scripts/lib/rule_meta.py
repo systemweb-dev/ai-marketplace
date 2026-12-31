@@ -65,6 +65,31 @@ RULE_META.update({
         "what": "O site respondeu com sucesso a um pedido de arquivo secreto, e o log não prova se era o arquivo.",
         "why": "Pode ser só uma página comum. Se for o arquivo, as senhas e chaves dele vazaram.",
     },
+    "chave_nova": {
+        "label": "Chave de acesso nova no servidor",
+        "what": "Uma chave de acesso apareceu numa conta desde a última auditoria.",
+        "why": "Quem tem a chave entra no servidor sem senha, quando quiser.",
+    },
+    "tarefa_nova": {
+        "label": "Tarefa agendada nova ou alterada",
+        "what": "Um arquivo de tarefa agendada surgiu ou mudou desde a última auditoria.",
+        "why": "O servidor roda a tarefa sozinho, muitas vezes com poder total.",
+    },
+    "porta_nova": {
+        "label": "Porta nova aberta para fora",
+        "what": "Uma porta que não estava aberta na última auditoria agora aceita conexão de outras máquinas.",
+        "why": "Pode ser um programa seu, ou uma entrada deixada por um invasor.",
+    },
+    "container_com_poder": {
+        "label": "Container ganhou poder sobre o servidor",
+        "what": "Um container ou serviço passou a poder mexer no servidor desde a última auditoria.",
+        "why": "Quem controla o container controla o servidor inteiro.",
+    },
+    "acesso_inicial": {
+        "label": "Confira quem já tem acesso",
+        "what": "É a primeira leitura: não há auditoria anterior para dizer o que é novo.",
+        "why": "Se alguém entrou antes desta auditoria, a porta de volta está nesta lista.",
+    },
     "backup_atrasado": {
         "label": "Backup do banco atrasado",
         "what": "O backup mais novo da pasta declarada é mais velho que o limite do banco.",

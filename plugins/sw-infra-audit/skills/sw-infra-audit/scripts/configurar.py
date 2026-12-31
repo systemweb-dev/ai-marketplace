@@ -13,7 +13,7 @@ from lib import alvos as alvos_mod
 from lib.aceites import conferir_arquivo
 from lib.config import (ARQUIVO_DO_PROJETO, ConfigInvalida, caminho_do_projeto,
                         caminho_dos_alvos, carregar, exigir_pasta_protegida)
-from lib.regras import REGRAS_DE_ARQUIVO
+from lib.regras import REGRAS_DE_ARQUIVO, REGRAS_DE_NOVIDADE
 
 EXIT_OK, EXIT_ERRO = 0, 2
 
@@ -147,7 +147,7 @@ def aceitar(args) -> int:
         print("aceitar exige --motivo: aceite sem justificativa é achado escondido.", file=sys.stderr)
         return EXIT_ERRO
     de_arquivo = args.regra in REGRAS_DE_ARQUIVO
-    definitivo = args.regra == "entrada_suspeita" or de_arquivo
+    definitivo = de_arquivo or args.regra in ("entrada_suspeita", *REGRAS_DE_NOVIDADE)
     if (args.tratado_em or args.tamanhos) and not de_arquivo:
         print(f"--tratado-em e --tamanhos só valem para {' e '.join(REGRAS_DE_ARQUIVO)}.", file=sys.stderr)
         return EXIT_ERRO
@@ -160,7 +160,7 @@ def aceitar(args) -> int:
             print(erro, file=sys.stderr)
             return EXIT_ERRO
     if definitivo and not args.objeto:
-        print("entrada_suspeita exige --objeto, com o endereço e o horário que estão no report.json: sem ele, "
+        print(f"{args.regra} exige --objeto, igual ao que está no report.json: sem ele, "
               "o aceite calaria qualquer invasão futura neste servidor.", file=sys.stderr)
         return EXIT_ERRO
     projeto = caminho_do_projeto(args.projeto)

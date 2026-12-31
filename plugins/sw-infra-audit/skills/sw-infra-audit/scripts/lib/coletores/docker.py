@@ -10,7 +10,7 @@ from lib.rules import (findings_for_workload, findings_operational,
 from lib.runner import run
 import inspect
 import json
-from lib import cert, discover, impact, metrics, produtos, stacks
+from lib import acesso_novo, cert, discover, impact, metrics, produtos, stacks
 from lib.coletores.docker_allowlist import ID_DE_TASK, inspect_de_task
 from lib.coletores.docker_report import na, new_report, split_image
 
@@ -120,6 +120,27 @@ def _exporter_por_container(servicos, rodar, avisar=None):
             elif avisar:
                 avisar(nome, no, saida)
     return mapa, falhas
+
+
+def _acesso(r, info, svc_raw, servicos, abertas, ps_raw, soltos):
+    """O que dá poder sobre as máquinas do cluster. Container solto só se vê na máquina a que o Docker conecta."""
+    maquina = acesso_novo.identificar(info["Name"]) if (info or {}).get("Name") else None
+    lido = {"maquina": maquina, "faltas": [], "contas": None, "fontes": {"portas": {}, "containers": {}}}
+    fontes = lido["fontes"]
+    if svc_raw is not None:
+        fontes["containers"]["servicos"] = acesso_novo.juntar_containers(*servicos)[0]
+        fontes["portas"]["servicos"] = acesso_novo.escopo(
+            itens={acesso_novo.codigo(nome, str(p)): {"nome": f"porta {p} (serviço {acesso_novo.exibir(nome)})", "valor": "", "porta": p}
+                   for nome, p in abertas},
+            # sem o serviço, não se sabe quais portas dele sumiram: a leitura das portas não vale para fechar nada
+            lido="parte" if servicos[1] else "sim", motivo="um serviço não respondeu" if servicos[1] else None)
+    elif info is None or r["cluster"]["swarm"]:
+        lido["faltas"].append("os serviços do cluster não foram lidos")
+    if maquina and ps_raw is not None:
+        fontes["containers"][f"maquina {maquina}"], fontes["portas"][f"maquina {maquina}"] = acesso_novo.juntar_containers(*soltos)
+    else:
+        lido["faltas"].append("os containers soltos da máquina conectada não foram lidos")
+    return lido
 
 
 def assemble_report(run_fn, timeout, context, generated_at, connected_node):
@@ -240,6 +261,7 @@ def assemble_report(run_fn, timeout, context, generated_at, connected_node):
         r["disk"] = na(_why("docker system df indisponível"))
 
     # --- services (cluster-wide — achados de segurança confiáveis)
+    poderosos, mudos, abertas = [], [], []       # o que cada serviço pode sobre o servidor, os que não responderam e as portas
     svc_raw = _run(["docker", "service", "ls", "--format", "{{json .}}"])
     if svc_raw is None:
         r["services"] = na(_why("service ls indisponível (não-swarm)"))
@@ -248,6 +270,7 @@ def assemble_report(run_fn, timeout, context, generated_at, connected_node):
             name = s.get("Name") or s.get("ID")
             insp = _first(_run(["docker", "service", "inspect", name]))
             if insp is None:
+                mudos.append(name)
                 continue
             red = redact_service(insp)
             img = split_image(red.get("image"))
@@ -274,6 +297,8 @@ def assemble_report(run_fn, timeout, context, generated_at, connected_node):
                                  if _state(t) == "Running" and t.get("Node")}),
                 "failed_reason": _task_err(failed[0]) if failed else None,
             })
+            poderosos.append((red["name"] or name, acesso_novo.poderes_do_container(red["privileged"], "", red["cap_add"], red["mounts"]), "", ""))
+            abertas += [(red["name"] or name, porta) for porta in red["tcp_ports"]]
             r["findings"].extend(findings_for_workload({**red, **img}, scope="cluster-wide"))
 
     # --- quem é cada exporter de nó: o que liga a série do Prometheus ao hostname
@@ -291,17 +316,31 @@ def assemble_report(run_fn, timeout, context, generated_at, connected_node):
                                    "reason": _why("service ps indisponível")})
 
     # --- containers (SÓ o nó conectado — escopo anotado em scope)
+    soltos, soltos_mudos = [], []
+    conhecidos = {s["name"] for s in r["services"]} | set(mudos) if svc_raw is not None else set()
     ps_raw = _run(["docker", "ps", "--format", "{{json .}}"])
     if ps_raw is None:
         r["not_collected"].append({"what": "containers (docker ps)", "reason": _why("indisponível")})
     for c in _jlines(ps_raw):
         insp = _first(_run(["docker", "container", "inspect", c.get("ID") or c.get("Names")]))
+        nome = c.get("Names") or c.get("ID")
+        servico = next((x.partition("=")[2] for x in str(c.get("Labels") or "").split(",")
+                        if x.startswith("com.docker.swarm.service.name=")), "")
+        # sem a lista de serviços, não dá para saber se o container é de um deles
+        solto, incerto = servico not in conhecidos, bool(servico) and svc_raw is None
+        if solto and (incerto or insp is None):
+            soltos_mudos.append(nome)
         if insp is None:
             continue
         red = redact_container(insp)
+        if solto and not incerto:
+            soltos.append((nome, acesso_novo.poderes_do_container(red["privileged"], red["pid_mode"], red["cap_add"], red["mounts"]),
+                           str(c.get("Ports") or ""), ""))
         img = split_image(red.get("image"))
         red["name"] = c.get("Names") or c.get("ID")
         r["findings"].extend(findings_for_workload({**red, **img}, scope=connected_node))
+
+    r["acesso_novo"] = _acesso(r, info, svc_raw, (poderosos, mudos), abertas, ps_raw, (soltos, soltos_mudos))
 
     # --- networks
     net_raw = _run(["docker", "network", "ls", "--format", "{{json .}}"])
@@ -402,7 +441,7 @@ def coletar(alvo, contexto):
 
     fatos = {chave: bruto.get(chave) for chave in
              ("nodes", "services", "networks", "secrets", "configs", "stacks", "tls", "scope",
-              "impact_points", "disk", "exporter_por_container")
+              "impact_points", "disk", "exporter_por_container", "acesso_novo")
              if bruto.get(chave) is not None}
 
     # cada serviço vira um componente: é o papel dele que decide quais perguntas ele recebe.

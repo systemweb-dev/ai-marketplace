@@ -34,6 +34,12 @@ Do registro do SSH, 7 dias: tentativas, endereços, horário e a conta de quem e
 `entrada_suspeita` (5 senhas erradas e uma certa em até 1 hora, do mesmo endereço) e `senha_sob_ataque`. A leitura só
 vale se a entrada da própria auditoria estiver no registro. Nunca: a linha bruta nem o nome de usuário tentado.
 
+O que dá poder sobre o servidor, em `fatos.acesso_novo`: código e nome de cada chave de acesso, por conta; hash de cada arquivo
+de tarefa agendada (cron e `/etc/systemd/system`); portas TCP abertas para fora; e containers com poder sobre a máquina.
+No alvo `docker`, os serviços e os containers soltos da máquina conectada. A comparação com a última auditoria que leu o
+mesmo dado gera `chave_nova`, `tarefa_nova`, `porta_nova`, `container_com_poder` e, na estreia, `acesso_inicial`. Nome
+fora do padrão `[A-Za-z0-9._@/-]` sai só como código. Nunca: a chave em si, as opções dela nem o conteúdo da tarefa.
+
 ## Componentes de um alvo `host`
 
 Todo componente declarado com `origem` ganha quatro perguntas comuns, lidas por SSH com os moldes de

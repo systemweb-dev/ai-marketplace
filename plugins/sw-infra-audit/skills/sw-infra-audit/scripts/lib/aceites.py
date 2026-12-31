@@ -8,7 +8,7 @@ com o problema que ela explicava.
 from datetime import date, datetime, timezone
 
 from lib.acessos import SEM_SITE, perto
-from lib.regras import REGRAS_DE_ARQUIVO
+from lib.regras import REGRAS_DE_ARQUIVO, REGRAS_DE_NOVIDADE
 
 PRECEDENCIA = {"infra": 0, "projeto": 1}     # o mais específico vence
 
@@ -104,8 +104,8 @@ def aplicar(alvos, aceites, hoje):
     for aceite in aceites:
         if not aceite.get("alvo") or not aceite.get("regra"):
             raise ValueError(f"aceite sem alvo ou regra: {aceite}")
-        if aceite["regra"] == "entrada_suspeita" and not aceite.get("objeto"):
-            raise ValueError(f"aceite de entrada_suspeita em {aceite['alvo']} sem objeto: ele calaria qualquer invasão futura")
+        if aceite["regra"] in ("entrada_suspeita", *REGRAS_DE_NOVIDADE) and not aceite.get("objeto"):
+            raise ValueError(f"aceite de {aceite['regra']} em {aceite['alvo']} sem objeto: ele calaria qualquer invasão futura")
         if aceite["regra"] in REGRAS_DE_ARQUIVO:
             conferir_arquivo(aceite)
         # "já tratei" e "alarme falso" do mesmo caso convivem: um não substitui o outro
@@ -137,5 +137,5 @@ def aplicar(alvos, aceites, hoje):
         saida.append({**aceite, "vencido": vencido,
                       # "era eu" vale para sempre: a entrada sai da janela, e a decisão continua certa
                       "obsoleto": not casou and aceite["alvo"] in coletados
-                                  and aceite["regra"] not in ("entrada_suspeita", *REGRAS_DE_ARQUIVO)})
+                                  and aceite["regra"] not in ("entrada_suspeita", *REGRAS_DE_ARQUIVO, *REGRAS_DE_NOVIDADE)})
     return sorted(saida, key=lambda a: (a.get("alvo") or "", a.get("regra") or ""))

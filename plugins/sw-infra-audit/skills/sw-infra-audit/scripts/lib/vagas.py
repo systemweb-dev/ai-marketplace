@@ -12,6 +12,7 @@ VAGA = re.compile(r"(?<!\{)\{([a-z_]+)\}(?!\})")
 # o mesmo alfabeto do que vem depois de `tipo:` em `alvos.ORIGEM`; começa por letra ou número, então
 # nunca vira opção do comando
 NOME_DE_ORIGEM = re.compile(r"[A-Za-z0-9][A-Za-z0-9._@:-]{0,127}")
+ID_DE_CONTAINER = re.compile(r"[0-9a-f]{12,64}")
 COLECAO = re.compile(r"[A-Za-z0-9_-]{1,64}")
 PASTA = re.compile(r"/[A-Za-z0-9._/-]{0,254}")
 # Dentro de aspas duplas o shell ainda interpreta `$`, crase e `\`, e `"` fecharia as aspas. `%`, `<`
@@ -45,6 +46,12 @@ def _validar(nome, valor, sqls):
         ok = isinstance(valor, str) and bool(COLECAO.fullmatch(valor))
     elif nome == "backup_pasta":
         ok = pasta_valida(valor)
+    elif nome == "arquivo_de_chaves":
+        ok = pasta_valida(valor)
+    elif nome == "arquivos_de_chaves":
+        ok = isinstance(valor, list) and bool(valor) and all(pasta_valida(v) for v in valor)
+    elif nome == "containers":
+        ok = isinstance(valor, list) and bool(valor) and all(isinstance(v, str) and ID_DE_CONTAINER.fullmatch(v) for v in valor)
     elif nome == "sql":
         ok = sql_valido(valor) and valor in sqls
     else:
@@ -98,5 +105,6 @@ def preencher(molde, vagas):
         raise VagaInvalida("as vagas preenchidas não são as que o molde pede")
     for nome in sorted(pedidas):
         _validar(nome, vagas[nome], ())
-        texto = texto.replace("{" + nome + "}", str(vagas[nome]))
+        valor = vagas[nome]
+        texto = texto.replace("{" + nome + "}", " ".join(valor) if isinstance(valor, list) else str(valor))
     return texto
