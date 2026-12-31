@@ -10,8 +10,10 @@ import sys
 from pathlib import Path
 
 from lib import alvos as alvos_mod
+from lib.aceites import conferir_arquivo
 from lib.config import (ARQUIVO_DO_PROJETO, ConfigInvalida, caminho_do_projeto,
                         caminho_dos_alvos, carregar, exigir_pasta_protegida)
+from lib.regras import REGRAS_DE_ARQUIVO
 
 EXIT_OK, EXIT_ERRO = 0, 2
 
@@ -119,6 +121,7 @@ def migrar(args) -> int:
                        f'context = "{ctx["nome"]}"',
                        "# metricas_url = \"http://host:9090\"   # opcional; veja `alvos --sugerir`",
                        "# logs_url = \"http://host:3100\"       # opcional; Loki com o log de acesso do proxy",
+                       "# logs_memoria_mb = 512                 # opcional; limite de memória do Loki: a leitura para em 70%",
                        ""]
         conteudo = "\n".join(linhas)
         origem = f"{conteudo.count('[[alvo]]')} alvo(s) docker dos seus contexts"
@@ -143,7 +146,19 @@ def aceitar(args) -> int:
     if not (args.motivo or "").strip():
         print("aceitar exige --motivo: aceite sem justificativa é achado escondido.", file=sys.stderr)
         return EXIT_ERRO
-    definitivo = args.regra == "entrada_suspeita"
+    de_arquivo = args.regra in REGRAS_DE_ARQUIVO
+    definitivo = args.regra == "entrada_suspeita" or de_arquivo
+    if (args.tratado_em or args.tamanhos) and not de_arquivo:
+        print(f"--tratado-em e --tamanhos só valem para {' e '.join(REGRAS_DE_ARQUIVO)}.", file=sys.stderr)
+        return EXIT_ERRO
+    if de_arquivo:
+        limite = {"tratado_em": args.tratado_em} if args.tratado_em else {}
+        limite |= {"tamanhos": args.tamanhos} if args.tamanhos else {}
+        try:
+            conferir_arquivo({"alvo": args.alvo, "regra": args.regra, "objeto": args.objeto, **limite})
+        except ValueError as erro:
+            print(erro, file=sys.stderr)
+            return EXIT_ERRO
     if definitivo and not args.objeto:
         print("entrada_suspeita exige --objeto, com o endereço e o horário que estão no report.json: sem ele, "
               "o aceite calaria qualquer invasão futura neste servidor.", file=sys.stderr)
@@ -160,7 +175,7 @@ def aceitar(args) -> int:
     # config.toml inteiro, e uma quebra de linha no motivo podia escrever outra chave.
     campos = [("alvo", args.alvo), ("componente", args.componente), ("regra", args.regra),
               ("objeto", args.objeto), ("motivo", args.motivo.strip()), ("desde", desde),
-              ("revisar_em", None if definitivo else revisar)]
+              ("revisar_em", None if definitivo else revisar), ("tratado_em", args.tratado_em), ("tamanhos", args.tamanhos)]
     bloco = ["", "[[aceite]]"] + [f"{chave} = {json.dumps(valor, ensure_ascii=False)}"
                                   for chave, valor in campos if valor]
     projeto.parent.mkdir(parents=True, exist_ok=True)
@@ -560,6 +575,10 @@ def main(argv=None) -> int:
                      help="só os achados deste componente (sem ele, vale para o alvo inteiro)")
     ace.add_argument("--objeto", default=None,
                      help="só este objeto; em fila, `nome@vhost` (ex.: emails@staging)")
+    ace.add_argument("--tratado-em", default=None,
+                     help="arquivo secreto, \"já tratei\": vale para as entregas até este instante (2026-12-31T10:00:00Z)")
+    ace.add_argument("--tamanhos", type=int, nargs="+", default=None,
+                     help="arquivo secreto, \"alarme falso\": vale para respostas destes tamanhos, copiados do report.json")
     ace.add_argument("--motivo", required=True)
     ace.add_argument("--desde", default=None)
     ace.add_argument("--meses", type=int, default=6, help="prazo até a revisão (padrão: 6 meses)")

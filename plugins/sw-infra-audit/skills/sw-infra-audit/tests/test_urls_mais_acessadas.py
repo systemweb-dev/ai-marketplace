@@ -239,10 +239,11 @@ def test_janela_que_bateu_no_limite_conta_como_amostrada(loki):
     assert [j["amostrada"] for j in janelas["cobertas"]].count(True) == 1
 
 
-def test_janela_que_falhou_nao_conta_como_coberta(loki):
+def test_o_primeiro_erro_para_a_leitura_e_guarda_o_que_leu(loki):
     loki.resposta = lambda i: (500, "") if i == 2 else (200, corpo([linha()]))
     resposta = perguntar()
-    assert len(resposta["janelas"]["cobertas"]) == 23 and resposta["janelas"]["amostra"] is True
+    assert len(loki.chamadas) == 3
+    assert len(resposta["janelas"]["cobertas"]) == 2 and resposta["janelas"]["amostra"] is True
     assert resposta["janelas"]["falhas"] == ["o Loki respondeu 500"]
 
 
@@ -279,7 +280,7 @@ def test_falha_vira_sem_dados_com_motivo(loki, resposta, motivo):
 def test_fonte_morta_nao_gasta_as_24_janelas(loki):
     loki.resposta = lambda i: (None, None)
     perguntar()
-    assert len(loki.chamadas) == 2
+    assert len(loki.chamadas) == 1
 
 
 def test_resposta_grande_demais_e_dita(monkeypatch):

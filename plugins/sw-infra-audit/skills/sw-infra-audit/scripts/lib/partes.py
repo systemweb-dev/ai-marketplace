@@ -1,6 +1,6 @@
 """As partes do relatório, na ordem do menu. Cada fato é explicado em uma parte só: o Início e "O que
 fazer" resumem e apontam."""
-from lib import capa, frases, logins
+from lib import acessos, capa, frases, logins
 from lib.blocos import render_bloco
 from lib.blocos.fila import _estado as estado_da_fila
 from lib.coletores.http import DIAS_DE_ALERTA
@@ -8,7 +8,7 @@ from lib.blocos.busca import STATUS
 from lib.html_comum import _e, inteiro, medido, nao_medido, painel, percentual, plural
 from lib.pagina import selo
 from lib.limites_produto import LIMITE_DE_CONEXOES
-from lib.regras import PARTE_DA_REGRA
+from lib.regras import PARTE_DA_REGRA, REGRAS_DE_ARQUIVO
 
 COLUNAS = (("agora", "Agora"), ("semana", "Esta semana"), ("depois", "Quando der"))
 CARTOES_POR_COLUNA = 3
@@ -220,7 +220,26 @@ def _falta_verificar(d):
     if d["nos"]:
         linhas.append(f'{plural(len(d["nos"]), "máquina do cluster ficou", "máquinas do cluster ficaram")} de fora: '
                       f'{", ".join(d["nos"])}. Declare no alvos.toml, como host, a que ainda não estiver lá com outro nome.')
+    for nome, lido in d["sites"]:
+        if lido.get("junto_com"):
+            linhas.append(f'Sites de {nome}: o log é o mesmo de {lido["junto_com"]}, e não é lido de novo.')
+        elif not lido["lido"]:
+            linhas.append(f'Sites de {nome}: não deu para verificar ({lido["motivo"]}).')
+        elif acessos.em_parte(lido):
+            desde = f' só foi lido a partir de {logins.dia(lido["desde"])}' if lido["desde"] else " foi lido em parte"
+            linhas.append(f'Sites de {nome}: o log de acesso{desde}' + (f' ({"; ".join(lido["falta"])}).' if lido["falta"] else "."))
     return linhas
+
+
+def _sites_da_invasao(ctx):
+    """As contagens dos sites para a frase, ou None quando a rodada não os devia ler."""
+    sites = ctx["logins"]["sites"]
+    lidos = [lido for _, lido in sites if lido["lido"]]
+    expostos, a_conferir = ({(a.get("alvo"), a["site"]) for a in ctx["achados"] if a.get("regra") == regra} for regra in REGRAS_DE_ARQUIVO)
+    if not sites and not expostos:
+        return None
+    return {"clusters": len(sites), "lidos": len(lidos), "faltou": ctx["logins"]["faltou_sites"], "pedidos": sum(x["pedidos"] for x in lidos),
+            "piso": any(x["piso"] for x in lidos), "expostos": len(expostos), "a_conferir": len(a_conferir)}
 
 
 def _invasao(ctx):
@@ -230,16 +249,27 @@ def _invasao(ctx):
     faltou, a_confirmar = d["faltou"], d["a_confirmar"]
     com_entrada, com_senha = (len({a.get("alvo") for a in ctx["achados"] if a.get("regra") == regra})
                               for regra in ("entrada_suspeita", "senha_sob_ataque"))
+    sites = _sites_da_invasao(ctx)
     falta = "".join(f"<li>{_e(linha)}</li>" for linha in _falta_verificar(d))
+    numero, legenda = "—", "não verificado"
+    if lidos:
+        numero = inteiro(tentativas)
+        legenda = ("tentativa" if tentativas == 1 else "tentativas") + (" no que foi lido" if faltou else " em 7 dias")
+    elif sites and sites["lidos"]:
+        numero = inteiro(sites["pedidos"]) + ("+" if sites["piso"] else "")
+        legenda = ("pedido" if sites["pedidos"] == 1 else "pedidos") + (" no que foi lido" if sites["faltou"] else " em 7 dias")
+    ressalva = "Quem entra com senha ou chave roubada, sem errar antes, não aparece aqui."
+    if sites:
+        ressalva += " Login nos sites não é verificado, e um período sem log no meio dos 7 dias não é percebido."
     return _parte("invasao", "Estão tentando entrar?",
-                  frases.invasao(com_entrada, com_senha, tentativas, len(lidos), faltou, a_confirmar),
-                  frases.estado(_urgencias(ctx, "invasao"), fora=bool(com_entrada), alerta=bool(com_senha),
-                                medida=not faltou and not a_confirmar),
+                  frases.invasao(com_entrada, com_senha, tentativas, len(lidos), faltou, a_confirmar, sites),
+                  frases.estado(_urgencias(ctx, "invasao"), fora=bool(com_entrada or sites and sites["expostos"]),
+                                alerta=bool(com_senha or sites and sites["a_conferir"]),
+                                medida=not faltou and not a_confirmar and not d["faltou_sites"]),
                   [*ctx["problemas"]["invasao"],
                    f'<div class="rl-cx" data-divide><h3>O que faltou verificar</h3><ul class="bl-baixos">{falta}</ul></div>' if falta else ""],
-                  "Quem entra com senha ou chave roubada, sem errar antes, não aparece aqui.", "registro do SSH de cada servidor",
-                  ("Quem tentou entrar nos servidores", inteiro(tentativas) if lidos else "—",
-                   ("tentativa" if tentativas == 1 else "tentativas") + (" no que foi lido" if faltou else " em 7 dias") if lidos else "não verificado", ""))
+                  ressalva, "registro do SSH de cada servidor" + (" e log de acesso dos sites" if sites else ""),
+                  ("Quem tentou entrar nos servidores" if lidos or not sites else "Arquivos secretos nos sites", numero, legenda, ""))
 
 
 def _seguranca(ctx):

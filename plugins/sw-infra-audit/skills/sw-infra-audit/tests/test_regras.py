@@ -2,7 +2,7 @@
 import json
 
 import collect
-from lib import capacidade, limites_produto, logins, perguntas, rules
+from lib import acessos, capacidade, limites_produto, logins, perguntas, rules
 from lib.coletores import host as coletor_host
 from lib.coletores import http as coletor_http
 from lib.regras import REGRAS, esperada, exigem_remediacao, severidade
@@ -31,7 +31,7 @@ def test_o_registro_nao_guarda_regra_que_ninguem_produz():
     produzidas = (rules.REGRAS_PRODUZIDAS | coletor_http.REGRAS_PRODUZIDAS
                   | perguntas.REGRAS_PRODUZIDAS | capacidade.REGRAS_PRODUZIDAS
                   | coletor_host.REGRAS_PRODUZIDAS | limites_produto.REGRAS_PRODUZIDAS
-                  | logins.REGRAS_PRODUZIDAS)
+                  | logins.REGRAS_PRODUZIDAS | acessos.REGRAS_PRODUZIDAS)
     assert set(REGRAS) == produzidas, sorted(set(REGRAS) ^ produzidas)
 
 

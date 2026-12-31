@@ -21,6 +21,8 @@ valores sensíveis (basicauth/token/cred em URL) redigidos.
 
 Do Loki declarado no alvo docker, por 24 janelas de 1 hora: host, caminho agregado, status e duração, sempre por `line_format`. Vão ao `report.json` só o top 50 por site, com acessos, % de 5xx e p95, e as janelas cobertas; a linha bruta nunca é gravada.
 
+Dos últimos 7 dias, um dia por vez, os pedidos de arquivo secreto (`references/arquivos-secretos.toml`): horário, site, caminho, método, status, tamanho, endereço da conexão e o informado pelo Cloudflare. Vão ao `report.json` a contagem, em `fatos.acessos`, e os achados `arquivo_exposto` e `arquivo_a_conferir`, com o tipo do arquivo, o site, um endereço, tamanhos e horários. Nunca: o caminho pedido, que é texto do atacante.
+
 ## Alvo `host` (SSH)
 
 Lido com os comandos de `references/host/linux.toml`: usuário (`id -un`), kernel, sistema, disco

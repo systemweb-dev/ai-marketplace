@@ -24,7 +24,6 @@ NAO_RESPONDEU = "o Loki não respondeu (endereço, porta ou rede)"
 FORMATO = "a resposta do Loki veio em formato inesperado"
 SEM_LOGS_URL = ("o alvo não declara `logs_url` — aponte no alvos.toml o Loki que recebe o log de "
                 "acesso do proxy")
-QUEDAS_SEGUIDAS = 2
 
 
 def horas_da_janela(janela):
@@ -43,6 +42,13 @@ def base_de(url, rota):
     partes = urlsplit(str(url))
     caminho = partes.path.split(rota.split("/api/")[0] + "/")[0].rstrip("/")
     return urlunsplit((partes.scheme, partes.netloc, caminho, "", ""))
+
+
+def do_loki(contexto):
+    """(raiz, o que a rodada sabe deste Loki). É um só para todos os alvos que apontam para ele: `trancado` guarda o
+    motivo do primeiro erro, e depois dele ninguém mais pergunta nada até o fim da rodada."""
+    raiz = base_de(contexto["logs_url"], catalogo_logs.familias()[0]["rota"])
+    return raiz, contexto.setdefault("logs_da_rodada", {}).setdefault(raiz, {"trancado": None, "mede": None, "lido_em": None})
 
 
 def consulta_de(familia):
@@ -101,7 +107,7 @@ def _ler_janelas(raiz, consulta, fim, contexto):
     pedido = contexto.get("http_timeout", contexto["timeout"])
     permitidos = [http_get.destino(raiz)]
     cobertas, linhas, falhas = [], [], set()
-    quedas = 0
+    loki = do_loki(contexto)[1]
     for indice in range(horas_da_janela(contexto.get("janela"))):
         if prazo is not None and prazo.esgotado():
             falhas.add(prazo.motivo())
@@ -110,12 +116,12 @@ def _ler_janelas(raiz, consulta, fim, contexto):
         timeout = pedido if prazo is None else prazo.timeout(pedido)
         textos, motivo = _ler_janela(_url(raiz, consulta, desde, ate), permitidos, timeout)
         if textos is None:
+            if motivo == NAO_RESPONDEU and timeout < int(pedido) and prazo.restante() < 1:
+                motivo = prazo.motivo()        # quem cortou foi o nosso prazo, e não o Loki
+            else:
+                loki["trancado"] = motivo      # insistir num Loki com problema é o que o derruba
             falhas.add(motivo)
-            quedas = quedas + 1 if motivo == NAO_RESPONDEU else 0
-            if quedas >= QUEDAS_SEGUIDAS:
-                break
-            continue
-        quedas = 0
+            break
         linhas += textos
         cobertas.append({"inicio": _iso(desde), "fim": _iso(ate), "linhas": len(textos),
                          "amostrada": len(textos) >= LIMITE})
@@ -126,6 +132,8 @@ def _coletar(base, familia, contexto):
     fim = momento(contexto.get("at"))
     if fim is None:
         return _sem_dados("a rodada não tem um instante válido para ancorar as janelas")
+    if motivo := do_loki(contexto)[1]["trancado"]:
+        return _sem_dados(motivo)
     cobertas, linhas, falhas = _ler_janelas(f"{base}{familia['rota']}", consulta_de(familia), fim, contexto)
     if not cobertas:
         return _sem_dados(falhas[0] if falhas else "nenhuma janela foi lida")

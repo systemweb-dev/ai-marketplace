@@ -23,7 +23,7 @@ RELATORIO_PERMITE = ("pasta", "formato", "ignorar_em", "ip_completo")
 INSIGHTS_PERMITE = ("janela", "limite_de_lista", "top")
 # o aceite é o único bloco do arquivo que APAGA achado: um erro de digitação aqui
 # (`compomente`) viraria aceite do alvo inteiro, silenciosamente mais amplo que o pedido
-ACEITE_PERMITE = ("alvo", "componente", "regra", "objeto", "motivo", "desde", "revisar_em")
+ACEITE_PERMITE = ("alvo", "componente", "regra", "objeto", "motivo", "desde", "revisar_em", "tratado_em", "tamanhos")
 # defesa em profundidade: nenhum nome de conexão, em qualquer profundidade
 CHAVES_DE_CONEXAO = ("tipo", "host", "porta", "usuario", "senha", "senha_env", "metricas_url",
                      "context", "url", "password", "token")

@@ -12,6 +12,7 @@ from datetime import date
 from pathlib import Path
 
 from lib import alvos as alvos_mod
+from lib import leitura_acessos
 from lib import report as report_mod
 from lib.adaptadores.logql import horas_da_janela
 from lib.falhas import FalhaDeColeta
@@ -53,10 +54,10 @@ def agravar_saude(registro):
     Roda no `main`, DEPOIS dos aceites. Rodando antes, o aceite tirava o achado e o alvo
     continuava vermelho — sem nenhum achado no relatório para explicar por quê.
     """
-    from lib.regras import REGRAS
+    from lib.regras import REGRAS, REGRAS_DE_INVASAO
 
     # vale até para servidor que não respondeu: a invasão em aberto continua em aberto
-    if any(isinstance(a, dict) and a.get("regra") == "entrada_suspeita" for a in registro.get("achados") or []):
+    if any(isinstance(a, dict) and a.get("regra") in REGRAS_DE_INVASAO for a in registro.get("achados") or []):
         registro["saude"] = "🔴"
         return registro
     atual = registro.get("saude")
@@ -486,7 +487,8 @@ def coletar_alvo(alvo, coletor, contexto, adaptadores=()):
     # vaza para o próximo alvo — dois alvos podem apontar para o mesmo endereço com credenciais
     # diferentes.
     contexto = dict(contexto, alvo=alvo["nome"], docker_context=alvo.get("context"), cache={},
-                    logs_url=alvo.get("logs_url"))
+                    logs_url=alvo.get("logs_url"), logs_memoria_mb=alvo.get("logs_memoria_mb"),
+                    logs_da_rodada=contexto.get("logs_da_rodada", {}))
     if alvo["tipo"] == "ferramenta":
         return registro             # quem lê é a IA, depois, pelo explorar.py: aqui não há rede nem lacuna
     if coletor is None:
@@ -533,6 +535,8 @@ def coletar_alvo(alvo, coletor, contexto, adaptadores=()):
     for componente in registro["componentes"]:
         responder(componente, contexto, adaptadores, prazo)
     registro["tendencias"] = tendencias_do_alvo(registro, alvo, contexto, prazo)
+    if alvo.get("logs_url"):
+        leitura_acessos.conferir_memoria(contexto)
     prazo_ultimo = Prazo(contexto.get("orcamento_urls", 120))
     for componente in registro["componentes"]:
         responder(componente, contexto, adaptadores, prazo_ultimo, por_ultimo=True)
@@ -540,6 +544,10 @@ def coletar_alvo(alvo, coletor, contexto, adaptadores=()):
         registro["nao_coletado"].append(report_mod.na(
             "URLs mais acessadas: a `logs_url` está declarada, mas nenhum componente tem o papel "
             "`entrada` — declare `papel = \"entrada\"` no proxy"))
+    if alvo["tipo"] == "docker":
+        # depois das URLs: é a leitura que mais enche a memória do Loki, e a que sabe parar por ela
+        registro["fatos"]["acessos"], expostos = leitura_acessos.ler(alvo["nome"], contexto)
+        registro["achados"].extend(expostos)
     from lib import capacidade, limites_produto
     for componente in registro["componentes"]:
         componente["achados"].extend(capacidade.achados(componente))
@@ -576,7 +584,7 @@ def main(argv=None, coletores=None, adaptadores=None) -> int:
     ap.add_argument("--projeto", default=None)
     args = ap.parse_args(argv)
 
-    from lib import logins
+    from lib import acessos, logins
     from lib.adaptadores.promql import momento
 
     # O carimbo vira a data que decide aceite vencido e o `time=` de toda consulta. Sem instante
@@ -640,7 +648,8 @@ def main(argv=None, coletores=None, adaptadores=None) -> int:
                 "http_timeout": limite("limites.http_timeout", 8),
                 # a janela dos insights é ancorada no --at pelo adaptador; aqui só o tamanho
                 "janela": limite("insights.janela", "24h"),
-                "at": args.at}
+                "at": args.at,
+                "logs_da_rodada": {}}      # um por endereço, e não por alvo: o erro num tranca para todos
 
     if args.janela_horas is not None:
         contexto["janela"] = f"{args.janela_horas}h"
@@ -655,7 +664,8 @@ def main(argv=None, coletores=None, adaptadores=None) -> int:
 
     relatorio = report_mod.novo(generated_at=args.at)
     relatorio["opcoes"] = {"janela": contexto["janela"], "orcamento": contexto["orcamento"],
-                           "orcamento_urls": contexto["orcamento_urls"], "top": top, "dias_de_logins": logins.DIAS}
+                           "orcamento_urls": contexto["orcamento_urls"], "top": top, "dias_de_logins": logins.DIAS,
+                           "dias_de_acessos": acessos.DIAS}
     for alvo in escolhidos:
         if alvo["nome"] not in confirmados:
             registro = report_mod.novo_alvo(alvo["nome"], alvo["tipo"], onde_de(alvo))

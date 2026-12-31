@@ -55,17 +55,19 @@ A única chamada de rede da skill que leva credencial. Tudo passa por
 
 ## Egresso de logs (`logql`)
 
-Anônimo, pelo mesmo `lib/http_get.py`, para as URLs mais acessadas.
+Anônimo, pelo mesmo `lib/http_get.py`, para as URLs mais acessadas e os pedidos de arquivo secreto.
 
 | O que | Como |
 |---|---|
 | Método | `GET`, sempre |
 | Destino | só `(host, porta)` da `logs_url` do alvo docker, declarada e confirmada na rodada |
-| Caminho | só `/loki/api/v1/query_range`; o carregador (`lib/catalogo_logs.py`) recusa qualquer outra rota |
-| Consulta | só a de `references/logs/<familia>.toml`, em forma fixa terminada em `line_format`; nada vem do `alvos.toml` |
-| Parâmetros | `query`, `start`, `end`, `limit=5000` e `direction=backward` |
+| Caminho | só `/loki/api/v1/query_range`; o carregador (`lib/catalogo_logs.py`) recusa qualquer outra rota. E `/metrics`, só para a memória em uso |
+| Consulta | a de `references/logs/<familia>.toml` e as fixas de `lib/leitura_acessos.py`, sempre terminadas em `line_format`; nada vem do `alvos.toml`. A única parte variável é o nome do site na página inicial, que só entra com forma de domínio |
+| Parâmetros | `query`, `start`, `end`, `limit` (5000 nas URLs, até 1000 nos arquivos secretos) e `direction` |
+| Primeiro erro, ou memória acima de 70% do limite | encerra a leitura e tranca aquele Loki até o fim da rodada |
+| Quantidade | até 24 consultas para as URLs e até 20 para os arquivos secretos, uma por vez |
 | Redirect | não é seguido |
-| Resposta acima de 32 MB por janela | recusada com o motivo dito, nunca cortada em silêncio |
+| Resposta acima de 32 MB por janela (8 MB nos arquivos secretos) | recusada com o motivo dito, nunca cortada em silêncio |
 | Linha bruta | nunca lida, gravada ou impressa; `Cookie` e `Authorization` não saem da consulta |
 
 ## Egresso das ferramentas citadas (`explorar.py`)

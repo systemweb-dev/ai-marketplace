@@ -156,6 +156,19 @@ def test_o_inicio_com_todos_os_quadros_cabe_numa_folha(tmp_path):
     assert all(f"rl-t-{parte}" in primeira for parte in ("fazer", "sistemas", "invasao", "seguranca", "registro"))
 
 
+def test_o_inicio_so_com_sites_lidos_cabe_numa_folha(tmp_path):
+    """Rodada só de cluster, com as medidas: a mais alta. O quadro da Invasão fala dos sites, e não pode passar de duas linhas."""
+    r = relatorio_grande()
+    r["opcoes"] = {"dias_de_logins": 7, "dias_de_acessos": 7}
+    r["alvos"][0]["tendencias"] = {m: [40.0, 60.0, 50.0] for m in ("erros", "resposta", "cpu", "memoria", "disco")}
+    r["alvos"][0]["fatos"]["acessos"] = {"lido": True, "pedidos": 481, "piso": False, "desde": "2026-12-31T05:58:18Z", "falta": []}
+
+    dom, _ = medir(r, tmp_path)
+
+    primeira = dom.split('id="folhas"')[1].split('class="pt-n"')[0]
+    assert "rl-t-invasao" in primeira and "rl-t-registro" in primeira
+
+
 def test_o_topo_do_inicio_sem_nota_nao_espreme_o_texto_ao_lado(tmp_path):
     achado = {"regra": "entrada_suspeita", "severidade": "critical", "alvo": "banco-01", "objeto": "x", "quem": "x", "aconteceu": "x"}
     alvo = {**report_mod.novo_alvo("banco-01", "host", "ssh: x"), "fatos": {"usuario": "root"}, "achados": [achado]}

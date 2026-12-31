@@ -57,13 +57,21 @@ REGRAS = {
     # --- quem tentou entrar por SSH (lib/logins.py)
     "entrada_suspeita":         {"severidade_padrao": "critical", "origem": "logins", "esperada": False},
     "senha_sob_ataque":         {"severidade_padrao": "medium",  "origem": "logins", "esperada": False},
+    # --- site que entregou arquivo secreto (lib/acessos.py)
+    "arquivo_exposto":          {"severidade_padrao": "critical", "origem": "acessos", "esperada": False},
+    "arquivo_a_conferir":       {"severidade_padrao": "low",     "origem": "acessos", "esperada": False},
 }
+
+# Fica aberta até o dono responder, limita a nota a 59 e deixa o alvo vermelho.
+REGRAS_DE_INVASAO = ("entrada_suspeita", "arquivo_exposto")
+# Para o aceite, as duas são o mesmo caso: a evidência pode ficar mais forte de uma rodada para a outra.
+REGRAS_DE_ARQUIVO = ("arquivo_exposto", "arquivo_a_conferir")
 
 
 # Em que parte do relatório o problema é explicado. Lista fechada, sem padrão: regra nova sem parte
 # quebra o teste, em vez de cair calada num assunto qualquer.
 PARTE_DA_REGRA = {regra: parte for parte, regras in {
-    "invasao": ("entrada_suspeita", "senha_sob_ataque"),
+    "invasao": ("entrada_suspeita", "senha_sob_ataque", *REGRAS_DE_ARQUIVO),
     "seguranca": ("SEC_PRIVILEGED", "SEC_DOCKER_SOCK", "SEC_DOCKER_SOCK_EXPECTED", "SEC_PORT_EXPOSED",
                   "SEC_IMAGE_UNPINNED", "SEC_USER_ROOT", "SEC_BIND_ALL_INTERFACES"),
     "dados": ("fila_sem_consumidor", "backup_atrasado", "conexoes_no_limite"),

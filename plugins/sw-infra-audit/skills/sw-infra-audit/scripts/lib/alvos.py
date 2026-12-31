@@ -21,7 +21,7 @@ OBRIGATORIOS = {
     "ferramenta": ("url", "olhar"),
 }
 OPCIONAIS = {
-    "docker": ("metricas_url", "logs_url", "rotulos"),
+    "docker": ("metricas_url", "logs_url", "logs_memoria_mb", "rotulos"),
     "http": (),
     "host": ("porta", "metricas_url", "acesso_restrito"),
     "ferramenta": ("chave_env", "chave_modo", "chave_cabecalho", "usuario", "max_leituras"),
@@ -259,6 +259,8 @@ def ler(caminho):
         for campo in ("url", "metricas_url", "logs_url"):
             if bruto.get(campo):
                 _checar_url(nome, campo, bruto[campo])
+        if "logs_memoria_mb" in bruto and not (type(bruto["logs_memoria_mb"]) is int and bruto["logs_memoria_mb"] > 0):
+            raise AlvoInvalido(f"{nome}: `logs_memoria_mb` é o limite de memória do Loki em MB, um número inteiro como 2048")
         if tipo == "host":
             _checar_host(caminho, nome, bruto)
         if tipo == "ferramenta":

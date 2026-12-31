@@ -5,7 +5,10 @@ mudar de tamanho. E aceite que não casa com nada é reportado — a justificati
 com o problema que ela explicava.
 """
 
-from datetime import date
+from datetime import date, datetime, timezone
+
+from lib.acessos import SEM_SITE, perto
+from lib.regras import REGRAS_DE_ARQUIVO
 
 PRECEDENCIA = {"infra": 0, "projeto": 1}     # o mais específico vence
 
@@ -19,7 +22,47 @@ def _data(valor, onde):
         raise ValueError(f"{onde}: data precisa ser AAAA-MM-DD, veio {valor!r}") from erro
 
 
-def _casa(achado, aceite):
+def conferir_arquivo(aceite):
+    """O aceite de arquivo secreto diz até quando, ou para quais tamanhos, ele vale: sem isso calaria outro vazamento."""
+    onde = f"aceite de {aceite['regra']} em {aceite['alvo']}"
+    if not aceite.get("objeto"):
+        raise ValueError(f"{onde} sem objeto: ele calaria qualquer vazamento futuro")
+    if ("tratado_em" in aceite) == ("tamanhos" in aceite):
+        raise ValueError(f"{onde}: precisa de `tratado_em` (já tratei) ou de `tamanhos` (alarme falso), um só")
+    if "tratado_em" in aceite:
+        texto, formato = str(aceite["tratado_em"]), "%Y-%m-%dT%H:%M:%SZ"
+        try:
+            # a comparação com as entregas é de texto: `T8:00` passaria de `T09:00`
+            certo = datetime.strptime(texto, formato).strftime(formato) == texto
+        except ValueError:
+            certo = False
+        if not certo:
+            raise ValueError(f"{onde}: `tratado_em` precisa ser como 2026-12-31T10:00:00Z")
+        if texto > datetime.now(timezone.utc).strftime(formato):
+            raise ValueError(f"{onde}: `tratado_em` está no futuro, e calaria um vazamento que ainda não aconteceu")
+    elif not (isinstance(aceite["tamanhos"], list) and aceite["tamanhos"] and all(type(t) is int for t in aceite["tamanhos"])):
+        raise ValueError(f"{onde}: `tamanhos` precisa ser uma lista de números")
+    elif aceite["objeto"].startswith(SEM_SITE):
+        raise ValueError(f"{onde}: sem saber o site, `tamanhos` calaria outros sites; use `tratado_em`")
+
+
+def _mesmo_arquivo(achado, aceite):
+    return (achado.get("regra") in REGRAS_DE_ARQUIVO and aceite.get("regra") in REGRAS_DE_ARQUIVO
+            and (aceite.get("alvo"), aceite.get("objeto")) == (achado.get("alvo"), achado.get("objeto")))
+
+
+def _cobre(aceite, entrega, variavel):
+    if "tratado_em" in aceite:
+        return entrega["ultima"] <= aceite["tratado_em"]
+    return not variavel and entrega["tamanho"] is not None and any(perto(entrega["tamanho"], t) for t in aceite["tamanhos"])
+
+
+def _casa(achado, aceite, todos):
+    if aceite.get("regra") in REGRAS_DE_ARQUIVO:
+        # "já tratei" e "alarme falso" se somam, e juntos têm de cobrir TODAS as respostas: a que sobra é outro vazamento
+        do_caso = [a for a in todos if _mesmo_arquivo(achado, a)]
+        return _mesmo_arquivo(achado, aceite) and all(
+            any(_cobre(a, entrega, achado["variavel"]) for a in do_caso) for entrega in achado["entregas"])
     if aceite.get("alvo") != achado.get("alvo") or aceite.get("regra") != achado.get("regra"):
         return False
     # componente ausente no aceite = vale para o alvo inteiro (era assim antes dos componentes)
@@ -30,12 +73,12 @@ def _casa(achado, aceite):
     return alvo_objeto in (None, achado.get("objeto"))
 
 
-def _filtrar(achados, aceite, vencido, casou):
+def _filtrar(achados, aceite, vencido, casou, todos):
     """Tira os achados aceitos da lista. Vencido continua, marcado: o risco volta a contar
     quando a justificativa expira."""
     restantes = []
     for achado in achados:
-        if not _casa(achado, aceite):
+        if not _casa(achado, aceite, todos):
             restantes.append(achado)
             continue
         casou.append(True)
@@ -63,8 +106,11 @@ def aplicar(alvos, aceites, hoje):
             raise ValueError(f"aceite sem alvo ou regra: {aceite}")
         if aceite["regra"] == "entrada_suspeita" and not aceite.get("objeto"):
             raise ValueError(f"aceite de entrada_suspeita em {aceite['alvo']} sem objeto: ele calaria qualquer invasão futura")
+        if aceite["regra"] in REGRAS_DE_ARQUIVO:
+            conferir_arquivo(aceite)
+        # "já tratei" e "alarme falso" do mesmo caso convivem: um não substitui o outro
         chave = (aceite.get("alvo"), aceite.get("componente"), aceite.get("regra"),
-                 aceite.get("objeto"))
+                 aceite.get("objeto"), aceite.get("tratado_em"), str(aceite.get("tamanhos")))
         atual = escolhidos.get(chave)
         if atual is None or PRECEDENCIA.get(aceite.get("origem"), 0) > \
                 PRECEDENCIA.get(atual.get("origem"), 0):
@@ -84,11 +130,12 @@ def aplicar(alvos, aceites, hoje):
         vencido = _vencido(aceite, hoje)
         casou = []
         for alvo in alvos:
-            alvo["achados"] = _filtrar(alvo.get("achados", []), aceite, vencido, casou)
+            alvo["achados"] = _filtrar(alvo.get("achados", []), aceite, vencido, casou, escolhidos.values())
             for componente in alvo.get("componentes", []):
                 componente["achados"] = _filtrar(componente.get("achados", []), aceite,
-                                                 vencido, casou)
+                                                 vencido, casou, escolhidos.values())
         saida.append({**aceite, "vencido": vencido,
                       # "era eu" vale para sempre: a entrada sai da janela, e a decisão continua certa
-                      "obsoleto": not casou and aceite["alvo"] in coletados and aceite["regra"] != "entrada_suspeita"})
+                      "obsoleto": not casou and aceite["alvo"] in coletados
+                                  and aceite["regra"] not in ("entrada_suspeita", *REGRAS_DE_ARQUIVO)})
     return sorted(saida, key=lambda a: (a.get("alvo") or "", a.get("regra") or ""))

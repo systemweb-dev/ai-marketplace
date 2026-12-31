@@ -10,7 +10,7 @@ O_QUE_E = {
     "sites": "Os endereços que as pessoas acessam e o que aconteceu com cada acesso.",
     "dados": "Onde as tarefas esperam e onde os dados ficam guardados.",
     "cair": "O que para de funcionar se uma peça cair.",
-    "invasao": "Quem tentou entrar nos servidores por SSH nos últimos 7 dias, e o que fazer.",
+    "invasao": "Quem tentou entrar nos servidores ou pegar arquivo secreto nos sites nos últimos 7 dias, e o que fazer.",
     "seguranca": "Configurações que facilitam uma invasão ou aumentam o estrago dela.",
     "ferramentas": "O que foi visto nas ferramentas que você citou. Não entra na nota.",
     "registro": "Os riscos que você aceitou e o que a auditoria não conseguiu ver.",

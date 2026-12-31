@@ -186,7 +186,7 @@ responde o que souber e carimba a **fonte**.
 | `promql` | o Prometheus declarado em `metricas_url`, só leitura (`/api/v1/query` e `/api/v1/query_range`) | funciona |
 | `admin_http` | API de administração do componente — hoje, filas de broker AMQP | funciona |
 | `exec_leitura` | comando fixo de `references/execs/<familia>.toml` dentro do container, sem senha e só no nó do context; última fonte | funciona |
-| `logql` | o Loki declarado em `logs_url`, só `GET` em `/loki/api/v1/query_range`, com a consulta fixa de `references/logs/<familia>.toml`; responde às URLs mais acessadas | funciona |
+| `logql` | o Loki declarado em `logs_url`, só `GET` em `/loki/api/v1/query_range`, com a consulta fixa de `references/logs/<familia>.toml`; responde às URLs mais acessadas. A leitura de arquivo secreto nos sites usa o mesmo Loki, com consultas fixas no código e `GET /metrics` para a memória dele | funciona |
 | `sql` | Postgres/MySQL por cliente de linha de comando | próximo ciclo |
 
 O conhecimento de cada família de exporter vive em `references/metricas/<familia>.toml` —
@@ -323,13 +323,15 @@ nome = "producao"
 tipo = "docker"
 context = "producao"
 logs_url = "http://loki.interno:3100"
+logs_memoria_mb = 512      # opcional: o limite de memória do Loki; a leitura para em 70% dele
 ```
 
 - **Fonte:** 24 janelas de 1 hora ancoradas no `--at`, com `limit=5000` e `direction=backward`. A
   pergunta `entrada.urls_mais_acessadas` roda por último, com orçamento próprio
   (`limites.orcamento_urls`, 120 s), separado do orçamento do alvo; sem
   `logs_url` ela sai da conta da cobertura, e o bloco diz "não medido" com a instrução. Fonte declarada
-  que falha vira `sem dados` com motivo, sem derrubar a coleta.
+  que falha vira `sem dados` com motivo, sem derrubar a coleta. O primeiro erro encerra a leitura e tranca aquele Loki
+  até o fim da rodada: insistir é o que derruba um Loki pequeno.
 - **Amostra:** janela que bate no limite conta como amostrada, e janela não lida fica fora de
   `janelas.cobertas`. Quando não cobriu tudo, o relatório diz "amostra": os números valem como
   ordem de grandeza, não como contagem total.
@@ -507,8 +509,9 @@ a partir dos dados), a situação e "O que é". Cada fato é explicado em uma pa
    "nenhum"; sem medida de acessos ou com a consulta de erros falhando, "sem dado".
 6. **Filas e bancos:** filas, bancos, cache e busca, com os problemas deles.
 7. **Se cair:** os pontos únicos de falha.
-8. **Invasão:** quem tentou entrar nos servidores por SSH em 7 dias. Só vira problema a possível invasão e o
-   servidor atacado que aceita senha; o resto é uma frase. Servidor sem a prova da leitura aparece como não verificado.
+8. **Invasão:** quem tentou entrar nos servidores por SSH e quem pediu arquivo secreto aos sites (`.env`, `.git`, chave,
+   cópia de banco), em 7 dias. Só vira problema a possível invasão, o servidor atacado que aceita senha e o site que
+   respondeu com sucesso; o resto é uma frase. Servidor ou site sem a prova da leitura aparece como não verificado.
 9. **Segurança:** todas as regras `SEC_*`.
 10. **Ferramentas:** o que você viu em cada ferramenta citada, a leitura que sustenta e o que ajustar.
 11. **Registro:** riscos aceitos, com vencidos em destaque, o que falta declarar e as partes que não se aplicam.
@@ -569,6 +572,13 @@ inclusive as que ficarem órfãs no futuro. Para uma fila, use `--componente` e
   gravar, avise que o endereço ficará escrito no `config.toml`, que pode ir para o git. Apagar as pastas das
   rodadas antigas apaga também a pendência: diga isso se o dono pedir para limpá-las. O mesmo vale
   para trocar o nome do servidor no `alvos.toml`, e apagar o aceite depois não traz a pendência de volta.
+- **Site que entregou arquivo secreto (`arquivo_exposto`)** também fica aberto até o dono responder, e
+  `arquivo_a_conferir` some quando sai dos 7 dias. A skill nunca abre o site: peça ao dono para abrir o endereço numa
+  janela anônima e pergunte via `AskUserQuestion` o que apareceu. Grave com `--objeto` e **um** destes, copiados do
+  `report.json`: "já tratei" é `--tratado-em` com data e hora (uma entrega depois disso reabre o caso), e "alarme
+  falso" é `--tamanhos` com os tamanhos de `entregas` (outro tamanho reabre; tamanho `null` é pedaço ou log sem
+  tamanho, e só "já tratei" o cobre). Antes do "já tratei", confirme que as
+  senhas e chaves do arquivo foram trocadas: bloquear o endereço não desfaz a cópia.
 
 ## Modo configurar
 
@@ -598,7 +608,7 @@ imagem sem digest. Por alvo: 🔴 algo fora do ar · 🟡 rodando com risco conh
 medidos, sem média entre alvos: **70%** serviços online, **20%** estabilidade (serviços com mais de uma
 réplica) e **10%** boas práticas (média de segurança e higiene).
 
-- **Tetos:** até **59** com serviço ou nó fora do ar, ou possível invasão em aberto; até **79** com problema alto, crítico ou serviço
+- **Tetos:** até **59** com serviço ou nó fora do ar, possível invasão ou arquivo secreto entregue em aberto; até **79** com problema alto, crítico ou serviço
   parcial. Alerta não tem teto. Valem depois dos aceites: vencido volta a contar, e aceite em `OPS_NODE_DOWN`
   não tira o teto.
 - **Faixas:** **80 ou mais** Bom · **60 a 79** Atenção · **abaixo de 60** Crítico. O veredito é fixo por faixa.
@@ -698,6 +708,10 @@ achado: a skill não tem como medir estado interno de um agente.
 - **URLs mais acessadas** só existem com `logs_url`, e erros e lentidão olham só o top 50 por site:
   uma URL pouco acessada com muito erro pode ficar de fora. Slug longo, com 24 caracteres ou mais, vira
   `:token` junto com os tokens, porque a skill prefere perder a rota a gravar um segredo.
+- **Arquivo secreto nos sites** só é julgado pelo log do Traefik no Loki: tamanho e status, nunca o conteúdo. Sobra um
+  grupo "confira". Só os tipos de `references/arquivos-secretos.toml` são vistos, e login nos sites não é verificado.
+  A leitura para antes dos 7 dias quando a memória do Loki passa de 70% do limite dele. Sem `logs_memoria_mb` no alvo, o
+  limite suposto é 512 MB: declare o real se for menor ou maior.
 - **`metricas_url` é a API de um Prometheus**, não um `/metrics` cru. As perguntas são
   consultas PromQL com janela (`increase(...[24h])`), e um raspão instantâneo de exporter não
   tem onde avaliá-las. Endereço que não responde a `/api/v1/query` vira uma nota no alvo

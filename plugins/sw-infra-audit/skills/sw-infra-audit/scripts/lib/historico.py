@@ -4,6 +4,9 @@ em alvos diferentes viram o mesmo achado, e o histórico mente.
 import json
 from pathlib import Path
 
+from lib import acessos
+from lib.regras import REGRAS_DE_INVASAO
+
 # o v2 não tinha componentes; comparar com ele vale, desde que o relatório diga a ressalva.
 # Recusar em silêncio faria a seção "desde a auditoria anterior" mentir por omissão.
 ESQUEMAS_COMPARAVEIS = (2, 3)
@@ -43,22 +46,32 @@ def _logins(alvo):
     return (alvo.get("fatos") or {}).get("logins") or {}
 
 
+def _lido(alvo):
+    fatos = alvo.get("fatos") or {}
+    return any((fatos.get(leitura) or {}).get("lido") for leitura in ("logins", "acessos"))
+
+
 def trazer_entradas_abertas(pasta_atual, alvos):
     """Possível invasão fica aberta até o dono resolver, mesmo que o registro já não a mostre.
 
-    Vale a rodada mais nova em que o servidor foi lido ou em que havia uma em aberto: a que não o leu nem
+    Vale a rodada mais nova em que o alvo foi lido ou em que havia uma em aberto: a que não o leu nem
     trouxe nada não prova que acabou. A própria pasta conta: refazer a rodada nela apagaria o que ela achou.
     """
-    faltam = {a["nome"]: a for a in alvos if a.get("tipo") == "host"}
+    faltam = {a["nome"]: a for a in alvos if a.get("tipo") in ("host", "docker")}
     for _, relatorio in _anteriores(pasta_atual, com_a_atual=True) if faltam else ():
         for antigo in relatorio.get("alvos", []):
             alvo = faltam.get(antigo.get("nome"))
-            abertas = [f for f in antigo.get("achados") or [] if f.get("regra") == "entrada_suspeita"]
-            if alvo is None or not (abertas or _logins(antigo).get("lido")):
+            abertas = [f for f in antigo.get("achados") or [] if f.get("regra") in REGRAS_DE_INVASAO]
+            if alvo is None or not (abertas or _lido(antigo)):
                 continue
             del faltam[antigo["nome"]]
-            ja_vistas = {f.get("objeto") for f in alvo["achados"]}
-            alvo["achados"].extend(f for f in abertas if f.get("objeto") not in ja_vistas)
+            ja_vistas = {f.get("objeto"): f for f in alvo["achados"]}
+            for aberta in abertas:
+                nova = ja_vistas.get(aberta.get("objeto"))
+                if nova is None:
+                    alvo["achados"].append(aberta)
+                elif aberta["regra"] == "arquivo_exposto":
+                    acessos.juntar(nova, aberta)
         if not faltam:
             return
 
@@ -91,7 +104,9 @@ def comparar(anterior, atual, nome_anterior):
     # sem saber se o servidor ainda aceita senha, não dá para dizer que ele a fechou
     lidos = {a.get("nome") for a in atual.get("alvos", [])
              if _logins(a).get("lido") and _logins(a).get("aceita_senha") != "nao_sei"}
-    resolvidos = {c for c in antes - agora if c[2] != "senha_sob_ataque" or c[0] in lidos}
+    # e a dúvida que saiu dos 7 dias não foi resolvida por ninguém
+    resolvidos = {c for c in antes - agora
+                  if c[2] != "arquivo_a_conferir" and (c[2] != "senha_sob_ataque" or c[0] in lidos)}
     saida = {"vs": nome_anterior,
              "resolvidos": _formatar(resolvidos),
              "novos": _formatar(agora - antes),

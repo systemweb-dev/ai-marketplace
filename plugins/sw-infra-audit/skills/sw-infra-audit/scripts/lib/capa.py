@@ -149,6 +149,7 @@ def _causas_do_teto(nota, nomes):
             limites.get("fora") and plural(limites["fora"], "serviço fora do ar", "serviços fora do ar")
             + _citados(nomes["fora"]),
             limites.get("invasoes") and plural(limites["invasoes"], "possível invasão em aberto", "possíveis invasões em aberto"),
+            limites.get("arquivos") and plural(limites["arquivos"], "arquivo secreto entregue por site", "arquivos secretos entregues por sites"),
             limites.get("nos_fora") and plural(limites["nos_fora"], "nó fora do ar", "nós fora do ar")) if c]
     regras = [_nome_da_regra(r) for r in limites.get("regras_altas") or []]
     return [c for c in (

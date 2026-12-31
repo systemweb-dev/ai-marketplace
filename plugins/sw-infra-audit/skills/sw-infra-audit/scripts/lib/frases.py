@@ -116,21 +116,38 @@ def seguranca(graves, outros, mediu, parcial=False):
     return "Nenhuma falha no que foi lido. Parte da rodada não foi lida." if parcial else "Nenhuma falha encontrada."
 
 
-def invasao(com_entrada, com_senha, tentativas, lidos, faltou, a_confirmar):
-    """Contagens de servidores, menos `tentativas`. Vale a primeira que casar."""
-    falta = f" Faltou verificar {plural(faltou, 'servidor', 'servidores')}." if faltou else ""
+def invasao(com_entrada, com_senha, tentativas, lidos, faltou, a_confirmar, sites=None):
+    """Contagens de servidores, menos `tentativas`. `sites` traz as dos sites, ou None se a rodada não os leu nem devia.
+    Vale a primeira que casar."""
+    s = sites or {"clusters": 0, "lidos": 0, "faltou": 0, "pedidos": 0, "piso": False, "expostos": 0, "a_conferir": 0}
+    faltas = [plural(faltou, "servidor", "servidores")] if faltou else []
+    if s["faltou"]:
+        faltas.append(f'os sites de {plural(s["faltou"], "cluster", "clusters")}')
+    falta = f" Faltou verificar {' e '.join(faltas)}." if faltas else ""
+    achou = [f"Alguém pode ter entrado em {plural(com_entrada, 'servidor', 'servidores')}."] if com_entrada else []
+    if s["expostos"]:
+        achou.append(plural(s["expostos"], "site pode ter entregado um arquivo secreto.", "sites podem ter entregado um arquivo secreto."))
+    if achou:
+        return " ".join(achou) + falta
     houve = plural(tentativas, "tentativa", "tentativas")
-    if com_entrada:
-        return f"Alguém pode ter entrado em {plural(com_entrada, 'servidor', 'servidores')}.{falta}"
-    if com_senha:
-        return f"{houve}. {plural(com_senha, 'servidor precisa', 'servidores precisam')} fechar a senha.{falta}"
-    if not lidos:
-        return "As tentativas de entrar não foram verificadas."
-    if faltou:
-        return (f"{houve} no que foi lido." if tentativas else "Nenhuma tentativa no que foi lido.") + falta
+    if s["lidos"]:
+        pedidos = ("mais de " if s["piso"] else "") + plural(s["pedidos"], "pedido", "pedidos") + " de arquivo secreto nos sites"
+        houve = f"{houve} nos servidores e {pedidos}" if lidos else pedidos[0].upper() + pedidos[1:]
+    pedem = [f"{plural(com_senha, 'servidor precisa', 'servidores precisam')} fechar a senha."] if com_senha else []
+    if s["a_conferir"]:
+        pedem.append(f'Confira {plural(s["a_conferir"], "site", "sites")}.')
+    if pedem:
+        return f"{houve}. {' '.join(pedem)}{falta}"
+    if not lidos and not s["lidos"]:
+        return f"As tentativas de invasão não foram verificadas.{falta}" if s["clusters"] else "As tentativas de entrar não foram verificadas."
+    nada = not tentativas and not s["pedidos"]
+    if falta:
+        return ("Nenhuma tentativa no que foi lido." if nada else f"{houve} no que foi lido.") + falta
     if a_confirmar:
         return f"{houve}. Falta confirmar se {plural(a_confirmar, 'servidor aceita', 'servidores aceitam')} senha."
-    return f"{houve}. Nenhuma entrada suspeita em aberto." if tentativas else "Nenhuma tentativa em 7 dias."
+    if nada:
+        return "Nenhuma tentativa em 7 dias."
+    return f"{houve}. " + ("Nada suspeito em aberto." if s["lidos"] else "Nenhuma entrada suspeita em aberto.")
 
 
 def ferramentas(ajustes, lidas):

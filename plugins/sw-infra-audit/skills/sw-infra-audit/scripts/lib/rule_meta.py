@@ -55,6 +55,16 @@ RULE_META.update({
         "what": "Houve tentativas de entrar por SSH, e o servidor aceita entrada só com senha.",
         "why": "Com tempo, quem tenta pode acertar uma senha fraca e entrar.",
     },
+    "arquivo_exposto": {
+        "label": "Site entregou arquivo secreto",
+        "what": "O site respondeu com um arquivo que guarda senha, chave ou código a quem pediu pela internet.",
+        "why": "Quem recebeu o arquivo pode usar as senhas e chaves que estão nele.",
+    },
+    "arquivo_a_conferir": {
+        "label": "Confira se o site entregou arquivo secreto",
+        "what": "O site respondeu com sucesso a um pedido de arquivo secreto, e o log não prova se era o arquivo.",
+        "why": "Pode ser só uma página comum. Se for o arquivo, as senhas e chaves dele vazaram.",
+    },
     "backup_atrasado": {
         "label": "Backup do banco atrasado",
         "what": "O backup mais novo da pasta declarada é mais velho que o limite do banco.",
