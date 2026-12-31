@@ -35,6 +35,16 @@ PLACEHOLDER = re.compile(
     r"changeme|redacted|xxx+|\.\.\.|<[^>]+>|\{\{|process\.env|os\.environ|getenv|env\()"
 )
 
+# Endereços públicos de terceiros, liberados pelo valor exato: as redes que o Cloudflare publica em
+# https://www.cloudflare.com/ips-v4 (a sw-infra-audit precisa delas), um endereço dentro delas e um DNS do Google,
+# os dois usados em testes. Outro IP, mesmo dentro dessas redes, continua barrado.
+IPS_LIBERADOS = (
+    "173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22", "141.101.64.0/18",
+    "108.162.192.0/18", "190.93.240.0/20", "188.114.96.0/20", "197.234.240.0/22", "198.41.128.0/17",
+    "162.158.0.0/15", "104.16.0.0/13", "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22",
+    "172.64.0.9", "8.8.4.4",
+)
+
 # Regras de detecção. Cada uma: (rótulo, regex).
 RULES: list[tuple[str, re.Pattern]] = [
     ("chave privada", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
@@ -45,9 +55,8 @@ RULES: list[tuple[str, re.Pattern]] = [
     ("OpenAI/Anthropic key", re.compile(r"\b(sk|sk-ant)-[A-Za-z0-9_\-]{20,}\b")),
     ("JWT", re.compile(r"\beyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\b")),
     ("IP público (endereço real de infra)", re.compile(
-        r"""(?x)
-        \b(?!
-            10\.                                   # RFC1918 privada
+        r"(?x) \b(?! (?:" + "|".join(map(re.escape, IPS_LIBERADOS)) + r""") (?![\d.]*\d)
+          | 10\.                                   # RFC1918 privada
           | 127\.                                  # loopback
           | 0\.                                    # não-roteável
           | 169\.254\.                             # link-local
