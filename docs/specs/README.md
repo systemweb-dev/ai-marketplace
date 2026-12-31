@@ -6,10 +6,11 @@ Tabela gerada por `scripts/dossie.py indice` — não edite à mão.
 <!-- DOSSIES:START -->
 | Trabalho | Estado | Criado | Tem |
 |---|---|---|---|
+| [sw-infra-audit: sinais de que já entraram](2026-12-31-sw-infra-audit-sinais-de-que-ja-entraram/spec.md) | ⚪ concluído | 2026-12-31 | plano 9/9 |
 | [sw-infra-audit: arquivo secreto nos sites](2026-12-31-sw-infra-audit-arquivo-secreto-nos-sites/spec.md) | ⚪ concluído | 2026-12-31 | plano 10/10 |
 | [sw-infra-audit: tentativas de entrar nos servidores](2026-12-30-sw-infra-audit-tentativas-de-entrar-nos-servidores/spec.md) | ⚪ concluído | 2026-12-30 | plano 11/11 |
 | [sw-infra-audit: relatório novo](2026-12-30-sw-infra-audit-relatorio-novo/spec.md) | ⚪ concluído | 2026-12-30 | plano 13/13, 4 ref |
-| [sw-infra-audit: estão tentando entrar?](2026-12-30-sw-infra-audit-estao-tentando-entrar/spec.md) | 🟢 aprovado | 2026-12-30 | mapa 2/4 |
+| [sw-infra-audit: estão tentando entrar?](2026-12-30-sw-infra-audit-estao-tentando-entrar/spec.md) | 🟢 aprovado | 2026-12-30 | mapa 3/4 |
 | [sw-infra-audit: ferramentas citadas](2026-12-29-sw-infra-audit-ferramentas-citadas/spec.md) | ⚪ concluído | 2026-12-29 | plano 10/10 |
 | [sw-infra-audit: chaves num lugar só](2026-12-29-sw-infra-audit-chaves-num-lugar-so/spec.md) | ⚪ concluído | 2026-12-29 | plano 7/7 |
 | [sw-infra-audit: chaves de acesso e ferramentas citadas pelo dono](2026-12-29-sw-infra-audit-chaves-de-acesso-e-ferramentas-citadas-pelo-dono/spec.md) | 🟢 aprovado | 2026-12-29 | mapa 3/4 |
