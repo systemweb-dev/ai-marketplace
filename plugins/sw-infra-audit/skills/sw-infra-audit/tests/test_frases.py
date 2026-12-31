@@ -6,7 +6,8 @@ from lib import frases
 
 
 @pytest.mark.parametrize("obtida, esperada", [
-    (frases.inicio(None, 3), "Sem nota nesta rodada."),
+    (frases.inicio(None, 0), "Sem nota nesta rodada."),
+    (frases.inicio(None, 3), "Sem nota nesta rodada, com três coisas para fazer agora."),
     (frases.inicio({"base": 5, "online": 5}, 1), "Tudo no ar, com uma coisa para fazer agora."),
     (frases.inicio({"base": 5, "online": 3}, 0), "2 serviços fora do ar."),
     (frases.inicio({"base": 5, "online": 4, "limites": {"parciais": 1}}, 0), "Quase tudo no ar."),

@@ -89,6 +89,9 @@ Molde único: `ssh -o BatchMode=yes -o ConnectTimeout=<n> -o RemoteCommand=none 
 o runner recusa qualquer outro antes do subprocesso. O texto passa pelo shell de login do servidor, e
 por isso o catálogo proíbe `;`, `|`, `&`, `$`, crase, `<`, `>`, `%` e quebra de linha.
 
+A leitura do registro de entradas acrescenta `-o ControlMaster=no -o ControlPath=none`: ela precisa de uma conexão
+nova, porque é a entrada dela no registro que prova que a leitura funcionou.
+
 ## Moldes e vagas (alvo host)
 
 Além dos comandos literais, `references/host/linux.toml` tem a tabela `[molde]`, e cada catálogo de

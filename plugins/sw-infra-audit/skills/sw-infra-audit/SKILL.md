@@ -481,7 +481,8 @@ Observação com algo a fazer pode virar item de `recomendacoes`, com `alvo` igu
 caminho do menu em `comando`.
 
 Use `dimensoes`, `fatos` e `achados` de cada alvo. O que estiver em `nao_coletado` **precisa
-aparecer no resumo**, em poucas palavras: relatório com buraco explícito é honesto; relatório que cala é mentira. A exceção é o aviso de uso
+aparecer no resumo**, em poucas palavras, e também o servidor com `fatos.logins.lido` falso
+ou lido em parte (`desde` ou `descartou`): relatório com buraco explícito é honesto; relatório que cala é mentira. A exceção é o aviso de uso
 por nó quando todas as máquinas foram medidas: ele nasce antes da medida e o relatório o omite.
 `resumo`, `fortes`, `fracos`, `recomendacoes` e `analise` passam por redação antes de sair no relatório.
 
@@ -506,9 +507,11 @@ a partir dos dados), a situação e "O que é". Cada fato é explicado em uma pa
    "nenhum"; sem medida de acessos ou com a consulta de erros falhando, "sem dado".
 6. **Filas e bancos:** filas, bancos, cache e busca, com os problemas deles.
 7. **Se cair:** os pontos únicos de falha.
-8. **Segurança:** todas as regras `SEC_*`.
-9. **Ferramentas:** o que você viu em cada ferramenta citada, a leitura que sustenta e o que ajustar.
-10. **Registro:** riscos aceitos, com vencidos em destaque, o que falta declarar e as partes que não se aplicam.
+8. **Invasão:** quem tentou entrar nos servidores por SSH em 7 dias. Só vira problema a possível invasão e o
+   servidor atacado que aceita senha; o resto é uma frase. Servidor sem a prova da leitura aparece como não verificado.
+9. **Segurança:** todas as regras `SEC_*`.
+10. **Ferramentas:** o que você viu em cada ferramenta citada, a leitura que sustenta e o que ajustar.
+11. **Registro:** riscos aceitos, com vencidos em destaque, o que falta declarar e as partes que não se aplicam.
 
 Parte sem nada na rodada sai do menu e é citada no Registro. Parte que existe e não respondeu fica, como
 "não medido" e com o motivo, nunca zero.
@@ -560,6 +563,12 @@ inclusive as que ficarem órfãs no futuro. Para uma fila, use `--componente` e
 - Aceite no `alvos.toml` vale para todos os alvos daquele arquivo; o do `config.toml`
   (versionado, revisado em PR) vence quando os dois existem.
 - **Exija motivo.** Aceite sem justificativa é achado escondido.
+- **Possível invasão (`entrada_suspeita`)** fica aberta em toda auditoria até o dono dizer "era eu" ou "já tratei",
+  mesmo que o registro do servidor já não a mostre. Pergunte via `AskUserQuestion`, com o endereço e o horário na
+  pergunta. O aceite exige `--objeto` (copie do `report.json`), é definitivo e vale só para aquela entrada. Antes de
+  gravar, avise que o endereço ficará escrito no `config.toml`, que pode ir para o git. Apagar as pastas das
+  rodadas antigas apaga também a pendência: diga isso se o dono pedir para limpá-las. O mesmo vale
+  para trocar o nome do servidor no `alvos.toml`, e apagar o aceite depois não traz a pendência de volta.
 
 ## Modo configurar
 
@@ -589,7 +598,7 @@ imagem sem digest. Por alvo: 🔴 algo fora do ar · 🟡 rodando com risco conh
 medidos, sem média entre alvos: **70%** serviços online, **20%** estabilidade (serviços com mais de uma
 réplica) e **10%** boas práticas (média de segurança e higiene).
 
-- **Tetos:** até **59** com serviço ou nó fora do ar; até **79** com problema alto, crítico ou serviço
+- **Tetos:** até **59** com serviço ou nó fora do ar, ou possível invasão em aberto; até **79** com problema alto, crítico ou serviço
   parcial. Alerta não tem teto. Valem depois dos aceites: vencido volta a contar, e aceite em `OPS_NODE_DOWN`
   não tira o teto.
 - **Faixas:** **80 ou mais** Bom · **60 a 79** Atenção · **abaixo de 60** Crítico. O veredito é fixo por faixa.
@@ -658,8 +667,10 @@ achado: a skill não tem como medir estado interno de um agente.
 - **SSH só para alvo `host` declarado.** A skill entra com a identidade SSH de quem audita (nos
   servidores do dono, `root`) e roda só os comandos e moldes de `references/host/linux.toml` e de `references/produtos-host/`, com cada vaga validada. A
   restrição é da skill, não do servidor, e o `report.json` registra isso em `fatos.acesso` (a ficha
-  do HTML ganha o texto na parte C). Sem `sudo`, sem escrita, sem log, sem conteúdo de arquivo de
-  configuração (o único arquivo lido é `/etc/os-release`, para o nome do sistema; a pasta de backup declarada é só listada). Host novo só entra
+  do HTML ganha o texto na parte C). Sem `sudo`, sem escrita, sem conteúdo de arquivo de
+  configuração (o único arquivo lido é `/etc/os-release`, para o nome do sistema; a pasta de backup declarada é só listada).
+  O único registro lido é o de entradas do SSH, de 7 dias: ficam contagem, endereço, horário e a conta de quem entrou. A
+  linha bruta e o nome de usuário tentado, que é texto do atacante, nunca são gravados. `sshd -T` diz se o servidor aceita senha. Host novo só entra
   se for declarado.
 - **Portas em escuta** servem só à descoberta: o relatório não traz lista de portas, só o achado de
   banco ou cache declarado escutando em todas as interfaces (`SEC_BIND_ALL_INTERFACES`), que não prova

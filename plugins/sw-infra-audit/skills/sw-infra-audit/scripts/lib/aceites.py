@@ -61,6 +61,8 @@ def aplicar(alvos, aceites, hoje):
     for aceite in aceites:
         if not aceite.get("alvo") or not aceite.get("regra"):
             raise ValueError(f"aceite sem alvo ou regra: {aceite}")
+        if aceite["regra"] == "entrada_suspeita" and not aceite.get("objeto"):
+            raise ValueError(f"aceite de entrada_suspeita em {aceite['alvo']} sem objeto: ele calaria qualquer invasão futura")
         chave = (aceite.get("alvo"), aceite.get("componente"), aceite.get("regra"),
                  aceite.get("objeto"))
         atual = escolhidos.get(chave)
@@ -87,5 +89,6 @@ def aplicar(alvos, aceites, hoje):
                 componente["achados"] = _filtrar(componente.get("achados", []), aceite,
                                                  vencido, casou)
         saida.append({**aceite, "vencido": vencido,
-                      "obsoleto": not casou and aceite["alvo"] in coletados})
+                      # "era eu" vale para sempre: a entrada sai da janela, e a decisão continua certa
+                      "obsoleto": not casou and aceite["alvo"] in coletados and aceite["regra"] != "entrada_suspeita"})
     return sorted(saida, key=lambda a: (a.get("alvo") or "", a.get("regra") or ""))

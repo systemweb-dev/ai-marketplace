@@ -22,15 +22,45 @@ def _relatorio(pasta):
     return dados if dados.get("schema_version") in ESQUEMAS_COMPARAVEIS else None
 
 
-def pasta_anterior(pasta_atual):
-    """A pasta irmã mais recente com report.json comparável (schema 2 ou 3).
+def _anteriores(pasta_atual, com_a_atual=False):
+    """As pastas irmãs com report.json comparável (schema 2 ou 3), da mais nova para a mais antiga.
     O layout v1 fica de fora."""
     atual = Path(pasta_atual).resolve()
     if not atual.parent.is_dir():
-        return None          # primeira auditoria do projeto: a pasta ainda nem existe
-    irmas = sorted(p for p in atual.parent.iterdir()
-                   if p.is_dir() and p.name < atual.name and _relatorio(p) is not None)
-    return irmas[-1] if irmas else None
+        return               # primeira auditoria do projeto: a pasta ainda nem existe
+    for pasta in sorted((p for p in atual.parent.iterdir() if p.is_dir()
+                         and (p.name < atual.name or com_a_atual and p == atual)), reverse=True):
+        relatorio = _relatorio(pasta)
+        if relatorio is not None:
+            yield pasta, relatorio
+
+
+def pasta_anterior(pasta_atual):
+    return next((pasta for pasta, _ in _anteriores(pasta_atual)), None)
+
+
+def _logins(alvo):
+    return (alvo.get("fatos") or {}).get("logins") or {}
+
+
+def trazer_entradas_abertas(pasta_atual, alvos):
+    """Possível invasão fica aberta até o dono resolver, mesmo que o registro já não a mostre.
+
+    Vale a rodada mais nova em que o servidor foi lido ou em que havia uma em aberto: a que não o leu nem
+    trouxe nada não prova que acabou. A própria pasta conta: refazer a rodada nela apagaria o que ela achou.
+    """
+    faltam = {a["nome"]: a for a in alvos if a.get("tipo") == "host"}
+    for _, relatorio in _anteriores(pasta_atual, com_a_atual=True) if faltam else ():
+        for antigo in relatorio.get("alvos", []):
+            alvo = faltam.get(antigo.get("nome"))
+            abertas = [f for f in antigo.get("achados") or [] if f.get("regra") == "entrada_suspeita"]
+            if alvo is None or not (abertas or _logins(antigo).get("lido")):
+                continue
+            del faltam[antigo["nome"]]
+            ja_vistas = {f.get("objeto") for f in alvo["achados"]}
+            alvo["achados"].extend(f for f in abertas if f.get("objeto") not in ja_vistas)
+        if not faltam:
+            return
 
 
 def _chaves(relatorio, com_componente=True):
@@ -58,8 +88,12 @@ def comparar(anterior, atual, nome_anterior):
     mesmo_formato = anterior.get("schema_version") == atual.get("schema_version")
     antes = _chaves(anterior, com_componente=mesmo_formato)
     agora = _chaves(atual, com_componente=mesmo_formato)
+    # sem saber se o servidor ainda aceita senha, não dá para dizer que ele a fechou
+    lidos = {a.get("nome") for a in atual.get("alvos", [])
+             if _logins(a).get("lido") and _logins(a).get("aceita_senha") != "nao_sei"}
+    resolvidos = {c for c in antes - agora if c[2] != "senha_sob_ataque" or c[0] in lidos}
     saida = {"vs": nome_anterior,
-             "resolvidos": _formatar(antes - agora),
+             "resolvidos": _formatar(resolvidos),
              "novos": _formatar(agora - antes),
              "nota_anterior": (anterior.get("nota_geral") or {}).get("valor")}
     if not mesmo_formato:

@@ -26,7 +26,11 @@ Do Loki declarado no alvo docker, por 24 janelas de 1 hora: host, caminho agrega
 Lido com os comandos de `references/host/linux.toml`: usuário (`id -un`), kernel, sistema, disco
 (maior uso entre sistemas de arquivos reais), memória (MemAvailable), carga de 5 min por CPU, tempo
 desde o boot, e — para a descoberta e a comparação — serviços do systemd, portas em escuta com o
-processo e containers locais. Nunca: linha de comando, pid, ambiente, arquivo de configuração, log.
+processo e containers locais. Nunca: linha de comando, pid, ambiente, arquivo de configuração.
+
+Do registro do SSH, 7 dias: tentativas, endereços, horário e a conta de quem entrou, em `fatos.logins` e nos achados
+`entrada_suspeita` (5 senhas erradas e uma certa em até 1 hora, do mesmo endereço) e `senha_sob_ataque`. A leitura só
+vale se a entrada da própria auditoria estiver no registro. Nunca: a linha bruta nem o nome de usuário tentado.
 
 ## Componentes de um alvo `host`
 

@@ -1,6 +1,6 @@
 """As partes do relatório, na ordem do menu. Cada fato é explicado em uma parte só: o Início e "O que
 fazer" resumem e apontam."""
-from lib import capa, frases
+from lib import capa, frases, logins
 from lib.blocos import render_bloco
 from lib.blocos.fila import _estado as estado_da_fila
 from lib.coletores.http import DIAS_DE_ALERTA
@@ -13,7 +13,7 @@ from lib.regras import PARTE_DA_REGRA
 COLUNAS = (("agora", "Agora"), ("semana", "Esta semana"), ("depois", "Quando der"))
 CARTOES_POR_COLUNA = 3
 NOMES = {"inicio": "Início", "fazer": "O que fazer", "sistemas": "Sistemas", "maquinas": "Máquinas",
-         "sites": "Sites", "dados": "Filas e bancos", "cair": "Se cair", "seguranca": "Segurança",
+         "sites": "Sites", "dados": "Filas e bancos", "cair": "Se cair", "invasao": "Invasão", "seguranca": "Segurança",
          "ferramentas": "Ferramentas", "registro": "Registro"}
 
 
@@ -197,6 +197,51 @@ def _cair(ctx):
                                                "pontos sem reserva" if ctx["mediu_falhas"] else "não medido", ""))
 
 
+def _falta_verificar(d):
+    """O que a leitura não cobriu, e o que fazer para cobrir."""
+    linhas = []
+    for nome, lido in d["servidores"]:
+        if not lido["lido"]:
+            linhas.append(f'{nome}: não deu para verificar ({lido["motivo"]}).')
+            continue
+        if lido["desde"]:
+            linhas.append(f'{nome}: o registro só foi lido a partir de {logins.dia(lido["desde"])}.'
+                          + (f' Em {plural(lido["sem_conferir"], "entrada", "entradas")} por senha, não dá para saber se '
+                             "houve erros antes." if lido["sem_conferir"] else "")
+                          + (" As entradas de antes disso não puderam ser lidas." if lido["sem_conferir"] is None else ""))
+        if lido["descartou"]:
+            linhas.append(f"{nome}: chegou mensagem demais, e o servidor descartou parte do registro.")
+        if logins.a_confirmar(lido):
+            linhas.append(f'{nome}: não deu para confirmar se aceita senha. ' + (
+                f'A configuração diz que não, mas houve senha errada até {logins.dia(lido["ultimo_erro"])}. Se você fechou a '
+                "senha depois disso, este aviso some em até 7 dias." if lido["ultimo_erro"]
+                else "Confira com sshd -T, como root."))
+    linhas += [f"{nome}: não deu para saber quais máquinas o cluster tem ({motivo})." for nome, motivo in d["clusters"]]
+    if d["nos"]:
+        linhas.append(f'{plural(len(d["nos"]), "máquina do cluster ficou", "máquinas do cluster ficaram")} de fora: '
+                      f'{", ".join(d["nos"])}. Declare no alvos.toml, como host, a que ainda não estiver lá com outro nome.')
+    return linhas
+
+
+def _invasao(ctx):
+    d = ctx["logins"]
+    lidos = [lido for _, lido in d["servidores"] if lido["lido"]]
+    tentativas = sum(lido["tentativas"] for lido in lidos)
+    faltou, a_confirmar = d["faltou"], d["a_confirmar"]
+    com_entrada, com_senha = (len({a.get("alvo") for a in ctx["achados"] if a.get("regra") == regra})
+                              for regra in ("entrada_suspeita", "senha_sob_ataque"))
+    falta = "".join(f"<li>{_e(linha)}</li>" for linha in _falta_verificar(d))
+    return _parte("invasao", "Estão tentando entrar?",
+                  frases.invasao(com_entrada, com_senha, tentativas, len(lidos), faltou, a_confirmar),
+                  frases.estado(_urgencias(ctx, "invasao"), fora=bool(com_entrada), alerta=bool(com_senha),
+                                medida=not faltou and not a_confirmar),
+                  [*ctx["problemas"]["invasao"],
+                   f'<div class="rl-cx" data-divide><h3>O que faltou verificar</h3><ul class="bl-baixos">{falta}</ul></div>' if falta else ""],
+                  "Quem entra com senha ou chave roubada, sem errar antes, não aparece aqui.", "registro do SSH de cada servidor",
+                  ("Quem tentou entrar nos servidores", inteiro(tentativas) if lidos else "—",
+                   ("tentativa" if tentativas == 1 else "tentativas") + (" no que foi lido" if faltou else " em 7 dias") if lidos else "não verificado", ""))
+
+
 def _seguranca(ctx):
     regras = {}
     for a in ctx["achados"]:
@@ -282,7 +327,8 @@ def _inicio(ctx, partes):
               else nao_medido("nenhum serviço foi medido nesta rodada"))
     mudou = capa._mudou(ctx["historico"] or {}, nota)
     p = _parte("inicio", "Como está a infraestrutura?", frases.inicio(nota, agora, bool(ctx["clusters_mudos"])),
-               {"bom": "ok", "atencao": "atencao", "critico": "agir"}[nota["faixa"]] if nota else "sem_medida",
+               {"bom": "ok", "atencao": "atencao", "critico": "agir"}[nota["faixa"]] if nota
+               else frases.estado({"agora"} if agora else (), medida=False),
                [capa._tendencias(ctx["tendencias"]), f'<div class="rl-grade" data-divide>{_fazer_agora(ctx)}{quadros}</div>',
                 f'<div class="rl-cx rl-nota">{porque}{mudou}</div>', ctx["html"]["balanco"], avisos, ctx["html"]["fora"], faltou],
                "", "todas as fontes da rodada")
@@ -293,7 +339,7 @@ def _inicio(ctx, partes):
 
 def montar_partes(ctx):
     montadores = {"sistemas": _sistemas, "maquinas": _maquinas, "sites": _sites, "dados": _dados, "cair": _cair,
-                  "seguranca": _seguranca, "ferramentas": _ferramentas}
+                  "invasao": _invasao, "seguranca": _seguranca, "ferramentas": _ferramentas}
     partes = [monta(ctx) for ident, monta in montadores.items() if ident not in ctx["nao_se_aplica"]]
     partes.append(_registro(ctx))
     return [_inicio(ctx, partes), _fazer(ctx), *partes]

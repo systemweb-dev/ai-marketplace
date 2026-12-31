@@ -3,12 +3,14 @@
 A máquina vira um componente de papel `maquina`, carregando o destino ssh — é assim que o endereço
 chega ao adaptador sem mudar o contrato `perguntar(pergunta, componente, contexto)`.
 """
-from lib import catalogo_host, descoberta, leitura_host, produtos, redact, runner
+from lib import catalogo_host, descoberta, leitura_host, logins, produtos, redact, runner
 from lib import report as report_mod
+from lib.orcamento import Prazo
 
 ACESSO = ("Acesso com a identidade SSH de quem executou a auditoria ({usuario}). "
           "A restrição de comandos é da skill, não do servidor.")
 RESTRITO = "Acesso restrito no servidor: a chave só executa o script de coleta."
+PRAZO_DOS_LOGINS = 60     # segundos para todos os comandos de `_logins`
 
 
 def _rodar(alvo, contexto, chave, erros):
@@ -59,6 +61,64 @@ def _comparar(alvo, contexto, declarados, erros):
     return notas, descobertos
 
 
+def _sem_prova(alvo, linhas, erros, avisos):
+    if alvo.get("acesso_restrito"):
+        return "a chave só executa o script do servidor: libere nele a leitura do registro do SSH (`journalctl`)"
+    if any("not seeing messages" in aviso for aviso in avisos):
+        return "o usuário da auditoria não pode ler o registro: inclua-o no grupo `systemd-journal`"
+    if erros:
+        return redact.scrub_text(erros[-1]["reason"])
+    if linhas and not logins.formato_conhecido(linhas):
+        return "o registro do SSH veio em formato inesperado"
+    return "a entrada da própria auditoria não apareceu no registro do SSH"
+
+
+def _logins(alvo, contexto, usuario):
+    """Quem tentou entrar por SSH. Devolve `(fatos, achados)`.
+
+    Registro vazio não prova que ninguém tentou: unidade com outro nome e falta de permissão também vêm
+    vazias, sem erro. A prova é a entrada desta leitura, que abre uma conexão nova.
+    """
+    comandos = catalogo_host.carregar()["comandos"]
+    prazo = Prazo(PRAZO_DOS_LOGINS)
+    erros, avisos = [], []
+
+    def rodar(chave, **opcoes):
+        if prazo.esgotado():
+            erros.append({"reason": f"a leitura do registro passou de {PRAZO_DOS_LOGINS} segundos"})
+            return ""
+        return runner.run_ssh(alvo["ssh_destino"], alvo.get("porta"), comandos[chave],
+                              prazo.timeout(contexto["timeout"]), erros, **opcoes) or ""
+
+    hora = logins.hora(rodar("ssh_hora"))
+    linhas = []
+    for _ in range(2):              # o registro pode atrasar: uma segunda leitura antes de desistir
+        saida = rodar("ssh_registro", nova=True, avisos=avisos) if hora else ""
+        linhas = logins.ler(saida)
+        if hora and logins.tem_prova(linhas, usuario, hora):
+            break
+    else:
+        return {"lido": False, "motivo": _sem_prova(alvo, linhas, erros, avisos),
+                "maquina": linhas[0].maquina if linhas else None}, []
+
+    desde, sem_conferir = None, 0       # None em `sem_conferir`: as entradas cortadas não puderam ser lidas
+    if logins.primeira_hora(rodar("ssh_cobertura")) is None:
+        inicio = logins.primeira_hora(rodar("ssh_inicio")) or linhas[0].quando
+        if inicio > hora - logins.DIAS * 86400 - logins.JANELA:      # senão, o registro cobre a janela
+            desde, sem_conferir = inicio, logins.entradas_sem_conferir(linhas, inicio)
+    if saida.count("\n") >= logins.TETO:
+        desde = linhas[0].quando
+        entradas = logins.ler(rodar("ssh_entradas"))
+        sem_conferir = logins.entradas_sem_conferir(entradas, desde) if entradas else None
+    contagem = logins.contar(linhas)
+    aceita = logins.aceita_senha(rodar("ssh_config"), contagem["ultimo_erro"] is not None)
+    desde = logins.carimbo(desde) if desde else None
+    return ({"lido": True, "maquina": linhas[0].maquina, "tentativas": contagem["tentativas"],
+             "ultimo_erro": contagem["ultimo_erro"], "aceita_senha": aceita, "desde": desde,
+             "sem_conferir": sem_conferir,
+             "descartou": bool(logins.DESCARTE.search(saida))}, logins.achados(alvo["nome"], contagem, aceita, desde))
+
+
 def coletar(alvo, contexto):
     erros = []
     usuario = _rodar(alvo, contexto, "usuario", erros)
@@ -87,5 +147,6 @@ def coletar(alvo, contexto):
     notas, descobertos = _comparar(alvo, contexto, declarados, erros)
     if descobertos:
         fatos["descobertos"] = descobertos
-    return {"saude": "🟢", "fatos": fatos, "componentes": [maquina, *declarados], "achados": [],
+    fatos["logins"], achados = _logins(alvo, contexto, usuario)
+    return {"saude": "🟢", "fatos": fatos, "componentes": [maquina, *declarados], "achados": achados,
             "nao_coletado": notas}

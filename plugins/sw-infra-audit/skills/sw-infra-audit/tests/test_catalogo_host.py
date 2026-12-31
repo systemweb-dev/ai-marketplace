@@ -3,7 +3,8 @@ import pytest
 from lib import catalogo_host
 
 CHAVES = {"usuario", "kernel", "sistema", "disco", "memoria", "carga", "cpus", "boot",
-          "servicos", "portas", "containers", "processos"}
+          "servicos", "portas", "containers", "processos",
+          "ssh_hora", "ssh_registro", "ssh_entradas", "ssh_cobertura", "ssh_inicio", "ssh_config"}
 
 
 def test_o_catalogo_da_skill_traz_todos_os_comandos_e_a_lista_ignorar():

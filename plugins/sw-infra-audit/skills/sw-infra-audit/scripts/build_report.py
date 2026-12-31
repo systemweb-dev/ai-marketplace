@@ -1566,6 +1566,28 @@ def _achado_bloco(regra, itens, completo, limite=None, recomendacoes=()):
             f'<div class="rl-faz" data-divide>{direita}</div></div></article>')
 
 
+def _itens_de_invasao(regra, itens, recomendacoes):
+    """Um bloco por ocorrência, sem corte: aqui importa quem foi. O primeiro leva a âncora e o que a IA escreveu."""
+    blocos = []
+    for n, a in enumerate(itens):
+        cr = a.get("como_resolver") or {}
+        campos = (("Quem foi", f'<p>{_e(a.get("quem"))}</p>'), ("O que aconteceu", f'<p>{_e(a.get("aconteceu"))}</p>'),
+                  ("O que pode acontecer", _rich(cr.get("por_que_importa"))),
+                  ("Quando não fazer", _rich(cr.get("quando_nao_fazer"))))
+        esquerda = "".join(f"<h4>{titulo}</h4>{corpo}" for titulo, corpo in campos)
+        recs = () if n else recomendacoes
+        conferir = _rich(cr.get("como_confirmar")) + "".join(f'<p>{_e(r["conferir"])}</p>' for r in recs if r.get("conferir"))
+        ancora = "" if n else f' id="regra-{_e(regra)}"'
+        blocos.append(
+            f'<article class="rl-problema rl-g-{TOM_DA_SEVERIDADE.get(a.get("severidade"), "ok")}"{ancora} data-divide>'
+            f'<h3><span class="bl-nivel">{_e(ROTULO_SEVERIDADE.get(a.get("severidade"), a.get("severidade")))}</span>'
+            f'{_e(cr.get("titulo") or rule_meta(regra).get("label", regra))}: {_e(a.get("alvo"))}</h3>'
+            f'<div class="rl-par" data-colunas><div class="rl-prob" data-divide>{esquerda}</div>'
+            f'<div class="rl-faz" data-divide><h4>Como resolver</h4>{_comandos(recs)}{_rich(cr.get("como_resolver"))}'
+            f'<h4>Como conferir</h4>{conferir}</div></div></article>')
+    return blocos
+
+
 def _aceites_novo(aceites):
     if not aceites:
         return ""
@@ -1575,7 +1597,7 @@ def _aceites_novo(aceites):
         # (SKILL.md). Sem a marca, um aceite de 2025 passa por decisao vigente.
         vencido = bool(x.get("vencido"))
         selo = ('<span class="tag mal">aceite vencido</span>' if vencido
-                else f'<span class="p">revisar em {_e(x.get("revisar_em") or "—")}</span>')
+                else f'<span class="p">{"revisar em " + _e(x["revisar_em"]) if x.get("revisar_em") else "sem prazo"}</span>')
         quando = (f'<p class="corte">A justificativa expirou em '
                   f'{_e(x.get("revisar_em") or "—")} — este achado voltou a contar.</p>'
                   if vencido else "")
@@ -1892,6 +1914,9 @@ def _problemas(achados, recomendacoes, corte):
                 f"<li>{_e(rule_meta(regra).get('label', regra))}: {len(itens)}. {_e(rule_meta(regra)['why'])}</li>")
             continue
         recs = [r for r in recomendacoes if r.get("regra") == regra]
+        if parte == "invasao":
+            por_parte[parte] += _itens_de_invasao(regra, itens, recs)
+            continue
         por_parte[parte].append(_achado_bloco(regra, itens, completo=True, limite=corte["afetados_max"], recomendacoes=recs))
     for parte, linhas in baixos.items():
         por_parte[parte].append(f'<ul class="bl-baixos">{"".join(linhas)}</ul>')
@@ -2073,7 +2098,30 @@ def _clusters_mudos(alvos):
             if a.get("tipo") == "docker" and not isinstance((a.get("fatos") or {}).get("services"), list)]
 
 
-def _nao_se_aplica(alvos, papeis, ferramentas, cobrados):
+def _logins_da_rodada(r, alvos):
+    """Servidores lidos ou não, máquinas de cluster que nenhum deles cobre e clusters sem lista de máquinas.
+    None: rodada de antes desta leitura."""
+    from lib.logins import a_confirmar, em_parte
+    if not (r.get("opcoes") or {}).get("dias_de_logins"):
+        return None
+
+    def motivo(alvo):
+        return "ficou fora desta rodada" if alvo.get("coletado") is False else "não respondeu"
+
+    # declarado e não lido conta como faltando, mesmo fora da rodada: calar seria dizer "tudo certo"
+    servidores = [(a.get("nome"), (a.get("fatos") or {}).get("logins") or {"lido": False, "motivo": motivo(a)})
+                  for a in alvos if a.get("tipo") == "host"]
+    clusters = [(a.get("nome"), motivo(a) if not a.get("fatos") else "a lista não foi lida") for a in alvos
+                if a.get("tipo") == "docker" and not isinstance((a.get("fatos") or {}).get("nodes"), list)]
+    cobertas = {nome for nome, _ in servidores} | {lido.get("maquina") for _, lido in servidores}
+    nos = {n.get("hostname") for a in _da_rodada(alvos) for n in _nos(a) if n.get("hostname")}
+    nos = sorted(nos - cobertas)
+    return {"servidores": servidores, "nos": nos, "clusters": clusters,
+            "faltou": len(nos) + len(clusters) + sum(not lido["lido"] or em_parte(lido) for _, lido in servidores),
+            "a_confirmar": sum(a_confirmar(lido) for _, lido in servidores)}
+
+
+def _nao_se_aplica(alvos, papeis, ferramentas, cobrados, logins):
     """{parte: motivo}. Só sai do menu o que não existe na rodada: fica o que não respondeu, e fica
     sempre a parte que tem problema a explicar."""
     tipos = {a.get("tipo") for a in _da_rodada(alvos)}
@@ -2087,6 +2135,10 @@ def _nao_se_aplica(alvos, papeis, ferramentas, cobrados):
         fora["seguranca"] = "fora de cluster, a skill só confere banco ou cache aberto para toda a rede, e nada foi apontado"
     if not papeis & {"fila", "banco", "cache", "busca"} and not _clusters_mudos(alvos):
         fora["dados"] = "nenhuma fila nem banco nesta rodada"
+    if logins is None:
+        fora["invasao"] = "esta rodada é de antes da leitura do registro de entradas"
+    elif not tipos & {"docker", "host"}:
+        fora["invasao"] = "nenhum servidor nem cluster nesta rodada"
     if not ferramentas:
         fora["ferramentas"] = "nenhuma ferramenta citada"
     com_problema = {PARTE_DA_REGRA.get(a.get("regra")) for a in cobrados}
@@ -2135,6 +2187,7 @@ def _montar(r, trilha):
     nota = r.get("nota_geral") or nota_geral(alvos, r.get("aceites") or [])
     papeis = {c.get("papel") for a in _da_rodada(alvos) for c in a.get("componentes") or []}
     dados = {papel: _dados_com_corte(papel, alvos, corte) for papel in PAPEIS_DAS_PARTES}
+    logins = _logins_da_rodada(r, alvos)
     fontes = sorted({str(x["fonte"]) for x in _respostas_com_dado(alvos) if x.get("fonte")})
     balanco = _balanco(alvos, nota, ctx["fortes"], ctx["fracos"])
     ctx.update(
@@ -2151,8 +2204,10 @@ def _montar(r, trilha):
         or any(PARTE_DA_REGRA.get(a.get("regra")) == "seguranca" for a in achados),
         mediu_falhas=any("impact_points" in (a.get("fatos") or {}) and a.get("nome") not in _clusters_mudos(alvos)
                          for a in alvos),
-        nao_se_aplica=_nao_se_aplica(alvos, papeis, ferramentas, cobrados), clusters_mudos=_clusters_mudos(alvos),
-        parcial=bool(_clusters_mudos(alvos)) or any(a.get("tipo") == "host" and not a.get("fatos") for a in _da_rodada(alvos)),
+        nao_se_aplica=_nao_se_aplica(alvos, papeis, ferramentas, cobrados, logins),
+        logins=logins or {"servidores": [], "nos": [], "clusters": [], "faltou": 0, "a_confirmar": 0}, clusters_mudos=_clusters_mudos(alvos),
+        parcial=bool(_clusters_mudos(alvos)) or any(a.get("tipo") == "host" and not a.get("fatos") for a in _da_rodada(alvos))
+        or bool(logins and (logins["faltou"] or logins["a_confirmar"])),
         html={"saude": saude_por_sistema(alvos, ctx["aceites"], corte["juntar_online"], medidas_por_stack(alvos)),
               "outros": _outros_papeis(alvos), "faixa_de_resposta": _faixa_de_resposta(alvos), "balanco": balanco,
               "aceites": _aceites_novo(ctx["aceites"]) or '<p class="bl-mini">Nenhum risco aceito.</p>',

@@ -143,6 +143,11 @@ def aceitar(args) -> int:
     if not (args.motivo or "").strip():
         print("aceitar exige --motivo: aceite sem justificativa é achado escondido.", file=sys.stderr)
         return EXIT_ERRO
+    definitivo = args.regra == "entrada_suspeita"
+    if definitivo and not args.objeto:
+        print("entrada_suspeita exige --objeto, com o endereço e o horário que estão no report.json: sem ele, "
+              "o aceite calaria qualquer invasão futura neste servidor.", file=sys.stderr)
+        return EXIT_ERRO
     projeto = caminho_do_projeto(args.projeto)
     desde = args.desde or date.today().isoformat()
     try:                                    # antes de tocar no arquivo: entrada ruim não escreve
@@ -155,13 +160,13 @@ def aceitar(args) -> int:
     # config.toml inteiro, e uma quebra de linha no motivo podia escrever outra chave.
     campos = [("alvo", args.alvo), ("componente", args.componente), ("regra", args.regra),
               ("objeto", args.objeto), ("motivo", args.motivo.strip()), ("desde", desde),
-              ("revisar_em", revisar)]
+              ("revisar_em", None if definitivo else revisar)]
     bloco = ["", "[[aceite]]"] + [f"{chave} = {json.dumps(valor, ensure_ascii=False)}"
                                   for chave, valor in campos if valor]
     projeto.parent.mkdir(parents=True, exist_ok=True)
     atual = projeto.read_text(encoding="utf-8") if projeto.exists() else ""
     projeto.write_text(atual.rstrip("\n") + "\n" + "\n".join(bloco) + "\n", encoding="utf-8")
-    print(f"aceite registrado em {projeto} · revisar em {revisar}")
+    print(f"aceite registrado em {projeto} · " + ("definitivo" if definitivo else f"revisar em {revisar}"))
     return EXIT_OK
 
 

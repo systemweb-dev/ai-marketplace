@@ -144,9 +144,53 @@ def test_montagem_que_nao_termina_nao_entrega_pdf(tmp_path):
     assert "não terminou" in motivo and os.listdir(tmp_path) == []
 
 
+def com_logins(*ferramentas):
+    r = relatorio_com_hosts(relatorio_grande())
+    return {**r, "opcoes": {"dias_de_logins": 7}, "alvos": r["alvos"] + list(ferramentas)}
+
+
+def test_o_inicio_com_todos_os_quadros_cabe_numa_folha(tmp_path):
+    dom, _ = medir(com_logins(), tmp_path)
+
+    primeira = dom.split('id="folhas"')[1].split('class="pt-n"')[0]
+    assert all(f"rl-t-{parte}" in primeira for parte in ("fazer", "sistemas", "invasao", "seguranca", "registro"))
+
+
+def test_o_topo_do_inicio_sem_nota_nao_espreme_o_texto_ao_lado(tmp_path):
+    achado = {"regra": "entrada_suspeita", "severidade": "critical", "alvo": "banco-01", "objeto": "x", "quem": "x", "aconteceu": "x"}
+    alvo = {**report_mod.novo_alvo("banco-01", "host", "ssh: x"), "fatos": {"usuario": "root"}, "achados": [achado]}
+    medida = MEDIDOR.replace('p.textContent=linhas.join("\\n")',
+                             'const l=s=>document.querySelector("#folhas .rl-inicio "+s).getBoundingClientRect().width;'
+                             'p.textContent=[l(""),l(".pt-a")].join(" ")')
+    assert medida != MEDIDOR
+    arquivo = tmp_path / "folhas.html"
+    arquivo.write_text(br._pagina(*br._montar({**VAZIO, "alvos": [alvo]}, {}), folhas=True).replace("</body>", medida), encoding="utf-8")
+
+    dom = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-sandbox", "--window-size=1123,794",
+                          "--virtual-time-budget=30000", "--dump-dom", f"file://{arquivo}"],
+                         capture_output=True, text=True, timeout=90).stdout
+
+    topo, texto = map(float, re.search(r'<pre id="medida">([\d. ]+)</pre>', dom)[1].split())
+    assert texto > topo / 3
+
+
+def test_rodada_so_de_servidores_nao_deixa_quadro_sozinho_na_linha(tmp_path):
+    alvos = [{**report_mod.novo_alvo("banco-01", "host", "ssh: x"), "fatos": {"usuario": "root"}}]
+    texto = br._pagina(*br._montar({**VAZIO, "opcoes": {"dias_de_logins": 7}, "alvos": alvos}, {}), folhas=False)
+    medida = """<script>onload=()=>{document.title=["maquinas","invasao","registro"].map(
+        x=>document.querySelector(".rl-tl.rl-t-"+x).offsetTop).join(" ")}</script></body>"""
+    (tmp_path / "r.html").write_text(texto.replace("</body>", medida), encoding="utf-8")
+
+    dom = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-sandbox", "--window-size=1440,900", "--dump-dom",
+                          f"file://{tmp_path / 'r.html'}"], capture_output=True, text=True, timeout=60).stdout
+
+    assert len(set(re.search(r"<title>([\d ]+)</title>", dom)[1].split())) == 1
+
+
+@pytest.mark.parametrize("ferramentas", [(), (FERRAMENTA,)], ids=["sem-ferramenta", "com-ferramenta"])
 @pytest.mark.parametrize("largura", [390, 1280, 1920])
-def test_sem_rolagem_lateral(largura, tmp_path):
-    (tmp_path / "relatorio.html").write_text(br.render_html_v3(relatorio_com_hosts(relatorio_grande())), encoding="utf-8")
+def test_sem_rolagem_lateral(largura, ferramentas, tmp_path):
+    (tmp_path / "relatorio.html").write_text(br.render_html_v3(com_logins(*ferramentas), TRILHA), encoding="utf-8")
     (tmp_path / "moldura.html").write_text(
         f'<iframe id="i" src="relatorio.html" style="width:{largura}px;height:900px;border:0"></iframe><script>onload=()=>{{'
         "const d=i.contentDocument.documentElement;document.title=`${d.scrollWidth} ${d.clientWidth}`}</script>", encoding="utf-8")

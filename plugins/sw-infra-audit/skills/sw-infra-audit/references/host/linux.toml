@@ -26,6 +26,16 @@ containers = '''docker ps --format '{{.Names}}\t{{.Image}}\t{{.Ports}}' '''
 # O filtro pelo nome do componente é feito na skill: o processo não vira vaga.
 processos = "ps -e -o comm=,rss=,etimes="
 
+# Quem tentou entrar por SSH, em 7 dias e 1 hora: a entrada do começo precisa da hora anterior a ela. Sem `-q`: ele cala o aviso de falta de permissão. O nome do
+# programa não entra no filtro, porque quem escreve é `sshd` ou `sshd-session`, conforme a versão.
+ssh_hora = "date -R"
+ssh_registro = "journalctl -u 'ssh' -u 'sshd' -u 'ssh@*' -u 'sshd@*' --since=-169hours --output=short-unix --no-pager --lines=20000"
+# só quando `ssh_registro` bate no teto de linhas: as entradas que ele cortou
+ssh_entradas = "journalctl -u 'ssh' -u 'sshd' -u 'ssh@*' -u 'sshd@*' --since=-169hours --output=short-unix --no-pager --lines=20000 --grep='^Accepted'"
+ssh_cobertura = "journalctl --system --until=-169hours --lines=1 --output=short-unix --no-pager"
+ssh_inicio = "journalctl --system --lines=+1 --output=short-unix --no-pager"
+ssh_config = "/usr/sbin/sshd -T"
+
 # Moldes: comando com VAGA. Cada vaga tem validador em lib/vagas.py, e o runner monta o comando antes
 # do subprocesso. Os caracteres proibidos são os mesmos dos comandos literais.
 [molde]

@@ -20,8 +20,9 @@ def estado(urgencias, fora=False, alerta=False, medida=True):
 
 
 def inicio(nota, agora, parcial=False):
+    urgentes = f", com {extenso(agora)} {'coisa' if agora == 1 else 'coisas'} para fazer agora." if agora else "."
     if not nota:
-        return "Sem nota nesta rodada."
+        return "Sem nota nesta rodada" + urgentes
     parciais = (nota.get("limites") or {}).get("parciais", 0)
     fora = nota["base"] - nota["online"] - parciais
     if fora:
@@ -31,7 +32,7 @@ def inicio(nota, agora, parcial=False):
     else:
         comeco = "Tudo no ar no que foi lido" if parcial else "Tudo no ar"
     if agora:
-        return f"{comeco}, com {extenso(agora)} {'coisa' if agora == 1 else 'coisas'} para fazer agora."
+        return comeco + urgentes
     return f"{comeco}, com alertas para acompanhar." if nota.get("com_alerta") else f"{comeco}."
 
 
@@ -113,6 +114,23 @@ def seguranca(graves, outros, mediu, parcial=False):
     if outros:
         return f"Nada grave. {plural(outros, 'cuidado', 'cuidados')} a tomar."
     return "Nenhuma falha no que foi lido. Parte da rodada não foi lida." if parcial else "Nenhuma falha encontrada."
+
+
+def invasao(com_entrada, com_senha, tentativas, lidos, faltou, a_confirmar):
+    """Contagens de servidores, menos `tentativas`. Vale a primeira que casar."""
+    falta = f" Faltou verificar {plural(faltou, 'servidor', 'servidores')}." if faltou else ""
+    houve = plural(tentativas, "tentativa", "tentativas")
+    if com_entrada:
+        return f"Alguém pode ter entrado em {plural(com_entrada, 'servidor', 'servidores')}.{falta}"
+    if com_senha:
+        return f"{houve}. {plural(com_senha, 'servidor precisa', 'servidores precisam')} fechar a senha.{falta}"
+    if not lidos:
+        return "As tentativas de entrar não foram verificadas."
+    if faltou:
+        return (f"{houve} no que foi lido." if tentativas else "Nenhuma tentativa no que foi lido.") + falta
+    if a_confirmar:
+        return f"{houve}. Falta confirmar se {plural(a_confirmar, 'servidor aceita', 'servidores aceitam')} senha."
+    return f"{houve}. Nenhuma entrada suspeita em aberto." if tentativas else "Nenhuma tentativa em 7 dias."
 
 
 def ferramentas(ajustes, lidas):

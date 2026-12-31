@@ -165,7 +165,7 @@ def test_limites_guardam_a_causa_de_cada_teto():
     achados = [{"regra": "SEC_Z", "severidade": "high"}, {"regra": "SEC_A", "severidade": "critical"},
                {"regra": "SEC_A", "severidade": "high"}, {"regra": "SEC_M", "severidade": "medium"}]
     r = nota_geral([alvo(servicos, d, achados)], [])
-    assert r["limites"] == {"fora": 1, "parciais": 1, "nos_fora": 1, "altos": 3, "regras_altas": ["SEC_A", "SEC_Z"]}
+    assert r["limites"] == {"fora": 1, "parciais": 1, "nos_fora": 1, "invasoes": 0, "altos": 3, "regras_altas": ["SEC_A", "SEC_Z"]}
 
 
 def test_pesos_exatos_70_20_10():

@@ -27,7 +27,7 @@ def runner_falso(saidas, conexao=True, chamadas=None, registro=None):
             return vagas["sql"].replace("{colecao}", str(vagas.get("colecao", "{colecao}")))
         return f"{por_molde[comando]}:{next(iter(vagas.values()))}"
 
-    def run_ssh(destino, porta, comando, timeout, errors=None, vagas=None, entrada=None):
+    def run_ssh(destino, porta, comando, timeout, errors=None, vagas=None, entrada=None, nova=False, avisos=None):
         chave = _chave(comando, vagas)
         if chamadas is not None:
             chamadas.append(chave)
@@ -39,6 +39,8 @@ def runner_falso(saidas, conexao=True, chamadas=None, registro=None):
                                "reason": f"não abri a sessão para {destino} (a VPN está ligada?)"})
             return None
         saida = saidas.get(chave)
+        if callable(saida):
+            saida = saida(nova)
         if saida is None or isinstance(saida, Falha):
             if errors is not None:
                 falha = saida if isinstance(saida, Falha) else Falha(f"{chave} falhou")

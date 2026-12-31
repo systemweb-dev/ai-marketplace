@@ -84,15 +84,17 @@ def _err(errors, label, reason):
 from lib.coletores.docker_allowlist import NotAllowed
 
 
-def argv_ssh(destino, porta, comando, conexao=10):
+def argv_ssh(destino, porta, comando, conexao=10, nova=False):
     """O molde ÚNICO do ssh. `RemoteCommand=none` e `RequestTTY=no` existem porque o
-    `~/.ssh/config` do dono fica ligado: um `RemoteCommand` lá trocaria o que roda no servidor."""
+    `~/.ssh/config` do dono fica ligado: um `RemoteCommand` lá trocaria o que roda no servidor.
+    `nova` impede reaproveitar uma conexão aberta, que não deixaria entrada no registro."""
     return ["ssh", "-o", "BatchMode=yes", "-o", f"ConnectTimeout={int(conexao)}",
             "-o", "RemoteCommand=none", "-o", "RequestTTY=no",
+            *(["-o", "ControlMaster=no", "-o", "ControlPath=none"] if nova else []),
             *(["-p", str(porta)] if porta else []), destino, comando]
 
 
-def run_ssh(destino, porta, comando, timeout, errors=None, vagas=None, entrada=None):
+def run_ssh(destino, porta, comando, timeout, errors=None, vagas=None, entrada=None, nova=False, avisos=None):
     """Roda UM comando de host. Sem `vagas`, o comando é um texto literal do catálogo de host; com
     `vagas`, é um molde dos catálogos, e `lib/vagas.py` o preenche com valores validados. Destino,
     porta e comando são conferidos ANTES do subprocesso; fora do permitido é bug de dev e levanta
@@ -100,6 +102,8 @@ def run_ssh(destino, porta, comando, timeout, errors=None, vagas=None, entrada=N
 
     `entrada` vai pelo stdin do ssh (o arquivo de opções com a senha do banco) e nunca pelo argv. Sem
     ela, o stdin é fechado: herdado da skill, um comando remoto poderia ler o terminal de quem audita.
+
+    `avisos` recebe o que o comando que deu certo escreveu no stderr.
     """
     from lib import vagas as vagas_mod
     from lib.alvos import DESTINO
@@ -121,7 +125,7 @@ def run_ssh(destino, porta, comando, timeout, errors=None, vagas=None, entrada=N
     if entrada is not None and not isinstance(entrada, str):
         raise NotAllowed("a entrada do comando remoto precisa ser texto")
     label = f"ssh {destino}"
-    cmd = argv_ssh(destino, porta, remoto, conexao=max(1, min(10, int(timeout))))
+    cmd = argv_ssh(destino, porta, remoto, conexao=max(1, min(10, int(timeout))), nova=nova)
     kwargs = {"input": entrada} if entrada is not None else {"stdin": subprocess.DEVNULL}
     try:
         p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, shell=False,
@@ -141,6 +145,8 @@ def run_ssh(destino, porta, comando, timeout, errors=None, vagas=None, entrada=N
         _err(errors, label, _clean(p.stderr) or f"saiu com código {p.returncode}")
         _codigo(errors, p.returncode)
         return None
+    if avisos is not None and p.stderr:
+        avisos.append(p.stderr)
     return p.stdout
 
 

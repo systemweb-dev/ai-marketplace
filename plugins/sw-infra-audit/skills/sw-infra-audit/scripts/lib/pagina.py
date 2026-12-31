@@ -11,7 +11,7 @@ from lib.termos import explicar
 
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "report-template")
 ICONES = {"inicio": "panorama", "fazer": "corrigir", "sistemas": "aplicacoes", "maquinas": "no", "sites": "rede",
-          "dados": "banco", "cair": "cluster", "seguranca": "secret", "ferramentas": "metrica", "registro": "aceito"}
+          "dados": "banco", "cair": "cluster", "invasao": "rota", "seguranca": "secret", "ferramentas": "metrica", "registro": "aceito"}
 ICONE_DO_ESTADO = {"agir": "falhar", "atencao": "achado", "ok": "bom", "sem_medida": "ruim"}
 
 

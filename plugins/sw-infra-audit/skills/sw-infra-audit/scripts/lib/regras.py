@@ -54,12 +54,16 @@ REGRAS = {
     "backup_atrasado":          {"severidade_padrao": "high",    "origem": "produto", "esperada": False},
     "conexoes_no_limite":       {"severidade_padrao": "medium",  "origem": "produto", "esperada": False},
     "servico_reiniciando":      {"severidade_padrao": "medium",  "origem": "produto", "esperada": False},
+    # --- quem tentou entrar por SSH (lib/logins.py)
+    "entrada_suspeita":         {"severidade_padrao": "critical", "origem": "logins", "esperada": False},
+    "senha_sob_ataque":         {"severidade_padrao": "medium",  "origem": "logins", "esperada": False},
 }
 
 
 # Em que parte do relatório o problema é explicado. Lista fechada, sem padrão: regra nova sem parte
 # quebra o teste, em vez de cair calada num assunto qualquer.
 PARTE_DA_REGRA = {regra: parte for parte, regras in {
+    "invasao": ("entrada_suspeita", "senha_sob_ataque"),
     "seguranca": ("SEC_PRIVILEGED", "SEC_DOCKER_SOCK", "SEC_DOCKER_SOCK_EXPECTED", "SEC_PORT_EXPOSED",
                   "SEC_IMAGE_UNPINNED", "SEC_USER_ROOT", "SEC_BIND_ALL_INTERFACES"),
     "dados": ("fila_sem_consumidor", "backup_atrasado", "conexoes_no_limite"),

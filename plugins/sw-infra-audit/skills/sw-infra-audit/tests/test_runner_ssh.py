@@ -56,3 +56,12 @@ def test_ambiente_do_filho_nao_carrega_docker_nem_senha(monkeypatch):
         runner.run_ssh("usuario@srv", None, "id -un", timeout=20)
     env = m.call_args[1]["env"]
     assert "DOCKER_HOST" not in env and "SENHA_DO_BANCO" not in env and "DOCKER_CONTEXT" not in env
+
+
+def test_conexao_nova_nao_reaproveita_a_aberta_e_o_aviso_volta():
+    avisos = []
+    with mock.patch("lib.runner.subprocess.run", return_value=_ok(stderr="Hint: aviso")) as m:
+        saida = runner.run_ssh("usuario@srv", None, "id -un", timeout=20, nova=True, avisos=avisos)
+
+    assert "ControlMaster=no" in m.call_args[0][0] and "ControlPath=none" in m.call_args[0][0]
+    assert (saida, avisos) == ("root\n", ["Hint: aviso"])

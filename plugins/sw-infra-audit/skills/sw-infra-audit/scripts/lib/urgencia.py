@@ -10,6 +10,8 @@ DO_IMPACTO = {"crítico": "agora", "critico": "agora", "alto": "agora", "baixo":
 
 
 def urgencia(item):
+    if item.get("regra") == "entrada_suspeita":
+        return "agora"                # a IA não rebaixa uma possível invasão
     return item.get("urgencia") or DO_IMPACTO.get(str(item.get("impacto") or "").strip().lower(), "semana")
 
 

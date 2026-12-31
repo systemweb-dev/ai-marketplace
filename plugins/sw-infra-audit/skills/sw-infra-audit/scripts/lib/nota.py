@@ -109,13 +109,15 @@ def nota_geral(alvos, aceites):
     achados = [x for a in medidos for x in a.get("achados") or []]
     altos = [x for x in achados if x.get("severidade") in ("high", "critical")]
     nos_fora = sum(((a.get("dimensoes") or {}).get("operacao") or {}).get("nodes_down", 0) for a in medidos)
+    # de todos os alvos: a invasão em aberto conta mesmo no servidor que ficou fora desta rodada
+    invasoes = sum(x.get("regra") == "entrada_suspeita" for a in alvos for x in a.get("achados") or [])
     limites = {"fora": sum(c["fora"] for c in contas), "parciais": sum(c["parcial"] for c in contas),
-               "nos_fora": nos_fora, "altos": len(altos),
+               "nos_fora": nos_fora, "invasoes": invasoes, "altos": len(altos),
                "regras_altas": sorted({str(x.get("regra")) for x in altos})}
     teto = 100
     if altos or limites["parciais"]:
         teto = 79
-    if nos_fora or limites["fora"]:
+    if nos_fora or limites["fora"] or invasoes:
         teto = 59
     valor = min(valor, teto)
     parcial = (len(medidas) < len(PESOS) or any(not c["base"] for c in contas)

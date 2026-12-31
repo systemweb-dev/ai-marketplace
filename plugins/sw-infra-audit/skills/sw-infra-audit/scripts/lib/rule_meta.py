@@ -45,6 +45,16 @@ RULE_META.update({
         "what": "Banco, cache ou busca escuta em 0.0.0.0, e não só na interface interna.",
         "why": "Qualquer rede que alcance o servidor alcança o dado; uma senha fraca vira invasão.",
     },
+    "entrada_suspeita": {
+        "label": "Possível invasão",
+        "what": "Um endereço errou a senha várias vezes e, em até uma hora, entrou no servidor.",
+        "why": "Se não foi você, essa pessoa tem acesso ao servidor com a conta que usou.",
+    },
+    "senha_sob_ataque": {
+        "label": "Servidor aceita senha e está sendo atacado",
+        "what": "Houve tentativas de entrar por SSH, e o servidor aceita entrada só com senha.",
+        "why": "Com tempo, quem tenta pode acertar uma senha fraca e entrar.",
+    },
     "backup_atrasado": {
         "label": "Backup do banco atrasado",
         "what": "O backup mais novo da pasta declarada é mais velho que o limite do banco.",

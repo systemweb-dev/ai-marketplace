@@ -55,6 +55,10 @@ def agravar_saude(registro):
     """
     from lib.regras import REGRAS
 
+    # vale até para servidor que não respondeu: a invasão em aberto continua em aberto
+    if any(isinstance(a, dict) and a.get("regra") == "entrada_suspeita" for a in registro.get("achados") or []):
+        registro["saude"] = "🔴"
+        return registro
     atual = registro.get("saude")
     if atual not in _GRAVIDADE:
         return registro
@@ -572,6 +576,7 @@ def main(argv=None, coletores=None, adaptadores=None) -> int:
     ap.add_argument("--projeto", default=None)
     args = ap.parse_args(argv)
 
+    from lib import logins
     from lib.adaptadores.promql import momento
 
     # O carimbo vira a data que decide aceite vencido e o `time=` de toda consulta. Sem instante
@@ -650,7 +655,7 @@ def main(argv=None, coletores=None, adaptadores=None) -> int:
 
     relatorio = report_mod.novo(generated_at=args.at)
     relatorio["opcoes"] = {"janela": contexto["janela"], "orcamento": contexto["orcamento"],
-                           "orcamento_urls": contexto["orcamento_urls"], "top": top}
+                           "orcamento_urls": contexto["orcamento_urls"], "top": top, "dias_de_logins": logins.DIAS}
     for alvo in escolhidos:
         if alvo["nome"] not in confirmados:
             registro = report_mod.novo_alvo(alvo["nome"], alvo["tipo"], onde_de(alvo))
@@ -663,6 +668,9 @@ def main(argv=None, coletores=None, adaptadores=None) -> int:
         relatorio["alvos"].append(registro)
 
     from lib import aceites as aceites_mod
+    from lib import historico as hist
+    # antes dos aceites, para o "era eu" valer também para o que veio de outra rodada
+    hist.trazer_entradas_abertas(Path(args.out), relatorio["alvos"])
     try:
         relatorio["aceites"] = aceites_mod.aplicar(relatorio["alvos"], cfg.aceites(),
                                                    hoje=args.at[:10])
@@ -693,7 +701,6 @@ def main(argv=None, coletores=None, adaptadores=None) -> int:
     relatorio["inventario"] = report_mod.montar_inventario(relatorio)
 
     if cfg.valor("historico.comparar_com_anterior"):
-        from lib import historico as hist
         anterior = hist.pasta_anterior(Path(args.out))
         if anterior is not None:
             relatorio["historico"] = hist.comparar(
